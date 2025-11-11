@@ -102,7 +102,7 @@ def daq_pid(data_q: queue.Queue, stop_e: threading.Event):
                 data_q.put_nowait({'flow_data': kiln_plc.data, 'cmd':cmd.command, "pid_out":pid_out,
                                    "demanded_rpm":fan_drive_ctl.demanded_rpm,
                                    "cmd_rpm":fan_drive_ctl.commanded_rpm,
-                                   'timestamp': datetime.datetime.now(datetime.timezone.utc).isoformat(
+                                   'ts': datetime.datetime.now(datetime.timezone.utc).isoformat(
                                                                                                 timespec='milliseconds')
                                    })
             except queue.Full:
