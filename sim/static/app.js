@@ -10,11 +10,14 @@ const POLL_MS = 300;
 const MAX_KEPT_RECORDS = 3600;
 const OPEN_GROUPS = new Set(["Weather", "Kiln gas", "Chimney"]);
 const FT_PER_M = 3.28084;
+// Sliders shown in the simple view, in order. Names must exist in sim/params.py (a test checks this).
+const SIMPLE_PARAMS = ["t_amb_c", "t_gas_c", "kiln_gauge_pa", "kp", "ki", "kd"];
+const VIEW_KEY = "kiln-sim-view";
 const FAULT_LABELS = { none: "Normal", open: "Open circuit (8000)", stuck: "Stuck signal" };
 const CHANNEL_INFO = { p1: ["P1 transmitter", "Pa"], p2: ["P2 transmitter", "Pa"], t: ["Temperature transmitter", "°C"] };
 
 const state = { specs: [], defaults: {}, records: [], lastTime: -1, windowS: 600, hoverTime: null, serverValues: {} };
-const sliders = {};          // name -> {input, valueEl, wrapper, spec}
+const sliders = {};          // name -> list of {input, valueEl, wrapper, spec}; a slider can appear in both views
 const pending = {};          // slider changes waiting to be sent
 let sendTimer = null;
 
@@ -67,6 +70,12 @@ function buildSliders() {
     for (const spec of specs) details.appendChild(buildSlider(spec));
     host.appendChild(details);
   }
+  const simpleHost = $("simple-groups");
+  simpleHost.innerHTML = "";
+  for (const name of SIMPLE_PARAMS) {
+    const spec = state.specs.find((s) => s.name === name);
+    if (spec) simpleHost.appendChild(buildSlider(spec));
+  }
 }
 
 function buildSlider(spec) {
@@ -95,12 +104,16 @@ function buildSlider(spec) {
   help.className = "help";
   help.textContent = spec.help;
   wrapper.append(row, input, help);
-  sliders[spec.name] = { input, valueEl, wrapper, spec };
+  (sliders[spec.name] ||= []).push({ input, valueEl, wrapper, spec });
   return wrapper;
 }
 
 function showSliderValue(name, value) {
-  const { input, valueEl, wrapper, spec } = sliders[name];
+  for (const entry of sliders[name]) showOneSlider(entry, value);
+}
+
+function showOneSlider({ input, valueEl, wrapper, spec }, value) {
+  const name = spec.name;
   if (spec.kind === "bool") {
     input.checked = value >= 0.5;
     valueEl.textContent = value >= 0.5 ? "on" : "off";
@@ -132,8 +145,8 @@ async function flushChanges() {
 function syncSliders(values) {
   state.serverValues = values;
   for (const [name, value] of Object.entries(values)) {
-    if (!sliders[name] || name in pending || document.activeElement === sliders[name].input) continue;
-    if (sliders[name].spec.kind !== "bool") sliders[name].input.value = value;
+    if (!sliders[name] || name in pending || sliders[name].some((e) => e.input === document.activeElement)) continue;
+    for (const entry of sliders[name]) if (entry.spec.kind !== "bool") entry.input.value = value;
     showSliderValue(name, value);
   }
 }
@@ -173,7 +186,11 @@ function buildControls(faults) {
     state.records = []; state.lastTime = -1;
     api("/api/control", { action: "reset" }).catch((e) => toast(e.message));
   });
-  $("btn-defaults").addEventListener("click", () => api("/api/params", { reset: true }).catch((e) => toast(e.message)));
+  for (const id of ["btn-defaults", "btn-defaults-simple"]) {
+    $(id).addEventListener("click", () => api("/api/params", { reset: true }).catch((e) => toast(e.message)));
+  }
+  document.querySelectorAll("#view-seg button").forEach((button) =>
+    button.addEventListener("click", () => showView(button.dataset.view)));
   $("speed").addEventListener("change", () => api("/api/control", { speed: Number($("speed").value) }).catch((e) => toast(e.message)));
   $("window").addEventListener("change", () => { state.windowS = Number($("window").value); drawAll(); });
   $("exaggerate").addEventListener("change", () => { Scene.setExaggerate($("exaggerate").checked); showSceneNote(); });
@@ -225,6 +242,49 @@ function syncControls(snapshot) {
     if (document.activeElement !== $(`offset-${channel}`)) $(`offset-${channel}`).value = snapshot.offsets[channel];
   }
 }
+
+// ------------------------------------------------------------------ simple / advanced view
+function showView(view) {
+  document.body.classList.toggle("view-simple", view === "simple");
+  document.body.classList.toggle("view-advanced", view === "advanced");
+  document.querySelectorAll("#view-seg button").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+  try { localStorage.setItem(VIEW_KEY, view); } catch (error) { /* storage blocked: the view just is not remembered */ }
+  window.dispatchEvent(new Event("resize"));         // the picture and dials change width
+}
+
+function initialView() {
+  const requested = VIEW_OPTIONS.get("view");        // ?view=advanced or ?view=simple
+  if (requested === "simple" || requested === "advanced") return requested;
+  try { return localStorage.getItem(VIEW_KEY) === "advanced" ? "advanced" : "simple"; } catch (error) { return "simple"; }
+}
+
+// Dial definitions. Ranges and bands come from the live parameter values, so they follow the sliders.
+const GAUGES = [
+  { title: "Fan speed", unit: "rpm", digits: 0, markerLabel: "commanded",
+    range: (v) => [0, Math.max(v.motor_max_rpm, v.resonance_high_rpm)],
+    value: (r) => r.rpm_actual, marker: (r) => r.rpm_commanded,
+    zones: (v) => [[v.motor_min_rpm, v.motor_max_rpm, "--ok"], [v.resonance_low_rpm, v.resonance_high_rpm, "--warn"]] },
+  { title: "Flow", unit: "m³/s", digits: 2, markerLabel: "setpoint",
+    range: (v) => [0, v.flow_span_m3s],
+    value: (r) => r.flow_true_m3s, marker: (r) => r.setpoint_m3s,
+    zones: () => [] },
+  { title: "PID output", unit: "%", digits: 0, markerLabel: "",
+    range: () => [0, 100],
+    value: (r) => r.pid_output === null ? null : Math.max(0, Math.min(1, r.pid_output)) * 100, marker: null,
+    zones: () => [] },
+  { title: "P1 before plate", unit: "Pa", digits: 1, markerLabel: "",
+    range: (v) => [0, v.p_range_pa],
+    value: (r) => r.p1_pa, marker: null,
+    zones: (v) => [[0, v.p_range_pa, "--ok"]] },
+  { title: "P2 after plate", unit: "Pa", digits: 1, markerLabel: "",
+    range: (v) => [0, v.p_range_pa],
+    value: (r) => r.p2_pa, marker: null,
+    zones: (v) => [[0, v.p_range_pa, "--ok"]] },
+  { title: "Gas temperature", unit: "°C", digits: 0, markerLabel: "",
+    range: (v) => [0, v.t_range_max_c],
+    value: (r) => r.t_gas_c, marker: null,
+    zones: () => [] },
+];
 
 // ------------------------------------------------------------------ live readouts
 function statusChip(record) {
@@ -530,6 +590,7 @@ async function poll() {
       showSceneNote();
     }
     drawAll();
+    Gauges.update(snapshot.values, state.records[state.records.length - 1] || null);
   } catch (error) {
     $("chip-status").textContent = "server not reachable";
     $("chip-status").className = "chip bad";
@@ -543,12 +604,14 @@ async function init() {
   buildSliders();
   buildControls(specs.faults);
   buildCharts();
+  Gauges.init($("gauges"), GAUGES);
+  showView(initialView());
   Scene.init($("scene"), $("strip"));
   if (VIEW_OPTIONS.get("exaggerate") === "0") $("exaggerate").checked = false;   // ?exaggerate=0: true scale
   Scene.setExaggerate($("exaggerate").checked);
   const first = await api("/api/state");
   syncSliders(first.values);
-  window.addEventListener("resize", drawAll);
+  window.addEventListener("resize", () => { drawAll(); Gauges.update(state.serverValues, state.records[state.records.length - 1] || null); });
   await poll();
   setInterval(poll, POLL_MS);
 }

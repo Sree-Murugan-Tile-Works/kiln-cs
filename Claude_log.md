@@ -353,3 +353,11 @@
   `project/hardware-overview.md` (§10.7 decision 15a), `TODO.md` (2 items).
 - Open, owner will answer: R1-R4 in `project/pi-robustness-plan.md`, plus the remaining Q items.
 - No code changed.
+
+## 2026-12-03 — Simple and advanced views for the duct simulation
+- Ran `python -m sim.server` (http://127.0.0.1:5002) at the owner's request.
+- Added a Simple | Advanced toggle (remembered in the browser; `?view=advanced` overrides). Advanced is the previous page unchanged.
+- Simple view: "Main settings" sliders (`t_amb_c`, `t_gas_c`, `kiln_gauge_pa`, `kp`, `ki`, `kd`), mode and setpoint bar, the process picture, and six dials beside it: fan rpm (commanded tick, resonance band), flow (setpoint tick), PID output, P1, P2, gas temperature. P1/P2 are dials only (outputs of the physics, not inputs) per the owner.
+- Files: `sim/static/gauges.js` (new), `index.html`, `app.js` (sliders now a list per name so one parameter can appear in both views), `style.css`, `tests/sim/test_simple_view.py` (new: simple settings and dial keys must exist).
+- Tests: `pytest tests/sim` 377 passed; `node --check` on both JS files OK.
+- Incomplete: not looked at in a browser (Chrome extension not connected), so layout and dial look are unverified.
