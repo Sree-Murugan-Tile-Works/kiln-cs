@@ -183,9 +183,9 @@ body.view-advanced .simple-only { display: none; }
 .simple-params .param .help { display: none; }
 .simple-params .note { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
 .visual-row { display: grid; gap: 12px; min-width: 0; }
-body.view-simple .visual-row { grid-template-columns: minmax(0, 1fr) 330px; align-items: start; }
+body.view-simple .visual-row { grid-template-columns: minmax(0, 1fr) 400px; align-items: start; }
 #gauges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.gauge canvas { height: 170px; }
+.gauge canvas { height: 175px; }
 .gauges-panel .note { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
 @media (max-width: 1280px) {
   body.view-simple .visual-row { grid-template-columns: minmax(0, 1fr); }

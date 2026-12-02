@@ -361,3 +361,8 @@
 - Files: `sim/static/gauges.js` (new), `index.html`, `app.js` (sliders now a list per name so one parameter can appear in both views), `style.css`, `tests/sim/test_simple_view.py` (new: simple settings and dial keys must exist).
 - Tests: `pytest tests/sim` 377 passed; `node --check` on both JS files OK.
 - Incomplete: not looked at in a browser (Chrome extension not connected), so layout and dial look are unverified.
+
+## 2026-12-03 — Stage 2: visual check of the simple view
+- Chrome extension was not connected, so took headless Chrome screenshots (light/dark, wide, narrow, advanced) instead.
+- Found and fixed in `sim/static/gauges.js`/`style.css`: dial title overlapping the top tick label, side tick labels sitting on the arc, odd tick values (113, 188). Ticks are now round numbers, labels are placed outside the arc, the marker caption sits under the unit, dial panel widened to 400 px.
+- Advanced view unchanged and fine; narrow width stacks to one column.

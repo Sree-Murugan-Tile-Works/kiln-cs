@@ -13,12 +13,23 @@
 const Gauges = (() => {
   const SWEEP_START = 0.75 * Math.PI;        // 135 degrees: lower left
   const SWEEP_LENGTH = 1.5 * Math.PI;        // 270 degrees round to lower right
-  const TICK_COUNT = 5;                      // labelled ticks, ends included
+  const MAX_TICKS = 6;                       // most labelled ticks on one dial
+  const TITLE_ROOM_PX = 26;                  // space kept above the dial for its title
 
   const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const fmt = (v, d) => (v === null || v === undefined || Number.isNaN(v)) ? "–" : Number(v).toFixed(d);
 
   const dials = [];
+
+  // Round tick values (multiples of 1, 2, 2.5, 5 or 10 times a power of ten) that fit the scale.
+  function niceTicks(lo, hi) {
+    const rough = (hi - lo) / (MAX_TICKS - 1);
+    const power = Math.pow(10, Math.floor(Math.log10(rough)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((candidate) => candidate >= rough) || 10 * power;
+    const ticks = [];
+    for (let tick = Math.ceil(lo / step - 1e-9) * step; tick <= hi + 1e-9; tick += step) ticks.push(tick);
+    return { ticks, step };
+  }
 
   function init(host, definitions) {
     host.innerHTML = "";
@@ -66,8 +77,8 @@ const Gauges = (() => {
     const [lo, hi] = definition.range(values);
     const value = record ? definition.value(record) : null;
     const marker = record && definition.marker ? definition.marker(record) : null;
-    const cx = width / 2, cy = height * 0.54;
-    const radius = Math.min(width * 0.5, height * 0.5) - 16;
+    const radius = Math.min(width * 0.5 - 26, (height - TITLE_ROOM_PX) * 0.5 - 14);
+    const cx = width / 2, cy = TITLE_ROOM_PX + radius + 12;
     const band = Math.max(8, radius * 0.16);
 
     drawArc(ctx, cx, cy, radius, SWEEP_START, SWEEP_START + SWEEP_LENGTH, css("--line"), band);
@@ -80,19 +91,23 @@ const Gauges = (() => {
 
     ctx.font = "11px system-ui, sans-serif";
     ctx.fillStyle = css("--muted");
-    ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (let i = 0; i < TICK_COUNT; i++) {
-      const tick = lo + ((hi - lo) * i) / (TICK_COUNT - 1);
+    const { ticks, step } = niceTicks(lo, hi);
+    const tickDigits = step < 1 ? (step < 0.1 ? 2 : 1) : 0;
+    const labelRadius = radius + band * 0.5 + 6;
+    for (const tick of ticks) {
       const angle = angleFor(tick, lo, hi);
-      ctx.fillText(fmt(tick, hi - lo >= 10 ? 0 : 1), cx + Math.cos(angle) * (radius + band * 0.5 + 9), cy + Math.sin(angle) * (radius + band * 0.5 + 9));
+      const cosine = Math.cos(angle);
+      ctx.textAlign = cosine > 0.3 ? "left" : cosine < -0.3 ? "right" : "center";   // keep labels off the arc
+      ctx.fillText(fmt(tick, tickDigits), cx + cosine * labelRadius, cy + Math.sin(angle) * labelRadius);
     }
+    ctx.textAlign = "center";
 
     if (marker !== null && marker !== undefined) {      // tick across the band
       const angle = angleFor(marker, lo, hi);
       ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(angle) * (radius - band * 0.9), cy + Math.sin(angle) * (radius - band * 0.9));
-      ctx.lineTo(cx + Math.cos(angle) * (radius + band * 0.9), cy + Math.sin(angle) * (radius + band * 0.9));
+      ctx.moveTo(cx + Math.cos(angle) * (radius - band * 1.1), cy + Math.sin(angle) * (radius - band * 1.1));
+      ctx.lineTo(cx + Math.cos(angle) * (radius + band * 1.1), cy + Math.sin(angle) * (radius + band * 1.1));
       ctx.strokeStyle = css("--text");
       ctx.lineWidth = 3;
       ctx.stroke();
@@ -115,16 +130,16 @@ const Gauges = (() => {
 
     ctx.fillStyle = css("--text");
     ctx.font = "600 20px system-ui, sans-serif";
-    ctx.fillText(fmt(value, definition.digits), cx, cy + radius * 0.5);
+    ctx.fillText(fmt(value, definition.digits), cx, cy + radius * 0.55);
     ctx.font = "11px system-ui, sans-serif";
     ctx.fillStyle = css("--muted");
-    ctx.fillText(definition.unit, cx, cy + radius * 0.5 + 16);
+    ctx.fillText(definition.unit, cx, cy + radius * 0.55 + 16);
     if (marker !== null && marker !== undefined) {
-      ctx.fillText(`${definition.markerLabel} ${fmt(marker, definition.digits)}`, cx, height - 6);
+      ctx.fillText(`${definition.markerLabel} ${fmt(marker, definition.digits)}`, cx, cy + radius * 0.55 + 31);
     }
     ctx.font = "600 12px system-ui, sans-serif";
     ctx.fillStyle = css("--text");
-    ctx.fillText(definition.title, cx, 10);
+    ctx.fillText(definition.title, cx, 12);
   }
 
   function update(values, record) {
