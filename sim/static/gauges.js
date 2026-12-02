@@ -9,6 +9,10 @@
 //   marker(record) -> number | null     optional tick, e.g. the setpoint or the commanded speed
 //   markerLabel                         what the tick means, written under the number
 //   zones(values)  -> [[from, to, cssColourVariable], ...]   coloured bands behind the needle
+//   note(record)   -> [text, "warn" | "bad"] | null   a state message that replaces the marker caption
+//
+// A value outside the scale is shown in red with a "below range" / "above range" caption, never
+// just pegged at the end of the arc.
 
 const Gauges = (() => {
   const SWEEP_START = 0.75 * Math.PI;        // 135 degrees: lower left
@@ -45,6 +49,16 @@ const Gauges = (() => {
       dials.push({ definition, canvas });
     }
   }
+
+  // Where a value sits against the scale: "below", "above", "in", or "none" when there is no value.
+  function rangeState(value, lo, hi) {
+    if (value === null || value === undefined || Number.isNaN(value)) return "none";
+    if (value < lo) return "below";
+    if (value > hi) return "above";
+    return "in";
+  }
+
+  const RANGE_NOTES = { below: ["▼ below range", "bad"], above: ["▲ above range", "bad"] };
 
   // Angle on the dial for a value; values outside the scale are held at the ends of the arc.
   function angleFor(value, lo, hi) {
@@ -128,13 +142,21 @@ const Gauges = (() => {
     ctx.fillStyle = css("--text");
     ctx.fill();
 
-    ctx.fillStyle = css("--text");
+    // The caption under the unit: a state message first, then "out of range", then the marker value.
+    const state = rangeState(value, lo, hi);
+    const stateNote = record && definition.note ? definition.note(record) : null;
+    const note = stateNote || RANGE_NOTES[state] || null;
+    ctx.fillStyle = state === "below" || state === "above" ? css("--bad") : css("--text");
     ctx.font = "600 20px system-ui, sans-serif";
     ctx.fillText(fmt(value, definition.digits), cx, cy + radius * 0.55);
     ctx.font = "11px system-ui, sans-serif";
     ctx.fillStyle = css("--muted");
     ctx.fillText(definition.unit, cx, cy + radius * 0.55 + 16);
-    if (marker !== null && marker !== undefined) {
+    if (note) {
+      ctx.fillStyle = css(note[1] === "bad" ? "--bad" : "--warn");
+      ctx.fillText(note[0], cx, cy + radius * 0.55 + 31);
+    } else if (marker !== null && marker !== undefined) {
+      ctx.fillStyle = css("--muted");
       ctx.fillText(`${definition.markerLabel} ${fmt(marker, definition.digits)}`, cx, cy + radius * 0.55 + 31);
     }
     ctx.font = "600 12px system-ui, sans-serif";
@@ -146,5 +168,7 @@ const Gauges = (() => {
     for (const dial of dials) drawDial(dial, values, record);
   }
 
-  return { init, update };
+  return { init, update, rangeState, niceTicks };
 })();
+
+if (typeof module !== "undefined") module.exports = Gauges;     // lets the tests run the pure helpers under node

@@ -366,3 +366,23 @@
 - Chrome extension was not connected, so took headless Chrome screenshots (light/dark, wide, narrow, advanced) instead.
 - Found and fixed in `sim/static/gauges.js`/`style.css`: dial title overlapping the top tick label, side tick labels sitting on the arc, odd tick values (113, 188). Ticks are now round numbers, labels are placed outside the arc, the marker caption sits under the unit, dial panel widened to 400 px.
 - Advanced view unchanged and fine; narrow width stacks to one column.
+
+## 2026-12-03 — Plan for site data, LabVIEW analysis, network test and RTD change
+- Owner will measure ducts, tunnels and chimney (hand over 2026-12-04), bring old LabVIEW pressure/temperature data to
+  judge whether a lookup table is feasible, run a real hardware network test, and change the TxRail-USB output to 4-20 mA.
+- New `project/data-and-comms-test-plan.md`: survey checklist, analysis steps and table feasibility test, ordered
+  hardware communication test (read-only first), RTD bench procedure, open questions. Each part split into dev-machine
+  and hardware work. `TODO.md` updated with the four pieces.
+- Software search for the RTD change: manual names SigNow and TxConfig II; NOVUS's download page lists only
+  "SigNow Installer" (ZIP, 62.9 MB), and its download link is a script placeholder, so it could not be fetched
+  automatically. Not installed, no Desktop shortcut yet; owner to download in a browser (or give the path) and the
+  installer's signature is then checked before installing.
+- Found `project/reference-docs/txrail-usb.criptografado_v200.zip` contains only a firmware .hex (not the
+  configuration software); listed without extracting. Not to be flashed.
+- No code changed. Nothing committed.
+
+## 2026-12-03 — Stage 3: dial correctness
+- Dials show a red value with "below range" / "above range" when outside their scale (instead of silently pegging); the owner chose dials-only for P1/P2, so no red band was added, the caption does the job.
+- State captions: fan dial (OFF safe speed, sensor fault safe speed, in resonance band), flow (stalled), PID output (not in control), P1/P2/temperature ("true value, sensor fault" only on the faulted channel, from the page's fault state).
+- Pure logic (`rangeState`, `niceTicks`) is exported from `gauges.js` when loaded under node; `tests/sim/test_gauges_logic.py` runs it with node (skipped if node is missing) and pins the status names used by the dials.
+- Checked in headless Chrome by temporarily forcing OFF, a P1 open-circuit fault and a 400 degC gas temperature, then restored the running sim to PID 3.6, no faults, 204 degC.

@@ -223,6 +223,7 @@ function buildControls(faults) {
 
 function syncControls(snapshot) {
   state.running = snapshot.running;
+  state.faults = snapshot.faults;
   $("btn-run").textContent = snapshot.running ? "Pause" : "Run";
   const speedSelect = $("speed");
   if (!speedSelect.options.length) for (const s of snapshot.speeds) speedSelect.add(new Option(`${s}×`, s));
@@ -258,31 +259,42 @@ function initialView() {
   try { return localStorage.getItem(VIEW_KEY) === "advanced" ? "advanced" : "simple"; } catch (error) { return "simple"; }
 }
 
+// State messages for the dials. Status names come from sim/loop.py.
+const STATUS_NOTES = {
+  OFF_SAFE_RPM: ["OFF: safe speed", "warn"],
+  SENSOR_FAULT_SAFE_RPM: ["sensor fault: safe speed", "bad"],
+};
+// The dial shows the true value, so a faulted channel is flagged: the controller is reading something else.
+const channelFaultNote = (channel) => () => state.faults && state.faults[channel] !== "none" ? ["true value, sensor fault", "bad"] : null;
+
 // Dial definitions. Ranges and bands come from the live parameter values, so they follow the sliders.
 const GAUGES = [
   { title: "Fan speed", unit: "rpm", digits: 0, markerLabel: "commanded",
     range: (v) => [0, Math.max(v.motor_max_rpm, v.resonance_high_rpm)],
     value: (r) => r.rpm_actual, marker: (r) => r.rpm_commanded,
+    note: (r) => STATUS_NOTES[r.status] || (r.in_resonance_band ? ["in resonance band", "warn"] : null),
     zones: (v) => [[v.motor_min_rpm, v.motor_max_rpm, "--ok"], [v.resonance_low_rpm, v.resonance_high_rpm, "--warn"]] },
   { title: "Flow", unit: "m³/s", digits: 2, markerLabel: "setpoint",
     range: (v) => [0, v.flow_span_m3s],
     value: (r) => r.flow_true_m3s, marker: (r) => r.setpoint_m3s,
+    note: (r) => r.stalled ? ["no flow (stalled)", "bad"] : null,
     zones: () => [] },
   { title: "PID output", unit: "%", digits: 0, markerLabel: "",
     range: () => [0, 100],
     value: (r) => r.pid_output === null ? null : Math.max(0, Math.min(1, r.pid_output)) * 100, marker: null,
+    note: (r) => r.pid_output === null ? ["PID not in control", "warn"] : null,
     zones: () => [] },
   { title: "P1 before plate", unit: "Pa", digits: 1, markerLabel: "",
     range: (v) => [0, v.p_range_pa],
-    value: (r) => r.p1_pa, marker: null,
+    value: (r) => r.p1_pa, marker: null, note: channelFaultNote("p1"),
     zones: (v) => [[0, v.p_range_pa, "--ok"]] },
   { title: "P2 after plate", unit: "Pa", digits: 1, markerLabel: "",
     range: (v) => [0, v.p_range_pa],
-    value: (r) => r.p2_pa, marker: null,
+    value: (r) => r.p2_pa, marker: null, note: channelFaultNote("p2"),
     zones: (v) => [[0, v.p_range_pa, "--ok"]] },
   { title: "Gas temperature", unit: "°C", digits: 0, markerLabel: "",
     range: (v) => [0, v.t_range_max_c],
-    value: (r) => r.t_gas_c, marker: null,
+    value: (r) => r.t_gas_c, marker: null, note: channelFaultNote("t"),
     zones: () => [] },
 ];
 
