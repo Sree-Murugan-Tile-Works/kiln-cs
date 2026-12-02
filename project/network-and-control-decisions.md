@@ -269,6 +269,14 @@ Recommendation: build Option A first. Add the open-loop RPM table later only if 
 unattended during a Pi failure. The owner said the lookup table would be done "depending on
 if possible and if easy".
 
+**Owner decision 2026-12-03:** Option A is the first choice; Option B is done second, if
+possible. The kiln is attended 24 hours a day but that cannot be relied on fully, so the
+Pi-failure alarm must be loud (HMI popup plus an audible signal). The PLC PID is **kept**
+(not removed). It may become the base for the flow-table fallback if a flow lookup turns out
+to be easier than an open-loop RPM table; that is decided at the next step, after the first
+fallback is built. Ways to make the Pi itself more robust are in
+`project/pi-robustness-plan.md`.
+
 ### D2.5 Link to the network decision
 
 If the network were Idea 1 (PLC behind the HMI) the HMI could receive the Pi's RPM and write
@@ -323,10 +331,10 @@ specification, scaling and loop-voltage check: `connection-diagram.md` §3.4-§3
 | # | Question | Status |
 |---|---|---|
 | Q-P0 | Is "PID on the Pi" decided, or still under discussion? | **open** |
-| Q-P2 | Is the kiln attended 24 hours a day (decides whether Option A alone is enough)? | **open** |
+| Q-P2 | Is the kiln attended 24 hours a day (decides whether Option A alone is enough)? | answered 2026-12-03: attended 24 h but cannot be relied on fully; Option A first, Option B second if possible |
 | Q-P3 | On Pi failure: hold the last RPM, drop to a fixed safe RPM, or hold a few minutes and then go safe? How long may a hold last (sets N and the safe-RPM delay)? | **open** |
 | Q-P4 | Does the RPM travel Pi to PLC to HMI to drive, or Pi to HMI to drive? | **open** |
-| Q-P5 | What happens to the existing PLC PID: removed, kept as a manual option, or left alone? | **open** |
+| Q-P5 | What happens to the existing PLC PID: removed, kept as a manual option, or left alone? | partly answered 2026-12-03: kept; whether it becomes the flow-table fallback is decided at the next step |
 
 The owner said on 2026-12-03 that the open questions will be answered later. Until then the
 documents treat them as open. Earlier open items (safe RPM value, timeouts, PLC-failure

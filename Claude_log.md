@@ -339,3 +339,17 @@
   approval artifact (no claude.ai OAuth token for the Docs tool), so it was not updated; its content is now stale
   (sensor signal types, network, PID location).
 - No code changed. Nothing committed.
+
+## 2026-12-03 — Fallback order and Pi robustness plan documented
+- Owner answered part of the open PID questions: Option A (manual RPM on the HMI) is the first fallback, Option B
+  (lookup table) second if possible; the kiln is attended 24 h but not to be relied on fully; the PLC PID is kept, and
+  whether it backs the flow-table fallback is decided at the next step.
+- Owner asked for ways to make the Pi very robust (24/7, negligible downtime, auto-update and restart). New file
+  `project/pi-robustness-plan.md`: hardware, storage (read-only overlay, SQLite backup/prune), software (systemd,
+  watchdog fed after a full PID pass, PLC-side clamp), update policy (OS security patches automatic, app libraries
+  tested and released, scheduled reboot with a maintenance flag, A/B rollback), monitoring, redundancy tiers (cold
+  spare recommended), failure drills. Stated honestly that a single Pi means a short control gap on every reboot.
+- Updated `project/network-and-control-decisions.md` (D2.4 owner decision, Q-P2 and Q-P5 statuses),
+  `project/hardware-overview.md` (§10.7 decision 15a), `TODO.md` (2 items).
+- Open, owner will answer: R1-R4 in `project/pi-robustness-plan.md`, plus the remaining Q items.
+- No code changed.

@@ -330,6 +330,7 @@ built from the unchanged `calc_pv`; its constants stay frozen (§CLAUDE.md Key C
 | 13 | PLC fallback is a 2-D flow table over (P2/P1, T) | decided |
 | 14 | Network (2026-12-03): Pi reachable from the company LAN and the only gateway (two Ethernet ports); PLC on a physically separate control network with no route to the company LAN | decided (`network-and-control-decisions.md` D1) |
 | 15 | PID moves back to the Pi; on Pi failure the PLC falls back to a manual RPM on the HMI and/or a lookup table (2026-12-02/03). Would supersede decisions 8 and 13 | **proposed**, owner to confirm (`network-and-control-decisions.md` D2) |
+| 15a | Fallback order if decision 15 is confirmed (2026-12-03): manual RPM on the HMI first, lookup table second if possible; PLC PID is kept; Pi robustness ideas in `project/pi-robustness-plan.md` | owner choice, recorded |
 | 16 | Sensors move to the process; all four loops 4-20 mA, shielded twisted pair, TxRail output to 4-20 mA (2026-12-02) | decided (`connection-diagram.md` §3.6) |
 
 ### 10.8 Execution plan (each phase has a gate)
