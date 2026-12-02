@@ -407,10 +407,20 @@ Design implications (rewritten 2026-11-16; the earlier text assumed an ADC on th
 
 ### 11.2 Pressure transmitters (P1, P2)
 
-Not in the vendor folder. Model, range and output signal are still unknown. The legacy scaling
-(`p1_plc_min/max = 0..6000` raw, `-250..250` engineering) suggests a 4–20 mA signal on a
-CP1W-AD041 input, but that is inferred **(verify)**. The transmitter model and range are
-needed to set `eng_min/max` and the fault bands. (No ADC is needed on the Pi, §10.)
+Not in the vendor folder. **Update 2026-12-02 (owner):** the transmitter is a GEMS
+5266250LBHT1C, range ±250 Pa, 24 V DC excitation, 4–20 mA output. This matches the legacy
+scaling (`p1_plc_min/max = 0..6000` raw, `-250..250` engineering): 4 mA = −250 Pa = 0 counts,
+20 mA = +250 Pa = 6000 counts, so zero pressure would sit at 12 mA = 3000 counts **(verify
+against the datasheet, which is not in `project/reference-docs/`)**. Whether it is a 2-wire
+loop, its minimum supply voltage and its fault current are still unknown. (No ADC is needed
+on the Pi, §10.)
+
+**Relocation (owner, 2026-12-02):** the two pressure transmitters and the RTD move from the
+control unit to the process. The TxRail output changes from 0–10 V to 4–20 mA and all four
+sensor loops (P1, P2, T, ambient T) are 4–20 mA, one shielded twisted pair each, shield
+grounded at the panel end only. Wiring, cable specification, loop-voltage check and the three
+coupled changes (TxRail output, wiring, AD041 range code) are in
+`project/connection-diagram.md` §3.4–§3.6.
 
 ### 11.3 Legacy PLC analog I/O (Omron CP1W expansion units, CP2E base)
 
@@ -493,6 +503,74 @@ requirements are small.
   `memory_area_write`; the library negotiates FINS node addresses itself, leaves the socket
   without a timeout after connecting, and also exposes calls that stop the PLC or write its
   program, which the Pi code must never use (`connection-diagram.md` §8).
+- How to flash the CM5's built-in storage (eMMC) from the Windows dev machine: §11.5.1.
+
+#### 11.5.1 Flashing the CM5's built-in storage from Windows (2026-12-02)
+
+**Status (2026-12-02, end of session):** the owner ran Imager and believes the flash finished;
+**not yet verified.** Checked from the laptop with only USB-C connected: the `mmcblk0` disk is gone
+(normal, Imager ejects it), no Raspberry Pi/Broadcom USB device is present (so J2 is probably off
+and the board booted, or it is unpowered), and `KILNpi.local` does not resolve or answer ping.
+This is expected: a running Raspberry Pi OS uses the IO board's USB-C only for power, so the OS
+cannot be checked over that cable. See "Verifying the flash" below for how to continue.
+
+Setup used:
+
+- CM5 on the Raspberry Pi CM5 IO board, connected to the laptop by USB-C. The **J2 jumper is
+  fitted**, which stops the CM5 booting from its storage and puts it in USB flashing mode.
+- `rpiboot` and its CM5 files are installed in `C:\Program Files (x86)\Raspberry Pi\`
+  (the `mass-storage-gadget64` folder makes the CM5's storage appear as a USB drive).
+- Raspberry Pi Imager is installed at `C:\Program Files\Raspberry Pi Ltd\Imager\rpi-imager.exe`.
+
+Making the storage show up on the laptop (it disappears whenever the board loses power):
+
+1. In PowerShell:
+   `& 'C:\Program Files (x86)\Raspberry Pi\rpiboot.exe' -d 'C:\Program Files (x86)\Raspberry Pi\mass-storage-gadget64'`
+2. With rpiboot running, unplug the USB-C cable, wait 5 seconds and plug it back in **directly
+   into the laptop** (no hub). The first two attempts stuck halfway without this replug.
+3. Wait about 30 seconds. The storage appears as **`mmcblk0`, 29.1 GB** (Disk 1 on the dev laptop;
+   Disk 0 is the laptop's own 1 TB Samsung NVMe, which must never be chosen). Cancel any Windows
+   "format disk" prompt.
+
+The old OS already on the storage does **not** block reflashing; Imager writes over the whole disk.
+
+Imager settings:
+
+- Device: Raspberry Pi 5 (covers the CM5).
+- OS: Raspberry Pi OS (64-bit), the version **with desktop**, needed for the kiosk-browser dashboard.
+- Storage: `mmcblk0`, 29.1 GB.
+- OS customisation: hostname **`KILNpi`**, username **`admin`**, password in the git-ignored
+  `secrets.yaml` at the project root, never in a tracked file (**change it to a strong one before
+  the Pi joins the site network**, and update `secrets.yaml`),
+  timezone and keyboard layout, **SSH enabled**. Wi-Fi only if needed; the plan is wired Ethernet
+  on the PLC network (§10.10).
+
+After writing:
+
+1. Cancel any Windows "format disk" prompt and unplug the USB-C cable.
+2. **Remove the J2 jumper**, otherwise the board starts in flashing mode again.
+3. Power the IO board from its normal supply with a monitor and keyboard attached and check it
+   boots to the desktop.
+4. Next: check SSH access (`ssh admin@KILNpi.local`), then set up the `kiln-cs` virtualenv.
+
+Verifying the flash (pending; open questions for the owner: is J2 removed? is a monitor attached
+and what does it show?). Three ways, first one preferred:
+
+1. **Ethernet + SSH.** Plug the IO board's Ethernet into the same router/switch as the laptop,
+   wait 1–2 minutes (first boot applies the settings and expands the storage), then
+   `ssh admin@KILNpi.local` (login in `secrets.yaml`). Windows has no non-interactive password
+   SSH, so the owner types the password once, or runs commands with `! ssh admin@KILNpi.local "<cmd>"`.
+   Checks to run:
+   - `cat /etc/os-release; uname -a; getconf LONG_BIT` → Raspberry Pi OS, 64-bit, desktop image
+   - `hostname; id` → `KILNpi`, user `admin`
+   - `lsblk; df -h /` → root on `mmcblk0`, expanded to about 29 GB
+   - `systemctl is-active ssh; timedatectl` → SSH active, correct timezone
+   - `python3 --version` → 3.10 or newer (kiln-cs needs it)
+   - `systemctl --failed; journalctl -b -p err` → no boot errors
+   - `cat /proc/device-tree/model` → Compute Module 5
+2. **Monitor + keyboard:** confirm it reaches the desktop and `admin` can log in (proves boot only).
+3. **Fit J2 again + rpiboot:** read the FAT boot partition from the laptop to check the image and
+   the customisation (hostname, user, SSH). Proves the write, not the boot; remove J2 afterwards.
 
 ### 11.6 Reference documents
 

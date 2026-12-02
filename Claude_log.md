@@ -287,3 +287,37 @@
   17 %, so gain scheduling is not needed. An earlier TODO note says ~19 min windup recovery; this campaign measures
   29 min for a different scenario (setpoint 6.0 for 600 s); both are the same effect.
 - No file in `fan-ctrl/` was changed. Nothing committed. Open decision for the owner: what the PID should control on.
+
+## 2026-12-02 — CM5 eMMC reflash preparation
+- Hardware stage: CM5 on its IO board, USB-C to the Windows laptop, J2 jumper fitted for flashing mode.
+- rpiboot (with `mass-storage-gadget64`) and Raspberry Pi Imager installed. The first two rpiboot attempts stuck
+  halfway; unplugging the USB-C cable for 5 s and replugging it directly into the laptop, with rpiboot running, fixed it.
+- The eMMC now shows as `mmcblk0`, 29.1 GB (Disk 1) with the old OS on it. Owner asked whether the old OS was the
+  problem: it is not; Imager overwrites it.
+- Owner chose hostname `KILNpi` and user `admin`. The login details are in a new git-ignored `secrets.yaml` at the
+  project root (`secrets.yaml` added to `.gitignore`, checked with `git check-ignore`); no tracked file holds the
+  password. It should be changed to a strong one before the Pi joins the site network.
+- Docs: new `project/hardware-overview.md` §11.5.1 (procedure, Imager settings, post-flash steps), pointer in §11.5
+  and in `.claude/CLAUDE.md` Deployment Notes, two `TODO.md` items. No `.claude/Doc-Index.md` exists, so the docs were
+  chosen by hand (`/update-docs init` would create it).
+- Owner then ran Imager and reported the flash as done. Checked from the laptop (USB-C only): `mmcblk0` gone
+  (Imager ejects it), no Raspberry Pi/Broadcom USB device, `KILNpi.local` not resolved and no ping reply. Expected:
+  a booted Pi OS uses the IO board's USB-C for power only. The flash is therefore **not verified**.
+- Next session: ask whether J2 is removed and what a monitor shows; preferred check is Ethernet + SSH with the
+  command list written into `project/hardware-overview.md` §11.5.1 "Verifying the flash".
+- `secrets.yaml` (git-ignored) holds the CM5 login. Owner is rebooting the laptop; rpiboot is not needed again
+  unless J2 is refitted.
+- Nothing committed; changed files: `.gitignore`, `.claude/CLAUDE.md`, `Claude_log.md`, `TODO.md`,
+  `project/hardware-overview.md`.
+
+## 2026-12-02 — Sensor relocation: 4-20 mA loops and field cabling documented
+- Owner plans to move the pressure transmitters and the RTD closer to the process and asked what cable suits four
+  4-20 mA loops. Advice given: shielded twisted pair, one pair per loop, 1.0 mm² (18 AWG), shield grounded at the panel
+  end only, separate routing from VFD/motor cables, high-temperature jacket (FEP/PTFE or silicone) near the duct.
+- New facts from the owner: pressure transmitter is a GEMS 5266250LBHT1C (±250 Pa, 24 V DC, 4-20 mA); the TxRail-USB is
+  currently in 0-10 V mode and must be switched to 4-20 mA; all four sensor loops are 4-20 mA.
+- Docs updated (no code changed, nothing committed): `project/connection-diagram.md` (new tag [O], L1 row, channel plan,
+  §3.4 GEMS and count scaling table, §3.5 TxRail change steps, new §3.6 relocation diagram, cable spec table, loop
+  voltage check, §9 checklist); `project/hardware-overview.md` §11.2; `TODO.md` (one new Not Started item).
+- Unverified and flagged [V]: GEMS datasheet (2-wire or more, minimum supply, whether 12 mA is zero pressure), run
+  lengths, TxRail enclosure vs head-mount, ambient sensor type, real channel order.

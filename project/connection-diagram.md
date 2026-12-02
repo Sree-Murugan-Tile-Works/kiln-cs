@@ -11,6 +11,7 @@ Module is added as a supervisor.
 |---|---|
 | **[M]** | Stated in a manufacturer manual in `project/reference-docs/` (source named) |
 | **[D]** | Drawn or printed in the owner's deck |
+| **[O]** | Stated by the owner in conversation on 2026-12-02, not yet checked against a datasheet or on site |
 | **[P]** | Proposed here, not yet agreed |
 | **[V]** | Unknown or inferred. Must be verified on site or in the PLC/HMI project before use |
 
@@ -71,7 +72,7 @@ Process order (owner, 2026-11-14): kiln with heat-reuse tunnels, duct, orifice p
 
 | # | Link | From | To | Medium / protocol | Carries | Status |
 |---|---|---|---|---|---|---|
-| L1 | Sensor loops | P1, P2, T, ambient T | CP1W-AD041 | 4-20 mA or 0-10 V, shielded twisted pair | Analog signals | exists; signal type per channel **[V]** |
+| L1 | Sensor loops | P1, P2, T, ambient T | CP1W-AD041 | 4-20 mA (all four, decided 2026-12-02 **[O]**), shielded twisted pair, one pair per loop | Analog signals | sensors being moved close to the process, T output changing from 0-10 V to 4-20 mA, see §3.6 |
 | L2 | HMI to PLC | cMT3072XH LAN 2 | CP2E PORT A | Ethernet, FINS/TCP, port 9600, PLC station 0 | Screens, setpoints, tags | exists **[D][M]** |
 | L3 | Pi to PLC | Pi Ethernet | CP2E PORT B | Ethernet, FINS/TCP, port 9600 | Pi reads counts, demanded RPM, status. Pi writes flow and heartbeat | new **[P]** |
 | L4 | HMI to drive | cMT CON A (COM2) | ACS560 X5 | RS-485 2-wire, Modbus RTU | Today "status" **[D]**. Planned: speed reference too (decision 12) | exists; planned use **[P]** |
@@ -114,10 +115,14 @@ with the real one from the PLC program.
 
 | Channel | Signal | Transmitter | Signal type | Range code (word n+1 / n+2) |
 |---|---|---|---|---|
-| IN1 | P1, upstream gauge pressure | model unknown **[V]** | 4-20 mA assumed **[V]** | `10` (4-20 mA) **[V]** |
-| IN2 | P2, downstream gauge pressure | model unknown **[V]** | 4-20 mA assumed **[V]** | `10` **[V]** |
-| IN3 | T, gas temperature at the plate | Novus TxRail-USB | 0-10 V per deck slide 1, or 4-20 mA **[V]** | `01` (0-10 V) or `10` **[V]** |
-| IN4 | Ambient temperature | unknown **[V]** | **[V]** | **[V]** |
+| IN1 | P1, upstream gauge pressure | GEMS 5266250LBHT1C, ±250 Pa **[O]** | 4-20 mA **[O]** | `10` (4-20 mA) |
+| IN2 | P2, downstream gauge pressure | GEMS 5266250LBHT1C, ±250 Pa **[O]** | 4-20 mA **[O]** | `10` |
+| IN3 | T, gas temperature at the plate | Novus TxRail-USB (RTD input) | today 0-10 V (deck slide 1, code `01`); **to be changed to 4-20 mA [O]** | `10` after the change |
+| IN4 | Ambient temperature | unknown **[V]** | 4-20 mA **[O]** (owner: all four are 4-20 mA) | `10` **[V]** |
+
+The channel order is still the assumption above; only the signal types and the two pressure
+transmitters are new. Whether the P1/P2 order and the IN3/IN4 order match the PLC program is
+still to be read from the PLC.
 
 With the ambient sensor the unit is full. A fifth signal needs a second expansion unit
 (up to three in total on an N30 **[M]** W613).
@@ -138,6 +143,10 @@ shift.
 
 ### 3.4 Pressure transmitter loops **[V]**
 
+Transmitter (owner, 2026-12-02 **[O]**): GEMS 5266250LBHT1C, range ±250 Pa, excitation 24 V DC,
+output 4-20 mA. The model suffix has not been decoded and the datasheet is not in
+`project/reference-docs/` **[V]**.
+
 Typical 2-wire loop, to be confirmed against the real transmitters:
 
 ```
@@ -145,8 +154,25 @@ Typical 2-wire loop, to be confirmed against the real transmitters:
                                             COM1 ----> 0 V of the same 24 V supply
 ```
 
+If the GEMS turns out to be 3-wire or 4-wire (separate supply and signal terminals), each
+transmitter needs a 3-core cable or a second pair instead of one pair **[V]**.
+
 Each transmitter's low-pressure port is open to the room, so the reading is gauge pressure
 (`process-description.md` §2).
+
+**Scaling.** The range is bidirectional, so zero pressure is probably the middle of the span
+**[V]**, not 4 mA:
+
+| Loop current | Pressure | AD041 count (4-20 mA = 0...6000) |
+|---|---|---|
+| 4 mA | -250 Pa | 0 |
+| 12 mA | 0 Pa | 3000 |
+| 20 mA | +250 Pa | 6000 |
+
+One count is 500 / 6000 = 0.083 Pa. This agrees with the legacy scaling in the code
+(`p1_plc_min/max` 0...6000, engineering -250...250), which supports the assumption. A loop
+below 3.8 mA reads below 0 counts (fault band); the open-circuit code 8000 appears only
+below 3.2 mA (§8 item 1).
 
 ### 3.5 Temperature transmitter, Novus TxRail-USB **[M]** manual, **[D]** slide 1
 
@@ -168,6 +194,70 @@ Each transmitter's low-pressure port is open to the room, so the reading is gaug
   configuration cable while the RTD is in the process.
 - RTD lead resistance must be equal in all three wires, 25 Ω max per wire.
 - Which output is really in use, the programmed range and the failure direction are **[V]**.
+- **Change planned 2026-12-02 [O]:** the output is currently 0-10 V and must become 4-20 mA.
+  Three things change together, and a mismatch gives wrong readings, not an error:
+  1. TxRail: output type to 4-20 mA in its USB configuration software (and check the output
+     range matches the temperature span the legacy scaling expects **[V]**).
+  2. Wiring: move from the 0-10 V arrangement (supply on 5/6, signal on 7/8 to `V IN3`/`COM3`)
+     to the 2-wire loop above (24 V to 5, terminal 6 to `V IN3` + `I IN3` linked, `COM3` to 0 V).
+  3. AD041: range code for input 3 from `01` (0-10 V) to `10` (4-20 mA) in CIO 103, and the
+     `eng_min/max` scaling checked, since 4 mA now maps to 0 counts instead of 0 V.
+  Gain: wire-break detection (§8 item 2). Do the USB configuration with the RTD not connected
+  to the process (no isolation, see above).
+
+### 3.6 Sensor relocation and field cabling (decided 2026-12-02 **[O]**, specification **[P]**)
+
+The pressure transmitters and the RTD move from the control unit to the process, close to the
+sensing points. Only the 4-20 mA loops run back to the panel.
+
+```
+ FIELD (near the duct)                                    CONTROL PANEL
+                                                  +--------------------------+
+  P1  GEMS 5266 --- pair 1 (+24 V / signal) ----->|  24 V supply   AD041     |
+  P2  GEMS 5266 --- pair 2 ----------------------->|  (shared 0 V)  IN1  IN2  |
+  Pt100 -> TxRail --- pair 3 --------------------->|                IN3       |
+   (RTD leads short, TxRail mounted at the probe)  |                          |
+  ambient T      --- pair 4 ----------------------->|                IN4       |
+                                                  +--------------------------+
+  shield of each pair: grounded at the panel end only, floating at the field end
+```
+
+Loop wiring per sensor (2-wire loop-powered **[V]**, one pair carries the whole loop):
+
+```
+ panel                        field transmitter
+ +24 V  ------ core A ------> [+ transmitter -]
+ V INx + I INx (linked) <---- core B ----+
+ COMx  ------ to supply 0 V
+```
+
+**Cable specification [P]**
+
+| Item | Choice | Reason |
+|---|---|---|
+| Type | Shielded twisted-pair instrumentation cable, one pair per loop | twist cancels magnetic pickup, shield blocks electric pickup |
+| Count | Four pairs. Either four single-pair cables or one 4-pair cable with an individual shield per pair plus an overall shield | a plain multi-pair cable without individual shields lets loops couple into each other |
+| Conductor | 1.0 mm² (18 AWG); 0.75 mm² (20 AWG) acceptable | cable resistance about 21 Ω/km per conductor, negligible for 4-20 mA |
+| Shield | foil with drain wire, grounded at the panel end only | both ends grounded makes a ground loop; the AD041 has no isolation between channels (§8 item 22) |
+| Jacket | PVC (70-80 °C) in cool areas. FEP/PTFE or silicone (about 200 °C) for the last stretch near the hot duct | keep the cable away from hot surfaces; also check each transmitter's own ambient limit |
+| Routing | separate conduit or tray from VFD and motor cables, at least 30 cm apart, cross power cables at 90° | the ACS560 is the main noise source |
+| Field end | IP65 or better junction boxes and cable glands, drip loop | moisture at the terminals |
+
+**Loop voltage check.** For each loop: supply voltage minus the transmitter's minimum
+operating voltage must exceed loop current times (250 Ω input + cable resistance). At 20 mA the
+current is 0.02 A. Worked for the TxRail on 24 V: its maximum load is (24 - 10) / 0.02 = 700 Ω,
+so after the 250 Ω input about 450 Ω remain for cable, far more than any run needs. The GEMS
+minimum supply voltage is **[V]** (datasheet needed). Cable length per loop is **[V]**.
+
+**Why the TxRail goes to the field and the RTD does not travel.** A long raw RTD run adds
+lead resistance (equal in all three wires, 25 Ω max per wire) and picks up noise. Mounting the
+TxRail at the probe keeps the RTD leads short and sends only a 4-20 mA signal over the long
+run. The TxRail is a DIN-rail unit, so it needs a small field enclosure (IP65) with its 10-30 V
+supply, or a head-mount transmitter instead **[V]**.
+
+**Common ground path.** All four loops return to one shared 0 V and the AD041 channels share
+a reference, so one grounded RTD sheath can create a ground loop (§8 item 22). Keep every
+shield grounded at the panel only and keep the RTD sheath isolated from the duct **[V]**.
 
 ---
 
@@ -414,11 +504,13 @@ joined to the drive's DGND/DCOM.
 ## 9. Site verification checklist
 
 Sensors and analog unit
-- [ ] P1 and P2 transmitter make, model, range, output signal and supply.
+- [x] P1 and P2 transmitter make, model, range, output signal and supply: GEMS 5266250LBHT1C, ±250 Pa, 24 V DC, 4-20 mA (owner, 2026-12-02; datasheet still to be read).
+- [ ] GEMS datasheet: 2-wire or more, minimum supply voltage, whether 12 mA is zero pressure, model suffix meaning, fault current.
 - [ ] Which AD041 channel carries which signal; link fitted between V IN and I IN on current inputs.
-- [ ] Range codes written to CIO 102 / 103 in the PLC program; averaging on or off.
+- [ ] Range codes written to CIO 102 / 103 in the PLC program; averaging on or off. Input 3 changes from `01` to `10` with the TxRail change.
 - [ ] Position of the AD041 in the expansion chain (confirms CIO 2-5).
-- [ ] TxRail: output type in use (0-10 V or 4-20 mA), programmed range, failure direction, probe type.
+- [ ] TxRail: switch the output from 0-10 V to 4-20 mA (USB software, wiring, AD041 range code, scaling), then check programmed range, failure direction, probe type.
+- [ ] Field cabling: run length per loop, cable and jacket type chosen, TxRail enclosure or head-mount, shield terminated at the panel only.
 - [ ] Sign of P1 and P2 in normal running (positive or suction), with typical values.
 - [ ] Ambient temperature sensor: type, location, channel.
 

@@ -1,6 +1,7 @@
 # TODO
 
 ## In Progress
+- [ ] Reflash the CM5's built-in storage with Raspberry Pi OS 64-bit (desktop), hostname `KILNpi`, user `admin`: owner ran Imager 2026-12-02, flash **not yet verified**; next: confirm J2 is removed, connect Ethernet, SSH in and run the checks in `project/hardware-overview.md` §11.5.1 "Verifying the flash"
 
 ## Done
 - [x] Add Claude Code support files (`CLAUDE.md`, `CLAUDE-COMMON.md`, `PROJ_STARTER.md`, `.claude/skills/`) — bootstrapped from the `kl-mithunvel/claude` template repo
@@ -18,6 +19,8 @@
 - [x] Apply the doc corrections from the 2026-11-16 review: `project/hardware-overview.md` (§6 body, §10.3, §10.5, §10.6 two 1-D tables, §10.10, §11.1-11.6, §12.2 no open-circuit detection on 0-10 V, §12.5), `.claude/CLAUDE.md` (run steps, target data flow, Known Technical Debt, requirements path, tests), `project/implementation-plan.md` (`fins` call shapes) (2026-11-16)
 
 ## Not Started
+- [ ] Sensor relocation to the process (owner, 2026-12-02), documented in `project/connection-diagram.md` §3.4-§3.6: (a) switch the TxRail-USB output from 0-10 V to 4-20 mA (USB software, rewire to the 2-wire loop, AD041 input 3 range code `01` to `10`, recheck `eng_min/max`); (b) read the GEMS 5266250LBHT1C datasheet (2-wire?, minimum supply, 12 mA = 0 Pa?, fault current) and add it to `project/reference-docs/`; (c) measure run lengths and choose the cable (shielded twisted pair, 1.0 mm², high-temperature jacket near the duct) and the TxRail field enclosure or head-mount; (d) identify the ambient temperature sensor and confirm it is 4-20 mA; (e) update the `fan-ctrl` fault bands for 4-20 mA on all channels
+- [ ] After the reflash, check SSH access to the CM5 (`ssh admin@KILNpi.local`), change the temporary password to a strong one, and set up the `kiln-cs` virtualenv on it
 - [ ] **Get team review** of `project/whole-kiln-simulation-plan.md` (stage 2: ring of 60 fireboxes, moving fire, dampers, fuel feeding by firing plan, tile and brick heating, built on stage 1) and answer its §7 questions (ACS 550 vs ACS560, LabVIEW vs PLC on site, chimney 120 vs 125 ft, legacy formula scaling, reuse of the VelKilnMaster cold-start model)
 - [ ] Collect calibration data for the simulation and for `calc_pv` golden tests: LabVIEW minute logs (`C:\Labview-Logs\` on the SCADA PC: P1, P2, exhaust temperature, flow, rpm), firebox temperature and event exports from the VelKilnMaster database, the ID fan curve or nameplate, main flue and damper flue cross-sections
 - [ ] Resolve why the legacy flow formula with the VelKilnMaster constants (C 0.7, A2 0.6096, M 89) does not reproduce the screenshot value 40.33 at P1 119.2 Pa, P2 87 Pa, 130.4 degC (gives about 1608 with the gauge ratio, about 65 with absolute pressures)

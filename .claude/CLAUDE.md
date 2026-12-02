@@ -174,6 +174,7 @@ The system measures and controls the exhaust flow of a wood-fired kiln. The exha
 ## Data Files
 
 - `data/config.db`, `data/data.db` (plus their `-shm`/`-wal` siblings) — runtime SQLite databases, git-ignored (`data/.gitignore`), created on first run by `fan-ctrl/config.py` / `fan-ctrl/dbwriter.py`. Never commit these.
+- `secrets.yaml` (project root) — git-ignored local file holding device logins (CM5 `KILNpi` SSH user and password). Never commit it and never copy its values into tracked docs; refer to it by name.
 - No credentials are committed. `dashboard/web.py` reads `APP_USER` / `APP_PASS` / `FLASK_SECRET` from the environment only.
 
 ---
@@ -191,7 +192,7 @@ The system measures and controls the exhaust flow of a wood-fired kiln. The exha
 
 ## Deployment Notes
 
-The field hardware (see `project/hardware-overview.md`) is Omron CP2E-N30DT1-D PLC, Weintek cMT3072XH HMI and ABB ACS560-01-12A6-4 drive, all of which **stay**. The Python processes (`fan-ctrl`, `dashboard`) run on a Raspberry Pi 5 Compute Module added beside them, with the dashboard shown as a kiosk browser on a monitor attached to the Pi. The fail-safe design is in `hardware-overview.md` §10.5: Pi heartbeat watched by the PLC with a lookup-table fallback, fixed safe RPM on sensor failure, drive comms-loss action to a safe speed, hardwired run/stop and E-stop, and the Pi never stops the fan. Execution is phased (§10.8): collect site files, simulate on the dev machine, log only, Pi feeds the PLC, HMI drive bridge, run and hand over. Still open: safe RPM value and timeouts, PLC-failure behaviour, the Pi-to-PLC memory map, ACS560 comms-loss parameters, and which network the Pi joins (§10.10). Follow the Deployment Model in `CLAUDE-COMMON.md` (dev machine first, hardware last).
+The field hardware (see `project/hardware-overview.md`) is Omron CP2E-N30DT1-D PLC, Weintek cMT3072XH HMI and ABB ACS560-01-12A6-4 drive, all of which **stay**. The Python processes (`fan-ctrl`, `dashboard`) run on a Raspberry Pi 5 Compute Module added beside them, with the dashboard shown as a kiosk browser on a monitor attached to the Pi. The fail-safe design is in `hardware-overview.md` §10.5: Pi heartbeat watched by the PLC with a lookup-table fallback, fixed safe RPM on sensor failure, drive comms-loss action to a safe speed, hardwired run/stop and E-stop, and the Pi never stops the fan. Execution is phased (§10.8): collect site files, simulate on the dev machine, log only, Pi feeds the PLC, HMI drive bridge, run and hand over. Still open: safe RPM value and timeouts, PLC-failure behaviour, the Pi-to-PLC memory map, ACS560 comms-loss parameters, and which network the Pi joins (§10.10). Follow the Deployment Model in `CLAUDE-COMMON.md` (dev machine first, hardware last). Flashing the CM5's built-in storage from the Windows laptop (rpiboot, Imager settings, hostname `KILNpi`, user `admin`, remove J2 afterwards) is in `hardware-overview.md` §11.5.1; as of 2026-12-02 the owner has run the flash but it is not yet verified; the verification steps are in that section.
 
 ---
 
