@@ -47,3 +47,10 @@ def test_page_has_view_toggle_and_dial_host(client):
     page = client.get("/").data
     assert b'id="view-seg"' in page and b'id="gauges"' in page and b'id="simple-groups"' in page
     assert client.get("/static/gauges.js").status_code == 200
+
+
+def test_simple_view_charts_exist_and_are_a_subset_of_all_charts():
+    ids = re.findall(r'"(\w+)"', re.search(r"const SIMPLE_CHART_IDS = \[(.*?)\];", APP_JS, re.S).group(1))
+    all_ids = re.findall(r'\{ id: "(\w+)", title:', APP_JS)
+    assert ids == ["flow", "rpm"]
+    assert set(ids) <= set(all_ids) and len(all_ids) > len(ids)

@@ -13,6 +13,8 @@ const FT_PER_M = 3.28084;
 // Sliders shown in the simple view, in order. Names must exist in sim/params.py (a test checks this).
 const SIMPLE_PARAMS = ["t_amb_c", "t_gas_c", "kiln_gauge_pa", "kp", "ki", "kd"];
 const VIEW_KEY = "kiln-sim-view";
+// Charts kept in the simple view, so the PID can be watched settling while tuning. Ids must exist in CHARTS.
+const SIMPLE_CHART_IDS = ["flow", "rpm"];
 const FAULT_LABELS = { none: "Normal", open: "Open circuit (8000)", stuck: "Stuck signal" };
 const CHANNEL_INFO = { p1: ["P1 transmitter", "Pa"], p2: ["P2 transmitter", "Pa"], t: ["Temperature transmitter", "°C"] };
 
@@ -446,6 +448,7 @@ function buildCharts() {
   for (const chart of CHARTS) {
     const card = document.createElement("div");
     card.className = "chart-card";
+    if (!SIMPLE_CHART_IDS.includes(chart.id)) card.classList.add("advanced-only");
     const title = document.createElement("h3");
     title.textContent = `${chart.title} (${chart.unit})`;
     const legend = document.createElement("div");
