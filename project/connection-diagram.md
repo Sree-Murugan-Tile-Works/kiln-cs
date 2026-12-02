@@ -66,6 +66,34 @@ Do not wire or commission from this document until the [V] items in §9 are clos
 Process order (owner, 2026-11-14): kiln with heat-reuse tunnels, duct, orifice plate
 (P1 upstream, P2 downstream, T), fan, chimney.
 
+### 1.1 Network revision (decided 2026-12-03, replaces the Pi position drawn above)
+
+The diagram above puts the Pi on the PLC's private network with no company-LAN connection.
+The owner wants the Pi reachable from the company LAN and the PLC not. Decision: the Pi gets
+**two Ethernet ports and is the only gateway**; the control network has no cable to the
+company LAN. Reasons, the two rejected ideas and the hardening rules are in
+`project/network-and-control-decisions.md` (D1).
+
+```
+   company LAN 192.168.16.x
+        |                                     |
+        | LAN1 192.168.16.19                  | Pi port 1 (company side, address from IT [V])
+   +----+-----+                          +----+-----+
+   |   HMI    |                          |   Pi     |  firewall, IP forwarding off [P]
+   +----+-----+                          +----+-----+
+        | LAN2 .100.1                        | Pi port 2 .100.20 (static, no gateway) [P]
+        |                                    |
+   ===== control network 192.168.100.0/24 (no link to the company LAN) =====
+        |                                    |
+        +-- PLC PORT A                       +-- PLC PORT B     (the CP2E's two ports are one switch [M])
+              Omron CP2E .100.7 --- AD041 --- sensors (4-20 mA, §3.6)
+        HMI also: RS-485 Modbus RTU --> ACS560 X5 --> fan
+```
+
+Rules: no route and no NAT between the Pi's two ports; the control side has no default
+gateway; the PLC is reachable only from the HMI and the Pi. Second Ethernet port on the Pi
+and company-side address are open (`network-and-control-decisions.md` Q-N1, Q-N4).
+
 ---
 
 ## 2. Who talks to whom
@@ -74,7 +102,8 @@ Process order (owner, 2026-11-14): kiln with heat-reuse tunnels, duct, orifice p
 |---|---|---|---|---|---|---|
 | L1 | Sensor loops | P1, P2, T, ambient T | CP1W-AD041 | 4-20 mA (all four, decided 2026-12-02 **[O]**), shielded twisted pair, one pair per loop | Analog signals | sensors being moved close to the process, T output changing from 0-10 V to 4-20 mA, see §3.6 |
 | L2 | HMI to PLC | cMT3072XH LAN 2 | CP2E PORT A | Ethernet, FINS/TCP, port 9600, PLC station 0 | Screens, setpoints, tags | exists **[D][M]** |
-| L3 | Pi to PLC | Pi Ethernet | CP2E PORT B | Ethernet, FINS/TCP, port 9600 | Pi reads counts, demanded RPM, status. Pi writes flow and heartbeat | new **[P]** |
+| L3 | Pi to PLC | Pi Ethernet port 2 (control side) | CP2E PORT B | Ethernet, FINS/TCP, port 9600 | Pi reads counts, demanded RPM, status. Pi writes flow and heartbeat (or the RPM if the PID moves to the Pi, `network-and-control-decisions.md` D2) | new **[P]**, second Pi port needed |
+| L10 | Pi to company LAN | Pi Ethernet port 1 | Company switch | Ethernet; inbound SSH and dashboard only | Dashboard, remote access | new, decided 2026-12-03, address **[V]** |
 | L4 | HMI to drive | cMT CON A (COM2) | ACS560 X5 | RS-485 2-wire, Modbus RTU | Today "status" **[D]**. Planned: speed reference too (decision 12) | exists; planned use **[P]** |
 | L5 | PLC to drive | CP2E output (pulse) | ACS560 DI5 or AI1 | Hardwired | Today's speed reference, drawn as a pulse train on slide 5 | **[V]** see §8 item 14 |
 | L6 | Run / stop | Operator switch | ACS560 DI1 | Hardwired contact | Start/stop | **[V]** |
@@ -86,6 +115,7 @@ Rules that the wiring must preserve (`hardware-overview.md` §10.5):
 
 - The drive has exactly one Modbus master (the HMI). The Pi has no RS-485 connection.
 - The Pi has no wire to the drive and no wire to any sensor.
+- The control network (PLC, HMI LAN2, Pi port 2) has no cable and no route to the company LAN. The Pi is the only device with a leg on both.
 - Run/stop and E-stop reach the drive without passing through any computer.
 
 ---
@@ -269,7 +299,8 @@ shield grounded at the panel only and keep the RTD sheath isolated from the duct
 | Weintek HMI | LAN 2 | 192.168.100.1 | **[D]** |
 | Omron CP2E | PORT A | 192.168.100.7 | **[D]** |
 | Omron CP2E | PORT B | same IP as PORT A (the two ports are one layer-2 switch) | **[M]** W613 |
-| Raspberry Pi | Ethernet | 192.168.100.20 / 255.255.255.0, static | **[P]** |
+| Raspberry Pi | Ethernet port 2 (control side) | 192.168.100.20 / 255.255.255.0, static, no gateway | **[P]** |
+| Raspberry Pi | Ethernet port 1 (company side) | assigned by IT, range open | decided 2026-12-03, address **[V]** |
 
 - The CP2E-N30 has two Ethernet ports with a built-in switching hub (W613; N14/N20 do not).
   The Pi can plug straight into PORT B. No extra switch is needed. Confirm PORT B is free **[V]**.
@@ -279,9 +310,10 @@ shield grounded at the panel only and keep the RTD sheath isolated from the duct
   ties it to the last octet of the IP, which would make it 7, but read the real value from
   the PLC Setup **[V]**. The Pi's own node address is handed out automatically during the
   FINS/TCP handshake, so no fixed client node is needed.
-- On this network the Pi has no route to the plant LAN and no internet: no NTP, so the carrier
-  board's RTC matters, and the dashboard is reachable only from the kiosk monitor. If plant-LAN
-  access to the dashboard is wanted, the Pi needs a second network interface. Decision **[V]**.
+- **Revised 2026-12-03:** the Pi now has a second network interface on the company LAN (§1.1), so
+  the earlier "no NTP, dashboard only on the kiosk monitor" limits no longer apply. The carrier
+  board's RTC still matters as a fallback. The Pi needs firewall rules and a dashboard login
+  before it is connected (`network-and-control-decisions.md` D1.7).
 - The HMI connection guide notes that the Weintek driver switches the PLC from RUN to MONITOR
   mode on initialisation.
 
@@ -518,6 +550,7 @@ PLC
 - [ ] CX-Programmer project (`.cxp`): DM map, PIDAT words, scaling, how `min_RPM` is chosen.
 - [ ] PLC Setup: FINS node address, FINS/TCP connection settings, IP of the built-in port.
 - [ ] PORT B free; cable route to the Pi.
+- [ ] Network separation (`network-and-control-decisions.md`): second Ethernet port on the Pi, company-side address, HMI LAN1 stays on the company LAN or not, how the PLC is maintained, company IT rules, PLC program password and RUN mode.
 - [ ] Which output carries the speed signal today and what it is wired to (§6.3).
 - [ ] Serial option boards fitted, if any.
 

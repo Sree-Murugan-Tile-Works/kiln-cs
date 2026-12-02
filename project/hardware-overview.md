@@ -242,10 +242,14 @@ the PLC continues from a lookup table.
 
 - Terminal-level wiring, the network plan, the drive parameters the Modbus link depends on and
   a site verification checklist are in `project/connection-diagram.md` (2026-11-16).
-- The HMI's second LAN port (LAN 1, 192.168.16.19) is on the plant network. Which network the
-  Pi joins is **open**. The CP2E-N30's two Ethernet ports are a built-in switch (W613), so the
-  Pi can plug into PORT B; the PLC allows 3 user FINS/TCP connections plus 1 for CX-Programmer
-  (W614).
+- The HMI's second LAN port (LAN 1, 192.168.16.19) is on the plant network. **Decided
+  2026-12-03:** the Pi gets two Ethernet ports. Port 2 joins the control network (PLC, HMI
+  LAN2, 192.168.100.x) and port 1 joins the company LAN, so the Pi is reachable from the
+  company and is the only gateway; the PLC stays off the company LAN. The two other ideas
+  (PLC behind the HMI, VLANs on one switch) and the reasons are in
+  `project/network-and-control-decisions.md` D1. The CP2E-N30's two Ethernet ports are a
+  built-in switch (W613), so the Pi can plug into PORT B; the PLC allows 3 user FINS/TCP
+  connections plus 1 for CX-Programmer (W614).
 - The drive has one Modbus master (the HMI). The Pi never talks to the drive.
 - Sensors stay wired to the PLC. The Pi needs no ADC and no RS-485; its carrier board only
   needs Ethernet (§11.5).
@@ -324,6 +328,9 @@ built from the unchanged `calc_pv`; its constants stay frozen (§CLAUDE.md Key C
 | 11 | Pi calculates `calc_pv` and writes flow plus heartbeat to the PLC | decided |
 | 12 | HMI bridges the demanded RPM to the drive over Modbus | decided |
 | 13 | PLC fallback is a 2-D flow table over (P2/P1, T) | decided |
+| 14 | Network (2026-12-03): Pi reachable from the company LAN and the only gateway (two Ethernet ports); PLC on a physically separate control network with no route to the company LAN | decided (`network-and-control-decisions.md` D1) |
+| 15 | PID moves back to the Pi; on Pi failure the PLC falls back to a manual RPM on the HMI and/or a lookup table (2026-12-02/03). Would supersede decisions 8 and 13 | **proposed**, owner to confirm (`network-and-control-decisions.md` D2) |
+| 16 | Sensors move to the process; all four loops 4-20 mA, shielded twisted pair, TxRail output to 4-20 mA (2026-12-02) | decided (`connection-diagram.md` §3.6) |
 
 ### 10.8 Execution plan (each phase has a gate)
 
@@ -349,6 +356,12 @@ must be stated in every change proposal (`CLAUDE-COMMON.md`).
   PLC runs the loop.
 - New: a table generator (from `calc_pv`), a heartbeat writer, and failure-drill tests.
 - Hardware addresses and FINS settings go in configuration, not in driver code.
+- **If decision 15 is confirmed (PID on the Pi):** the Pi-side PID is no longer simulation-only.
+  `plc.py` writes the demanded RPM and the heartbeat; the PLC passes the RPM on and switches
+  to the fallback on a stale heartbeat. The heartbeat must be incremented only after a full
+  successful PID pass. Details and options in `project/network-and-control-decisions.md` D2.
+- **Network (decision 14):** the Pi needs firewall rules, a login on every dashboard page and
+  key-only SSH before it joins the company LAN (`network-and-control-decisions.md` D1.7).
 
 ### 10.10 Open questions
 
@@ -360,7 +373,9 @@ must be stated in every change proposal (`CLAUDE-COMMON.md`).
 - [ ] PLC PID constants and form (PIDAT, §12.7).
 - [ ] Flow word scaling and table grid.
 - [ ] Ambient temperature sensor use (logging, compensation, feed-forward).
-- [ ] Which network the Pi joins.
+- [x] Which network the Pi joins: both, as gateway, decided 2026-12-03 (decision 14).
+- [ ] Network separation details: second Ethernet port on the Pi, company-side address, whether the HMI's LAN1 stays on the company LAN, PLC maintenance route, company IT rules, dashboard login/HTTPS and remote-write policy, PLC program password and RUN mode (`network-and-control-decisions.md` questions Q3, Q5, Q6, Q-N1 to Q-N6).
+- [ ] PID on the Pi (decision 15): confirmation, fallback behaviour (hold last / safe RPM / manual on HMI / lookup table), attended or unattended kiln, RPM path, fate of the PLC PID (`network-and-control-decisions.md` Q-P0 to Q-P5).
 - [ ] Restart rules after a power cut.
 - [ ] Drive fault handling and restart.
 
@@ -698,7 +713,7 @@ current output is **(verify)**. See §11.1.
 | Weintek CON A (D-sub 9 female) | Pin 1 Data−, pin 2 Data+, pin 5 GND | to ACS560 X5: **30 A−, 29 B+, 31 DGND** |
 
 - The PLC and HMI sit on a private 192.168.100.x link; the HMI also reaches the plant LAN on
-  192.168.16.x. The Pi design must decide which network the new controller joins.
+  192.168.16.x. Decided 2026-12-03: the Pi joins both as the only gateway (§10.3).
 - **The HMI is wired straight to the ACS560 over Modbus RTU.** The deck labels it "status", but
   nothing in the hardware stops the HMI from writing drive control words too. This is a second
   possible control path next to the PLC speed signal (the conflict risk in §5). Under §10 the
@@ -755,4 +770,4 @@ The real constants and the PLC program itself are only in the CX-Programmer proj
 - [ ] Drive parameter backup: which macro and which parameters are set; comms-loss settings.
 - [ ] CX-Programmer project (`.cxp`) and Weintek project (`.cmtp`): DM map, PIDAT constants,
   scaling, how `min_RPM` is chosen.
-- [ ] Which network the Pi joins (192.168.100.x link or 192.168.16.x plant LAN).
+- [x] Which network the Pi joins: resolved 2026-12-03, gateway with two ports (`network-and-control-decisions.md` D1).

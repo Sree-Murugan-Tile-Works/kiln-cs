@@ -321,3 +321,21 @@
   voltage check, §9 checklist); `project/hardware-overview.md` §11.2; `TODO.md` (one new Not Started item).
 - Unverified and flagged [V]: GEMS datasheet (2-wire or more, minimum supply, whether 12 mA is zero pressure), run
   lengths, TxRail enclosure vs head-mount, ambient sensor type, real channel order.
+
+## 2026-12-03 — Network separation decided (Pi as gateway), PID-on-Pi proposal documented
+- Owner wants the Pi reachable from the company LAN and the PLC isolated on its own network. Three ideas discussed:
+  Idea 1 (PLC behind the HMI, switch in front), Idea 2 (VLANs on one managed switch), Idea 3 (Pi with two Ethernet
+  ports as the only gateway). Owner chose Idea 3: it keeps the Pi's direct FINS link to the PLC, isolation is physical
+  and no managed switch or HMI relay is needed. Ideas 1 and 2 would stop the Pi talking FINS to the PLC unless the HMI
+  routes between its ports (not known, unverified for the cMT).
+- Owner also proposed moving the PID back to the Pi with a fallback when the Pi fails (manual RPM on the HMI, or a
+  lookup table). Documented as **proposed**, with Option A (manual RPM, bumpless handover) recommended first and the
+  two meanings of the lookup table (flow table + PLC PID vs open-loop RPM table). Would supersede decisions 8 and 13.
+- New file `project/network-and-control-decisions.md` (decision record with diagrams, comparison, Pi hardening rules,
+  address plan, residual risks, every question asked and its status). Updated `project/connection-diagram.md` (§1.1,
+  L3/L10, address table, §4 note, §9 checklist), `project/hardware-overview.md` (§10.3, §10.7 decisions 14-16, §10.9,
+  §10.10, §12 pointers), `.claude/CLAUDE.md` (Deployment Notes), `TODO.md` (3 items).
+- Open questions recorded, owner will answer later: Q3, Q5, Q6, Q-N1..Q-N6, Q-P0..Q-P5. Claude could not open the
+  approval artifact (no claude.ai OAuth token for the Docs tool), so it was not updated; its content is now stale
+  (sensor signal types, network, PID location).
+- No code changed. Nothing committed.
