@@ -390,3 +390,6 @@
 ## 2026-12-03 — Stage 4: charts in the simple view
 - Flow (true, estimate, setpoint, natural draft) and fan speed charts now show in the simple view under the picture, so the PID can be watched settling while Kp/Ki/Kd are tuned; the other three charts stay advanced-only (`SIMPLE_CHART_IDS` in `app.js`, pinned by a test).
 - Run/Pause/Restart/speed were already in the control bar shared by both views; confirmed visible in the screenshots.
+
+## 2026-12-03 — Stage 5: docs for the simple view
+- `project/simulation-build-plan.md` status table gets row K; `.claude/CLAUDE.md` test count (515) and the simulation line mention the Simple / Advanced toggle; `TODO.md` item marked done with the browser check now covered by headless screenshots.
