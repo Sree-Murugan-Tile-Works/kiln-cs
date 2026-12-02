@@ -386,3 +386,7 @@
 - State captions: fan dial (OFF safe speed, sensor fault safe speed, in resonance band), flow (stalled), PID output (not in control), P1/P2/temperature ("true value, sensor fault" only on the faulted channel, from the page's fault state).
 - Pure logic (`rangeState`, `niceTicks`) is exported from `gauges.js` when loaded under node; `tests/sim/test_gauges_logic.py` runs it with node (skipped if node is missing) and pins the status names used by the dials.
 - Checked in headless Chrome by temporarily forcing OFF, a P1 open-circuit fault and a 400 degC gas temperature, then restored the running sim to PID 3.6, no faults, 204 degC.
+
+## 2026-12-03 — Stage 4: charts in the simple view
+- Flow (true, estimate, setpoint, natural draft) and fan speed charts now show in the simple view under the picture, so the PID can be watched settling while Kp/Ki/Kd are tuned; the other three charts stay advanced-only (`SIMPLE_CHART_IDS` in `app.js`, pinned by a test).
+- Run/Pause/Restart/speed were already in the control bar shared by both views; confirmed visible in the screenshots.
