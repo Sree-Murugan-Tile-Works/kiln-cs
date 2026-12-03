@@ -81,7 +81,7 @@ function showEngineStatus(text, ready) {
 function browserOptions() {
   const page = document.documentElement.dataset;
   if (page.build === "static") {
-    return { createWorker: () => new Worker(page.worker), onEngineStatus: showEngineStatus };
+    return { createWorker: () => new Worker(page.worker, { type: "module" }), onEngineStatus: showEngineStatus };
   }
   return { fetchFn: (path, options) => fetch(path, options) };
 }
