@@ -91,7 +91,7 @@ const Gauges = (() => {
     const [lo, hi] = definition.range(values);
     const value = record ? definition.value(record) : null;
     const marker = record && definition.marker ? definition.marker(record) : null;
-    const radius = Math.min(width * 0.5 - 26, (height - TITLE_ROOM_PX) * 0.5 - 14);
+    const radius = Math.min(width * 0.5 - 32, (height - TITLE_ROOM_PX) * 0.5 - 14);
     const cx = width / 2, cy = TITLE_ROOM_PX + radius + 12;
     const band = Math.max(8, radius * 0.16);
 

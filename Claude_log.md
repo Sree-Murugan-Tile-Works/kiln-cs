@@ -393,3 +393,8 @@
 
 ## 2026-12-03 — Stage 5: docs for the simple view
 - `project/simulation-build-plan.md` status table gets row K; `.claude/CLAUDE.md` test count (515) and the simulation line mention the Simple / Advanced toggle; `TODO.md` item marked done with the browser check now covered by headless screenshots.
+
+## 2026-12-03 — Item A: side menu on every page
+- Owner wants it local only for now (no hosting, so the per-visitor sessions item is dropped) and one merged GUI: the chimney page is the main page, a left side menu (`sim/static/nav.js`, CSS in `style.css`) links to the whole-kiln page, each entry with a small "open in new tab" link; it becomes a top bar on narrow screens. The old header chip links were removed.
+- `tests/sim/test_site_nav.py` (new), `test_kiln_server.py` updated for the menu. Checked in headless Chrome: wide and narrow, kiln page, simple view.
+- Dial tick labels nudged inward so "200" is not clipped.

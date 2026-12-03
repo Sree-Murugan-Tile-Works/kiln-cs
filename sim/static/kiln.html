@@ -7,13 +7,15 @@
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body class="kiln-page">
+<div class="site-shell">
+<nav id="sitenav" class="sitenav" aria-label="Pages"></nav>
+<div class="site-main">
 <header class="topbar">
   <h1>Whole kiln simulation</h1>
   <div class="chips">
     <span class="chip" id="chip-time">day 0, 00:00</span>
     <span class="chip" id="chip-status">starting…</span>
     <span class="chip warn">placeholder parameters, not site data</span>
-    <a class="chip link" href="/">← Exhaust path view</a>
   </div>
 </header>
 
@@ -93,7 +95,10 @@
     </section>
   </main>
 </div>
+</div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="/static/nav.js"></script>
 <script src="/static/kiln.js"></script>
 </body>
 </html>

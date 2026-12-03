@@ -20,8 +20,10 @@ def test_pages_link_to_each_other(client):
     kiln = c.get("/kiln")
     assert kiln.status_code == 200
     assert b'id="ring"' in kiln.data and b'id="profile"' in kiln.data and b'id="dampers"' in kiln.data
-    assert b'href="/"' in kiln.data and b"placeholder" in kiln.data
-    assert b'href="/kiln"' in c.get("/").data
+    assert b"placeholder" in kiln.data
+    assert b'id="sitenav"' in kiln.data and b'id="sitenav"' in c.get("/").data        # both pages carry the side menu
+    menu = c.get("/static/nav.js").data
+    assert b'path: "/"' in menu and b'path: "/kiln"' in menu                          # which links the two pages
     assert c.get("/static/kiln.js").status_code == 200
 
 
