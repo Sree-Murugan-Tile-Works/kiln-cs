@@ -52,13 +52,20 @@ class KilnRunner:
 
     def _run(self) -> None:
         while not self._stop.wait(WALL_TICK_S):
-            with self._lock:
-                if not self.running:
-                    continue
-                self._carry += self.speed * WALL_TICK_S / self.sim.dt_s
-                steps = min(int(self._carry), MAX_STEPS_PER_TICK)
-                self._carry = 0.0 if steps == MAX_STEPS_PER_TICK else self._carry - steps
-                self.advance(steps)
+            self.tick(WALL_TICK_S)
+
+    def tick(self, wall_s: float) -> None:
+        """Advance by the simulated time that ``wall_s`` seconds of real time are worth at the chosen speed.
+
+        The thread above calls this every WALL_TICK_S; the browser build has no threads and calls it from a timer.
+        """
+        with self._lock:
+            if not self.running:
+                return
+            self._carry += self.speed * wall_s / self.sim.dt_s
+            steps = min(int(self._carry), MAX_STEPS_PER_TICK)
+            self._carry = 0.0 if steps == MAX_STEPS_PER_TICK else self._carry - steps
+            self.advance(steps)
 
     def stop(self) -> None:
         self._stop.set()
