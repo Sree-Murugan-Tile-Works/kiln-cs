@@ -53,6 +53,7 @@ Status on 2026-11-17:
 | H | done | `sim/kiln/fuel.py`, `thermal.py`, `kilnsim.py`. Settles at peak about 910 degC, exhaust about 135 degC, P1 125 Pa, P2 91 Pa at 380 rpm; energy balance closes to about 1e-14. Heat-transfer and brick values are tuned placeholders |
 | I | done | `/kiln` page (`sim/static/kiln.html`, `kiln.js`, `sim/kiln_runner.py`, `/api/kiln/...`). Checked by headless screenshots: dark and light theme at 1500 px, with upsets active. Not verified: phone width (headless window would not go narrow enough to trust), real browsers, hover/keyboard use |
 | K | done (2026-12-03) | Simple / Advanced view on the duct page: main settings (ambient, gas temperature, kiln pressure, Kp/Ki/Kd), six dials (fan rpm, flow, PID output, P1, P2, gas temperature) with out-of-range and fault captions, flow and rpm charts. `sim/static/gauges.js`, `tests/sim/test_simple_view.py`, `test_gauges_logic.py`. Checked by headless screenshots: both themes, wide and narrow, OFF, sensor fault and out-of-range states |
+| L | done (2026-12-03) | Shared side menu on every page (`sim/static/nav.js`, `tests/sim/test_site_nav.py`): chimney and fan page is the main page, the whole-kiln page is one click away, each entry also has an open-in-new-tab link; top bar on narrow screens. Local use only for now; hosting is undecided (the server keeps one shared simulation, so several visitors at once would share sliders) |
 | J | not started | Needs the site data in `project/whole-kiln-simulation-plan.md` §5 |
 
 ---
