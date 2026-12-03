@@ -403,3 +403,9 @@
 - Docs: `project/simulation-build-plan.md` row L (side menu), `.claude/CLAUDE.md` (520 tests, side menu, shared-simulation caveat), `TODO.md` (side menu done; About page and hosting recorded as not started).
 - Commits today, one per major change: simple view with dials, dial layout fix, out-of-range and fault states, flow and rpm charts, build-plan docs, side menu.
 - Pushed to origin/main at the owner's request.
+
+## 2026-12-03 — About and approval page
+- New `/about` page (`sim/static/about.html`, route in `sim/server.py`, menu entry in `nav.js`, styles in `style.css`): what the project is, how to try the simulation, architecture diagram, who drives what, fail-safe table, decisions, execution plan and the questions that need an answer. Written from `hardware-overview.md` §10, `network-and-control-decisions.md` and `pi-robustness-plan.md`; badges use the docs' own decided / proposed / open labels; IP addresses and device logins are left out. It replaces the stale approval artifact, which could not be read.
+- `tests/sim/test_about_page.py` (5 tests): served, in the menu, sections and contents list, only the three badge kinds, links resolve, no addresses or logins.
+- Restarted the local server so the new route is live. Checked in headless Chrome. Inline links were unreadable in the dark theme and were fixed.
+- The page is a copy of the docs and will go stale if they change.

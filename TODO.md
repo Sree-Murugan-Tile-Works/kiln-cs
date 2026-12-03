@@ -4,6 +4,7 @@
 - [ ] Reflash the CM5's built-in storage with Raspberry Pi OS 64-bit (desktop), hostname `KILNpi`, user `admin`: owner ran Imager 2026-12-02, flash **not yet verified**; next: confirm J2 is removed, connect Ethernet, SSH in and run the checks in `project/hardware-overview.md` §11.5.1 "Verifying the flash"
 
 ## Done
+- [x] Temporary About / Approval page at `/about` (`sim/static/about.html`), linked from the side menu: try-it guide, architecture, who drives what, fail-safe table, decisions, execution plan, questions needing an answer; built from `project/` docs with decided/proposed/open badges, no addresses or logins. Needs refreshing whenever those docs change (2026-12-03)
 - [x] Side menu on every simulation page (chimney page main, whole kiln one click away, open in new tab) — `sim/static/nav.js` (2026-12-03, 3f8e112)
 - [x] Add Claude Code support files (`CLAUDE.md`, `CLAUDE-COMMON.md`, `PROJ_STARTER.md`, `.claude/skills/`) — bootstrapped from the `kl-mithunvel/claude` template repo
 - [x] Document real field hardware (HMI/PLC/drive/sensors) and the orifice-plate formula mapping in `project/hardware-overview.md`; updated `CLAUDE.md` Platform Constraints/Deployment Notes accordingly
@@ -22,7 +23,6 @@
 - [x] (Stages 1-5 done and committed 2026-12-03) Simple/advanced view for the duct simulation (`sim/static/gauges.js`, toggle in `index.html`/`app.js`): simple view has main settings (ambient, gas temperature, kiln pressure, Kp/Ki/Kd) plus six dials (fan rpm with commanded tick, flow with setpoint tick, PID output, P1, P2, gas temperature) beside the picture; advanced is the old page; 3 new tests in `tests/sim/test_simple_view.py`, sim suite 377 passed (2026-12-03).
 
 ## Not Started
-- [ ] Simulation: temporary About / Approval page built from the `project/` docs (who drives what, connections, fail-safe plan, execution plan), linked from the side menu; the old approval artifact could not be read and is stale (owner agreed 2026-12-03, not started)
 - [ ] Simulation hosting for other viewers (undecided by the owner 2026-12-03): the server keeps one shared simulation, so it would need one simulation per visitor; GitHub Pages cannot run Python (options: free Python host, or an in-browser Pyodide port); keep site documents out of any public repo
 - [ ] Plan `project/data-and-comms-test-plan.md` (written 2026-12-03), four pieces of work:
   - [ ] (1) Duct/tunnel/chimney survey: owner measures (from 2026-12-04) and hands over; then write `project/site-survey.md`, update `sim/` parameters and re-run `python -m sim.report`
