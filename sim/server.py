@@ -18,10 +18,10 @@ from pathlib import Path
 
 from flask import Flask, jsonify, request, send_from_directory
 
-from sim.instruments import FAULTS
 from sim.kiln_runner import KilnRunner
 from sim.loop import ClosedLoop, CHANNELS, DEFAULT_COMMAND
-from sim.params import make_params, params_to_dict, specs_as_dicts
+from sim.params import make_params, params_to_dict
+from sim.web_api import SimApi
 
 HISTORY_SCANS = 3600            # rolling history kept for the browser (1 h at a 1 s scan)
 WALL_TICK_S = 0.1               # how often the runner thread wakes
@@ -147,8 +147,10 @@ def create_app(autostart: bool = True) -> Flask:
     runner = SimRunner(autostart=autostart)
     app.config["RUNNER"] = runner
 
-    def bad_request(message: str):
-        return jsonify({"error": message}), 400
+    kiln = KilnRunner(autostart=autostart)
+    app.config["KILN_RUNNER"] = kiln
+    api = SimApi(runner, kiln)           # all /api/... logic lives in sim/web_api.py, shared with the browser build
+    app.config["API"] = api
 
     @app.get("/")
     def index():
@@ -162,94 +164,14 @@ def create_app(autostart: bool = True) -> Flask:
     def about_page():
         return send_from_directory(STATIC_DIR, "about.html")
 
-    @app.get("/api/specs")
-    def specs():
-        return jsonify({"specs": specs_as_dicts(), "defaults": params_to_dict(make_params()),
-                        "channels": list(CHANNELS), "faults": list(FAULTS)})
-
-    @app.get("/api/state")
-    def state():
-        return jsonify(runner.snapshot(since=request.args.get("since", default=-1.0, type=float)))
-
-    @app.post("/api/params")
-    def post_params():
-        body = request.get_json(silent=True) or {}
-        if body.get("reset") is True:
-            runner.reset_params()
-        else:
-            try:
-                runner.update_params(body)
-            except (ValueError, TypeError) as exc:
-                return bad_request(str(exc))
-        return jsonify({"values": runner.snapshot()["values"]})
-
-    @app.post("/api/command")
-    def post_command():
-        text = str((request.get_json(silent=True) or {}).get("text", ""))
-        runner.set_command(text)
-        return jsonify({"command": runner.command_text})
-
-    @app.post("/api/fault")
-    def post_fault():
-        body = request.get_json(silent=True) or {}
-        try:
-            if "fault" in body:
-                runner.set_fault(body.get("channel"), body["fault"])
-            if "offset" in body:
-                runner.set_offset(body.get("channel"), float(body["offset"]))
-        except (ValueError, TypeError) as exc:
-            return bad_request(str(exc))
-        return jsonify({"faults": runner.faults, "offsets": runner.offsets})
-
-    @app.post("/api/control")
-    def post_control():
-        body = request.get_json(silent=True) or {}
-        try:
-            runner.control(body.get("action", "none"), body.get("speed"))
-        except ValueError as exc:
-            return bad_request(str(exc))
-        return jsonify({"running": runner.running, "speed": runner.speed})
-
-    # ------------------------------------------------------------------ kiln page (stage 2)
-    kiln = KilnRunner(autostart=autostart)
-    app.config["KILN_RUNNER"] = kiln
-
     @app.get("/kiln")
     def kiln_page():
         return send_from_directory(STATIC_DIR, "kiln.html")
 
-    @app.get("/api/kiln/state")
-    def kiln_state():
-        return jsonify(kiln.snapshot(since=request.args.get("since", default=-1.0, type=float)))
-
-    @app.post("/api/kiln/params")
-    def kiln_params():
-        body = request.get_json(silent=True)
-        if not isinstance(body, dict):
-            return bad_request("expected a JSON object of control values")
-        try:
-            kiln.set_controls(body)
-        except (ValueError, TypeError) as exc:
-            return bad_request(str(exc))
-        return jsonify({"controls": kiln.controls})
-
-    @app.post("/api/kiln/upset")
-    def kiln_upset():
-        body = request.get_json(silent=True) or {}
-        try:
-            result = kiln.upset(body)
-        except (ValueError, TypeError) as exc:
-            return bad_request(str(exc))
-        return jsonify({"ok": True, **result})
-
-    @app.post("/api/kiln/control")
-    def kiln_control():
-        body = request.get_json(silent=True) or {}
-        try:
-            kiln.control(body.get("action", "none"), body.get("speed"))
-        except ValueError as exc:
-            return bad_request(str(exc))
-        return jsonify({"running": kiln.running, "speed": kiln.speed})
+    @app.route("/api/<path:rest>", methods=["GET", "POST"])
+    def api_route(rest):
+        status, payload = api.handle(request.method, f"/api/{rest}", request.get_json(silent=True), request.args)
+        return jsonify(payload), status
 
     return app
 
