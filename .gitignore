@@ -210,3 +210,4 @@ __marimo__/
 
 # Local secrets (device logins etc.) - never commit
 secrets.yaml
+site/

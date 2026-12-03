@@ -239,3 +239,8 @@ body.view-simple .visual-row { grid-template-columns: minmax(0, 1fr) 380px; alig
 pre.diagram { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; font-size: 12.5px; line-height: 1.4; }
 .about-page .checklist li { margin: 6px 0; }
 .about p a, .about li a { color: var(--accent); }
+
+/* ---- banner shown while the in-browser engine loads (static build only) */
+#engine-status { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10;
+  background: var(--panel); color: var(--text); border: 1px solid var(--accent); border-radius: 999px;
+  padding: 6px 16px; font-size: 13px; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); max-width: 92vw; }

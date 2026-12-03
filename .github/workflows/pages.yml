@@ -1,0 +1,56 @@
+# Publishes the browser-only simulation (tools/build_pages.py) to GitHub Pages.
+#
+# Branches:  `showcase` is where the work happens.  `host` is production: it only changes through a pull request
+# from `showcase`.  Every pull request to `host` runs the tests and a build; only a push to `host` deploys.
+#
+# One-time settings (repository Settings, needs an admin) are listed in project/publishing.md.
+name: Publish simulation
+
+on:
+  pull_request:
+    branches: [host]
+  push:
+    branches: [host]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false      # let a running deployment finish
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run the tests
+        run: python -m pytest -q
+      - name: Build the site
+        run: python tools/build_pages.py --out site
+      - name: Upload the site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write          # to publish
+      id-token: write       # to prove the publish comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
