@@ -1,0 +1,6 @@
+# SHA-256 (base64) and size of each bundled Pyodide 314.0.8 file, as listed by jsDelivr
+pyodide.asm.wasm 9597892 4U1JzsqbSg4nTqkY86iY3i04gLblVzps/hoiZ+zHAyk=
+python_stdlib.zip 2545550 K9M5ShRb+75bvJ2darkTaru5hsb+9sFCs6KWIieqXCg=
+pyodide.asm.mjs 1250259 IlFLi+aYDiigLIsdY4fOjf5mb8Tt+NVHz/Xc4p/02XI=
+pyodide-lock.json 119077 XcL8EZEIvBSMdFfchudnW1yH4cr9QgucNMHq73s2wBA=
+pyodide.mjs 17758 G7jMFPlAWqp81OAMEu3QqFOd6cwCZhjW7lqWY/Nn3HA=
