@@ -49,7 +49,7 @@ gunicorn -w 2 -b 0.0.0.0:5001 web:app
 
 Optional dashboard env vars: `APP_USER` / `APP_PASS` (HTTP Basic Auth on the `/config` and `/api/config` routes — disabled if unset), `FLASK_SECRET`, `CONFIG_DB`, `DATA_DB`.
 
-Tests: `pytest` from the project root (`tests/fan_ctrl`, `tests/dashboard`, `tests/sim`; 525 passed on 2026-12-03). The process simulation runs with `python -m sim.server` (http://127.0.0.1:5002, with a Simple / Advanced toggle: simple = main settings plus dials, advanced = every parameter; every page has a left side menu, `sim/static/nav.js`, with the chimney page as main, the whole-kiln page at `/kiln` and a temporary review summary at `/about`; the server keeps one shared simulation, so it is for local use); its report is regenerated with `python -m sim.report`. Build stages and status are in `project/simulation-build-plan.md`.
+Tests: `pytest` from the project root (`tests/fan_ctrl`, `tests/dashboard`, `tests/sim`; 525 passed on 2026-12-03). The process simulation runs with `python -m sim.server` (http://127.0.0.1:5002, with a Simple / Advanced toggle: simple = main settings plus dials, advanced = every parameter; every page has a left side menu, the same simulation also builds into a browser-only site for GitHub Pages (`python tools/build_pages.py`; Python runs in the visitor's browser through a bundled Pyodide; branches `showcase` for work and `host` for production via pull request; see `project/publishing.md`), `sim/static/nav.js`, with the chimney page as main, the whole-kiln page at `/kiln` and a temporary review summary at `/about`; the server keeps one shared simulation, so it is for local use); its report is regenerated with `python -m sim.report`. Build stages and status are in `project/simulation-build-plan.md`.
 
 ---
 
