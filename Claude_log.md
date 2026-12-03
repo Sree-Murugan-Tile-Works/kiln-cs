@@ -409,3 +409,9 @@
 - `tests/sim/test_about_page.py` (5 tests): served, in the menu, sections and contents list, only the three badge kinds, links resolve, no addresses or logins.
 - Restarted the local server so the new route is live. Checked in headless Chrome. Inline links were unreadable in the dark theme and were fixed.
 - The page is a copy of the docs and will go stale if they change.
+
+## 2026-12-03 — GitHub Pages build, stages 1-3 (branch `showcase`)
+- Plan (owner approved): run the same Python in the browser with Pyodide (bundled in the repo), publish with GitHub Pages. Work happens on branch `showcase`; `host` is the production branch that deploys after a pull request.
+- Stage 1 (`f29899a`): `SimRunner.tick` and `KilnRunner.tick` replace the thread loop body; the thread calls them every 0.1 s. Needed because the browser has no threads.
+- Stage 2 (`9442824`): all `/api/...` logic moved to `sim/web_api.py` (`SimApi.handle`, `handle_json`, `tick`); Flask has one catch-all route that calls it. Existing tests unchanged and passing; new parity tests.
+- Stage 3: `sim/static/api.js` is the one transport (fetch locally, a worker message when the page has `data-build="static"`); `app.js` and `kiln.js` no longer carry their own `api()`. Tested under node with a fake fetch and a fake worker. Local use unchanged (checked in headless Chrome after restarting the server).
