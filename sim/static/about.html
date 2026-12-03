@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About and approval – Kiln control system</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="about-page">
+<div class="site-shell">
+<nav id="sitenav" class="sitenav" aria-label="Pages"></nav>
+<div class="site-main">
+<header class="topbar">
+  <h1>About and approval</h1>
+  <div class="chips">
+    <span class="chip warn">temporary page for review, built from the project documents</span>
+    <span class="chip muted">placeholder simulation numbers, not site data</span>
+  </div>
+</header>
+
+<main class="about">
+
+  <section class="panel">
+    <h2>What this is</h2>
+    <p>The kiln's exhaust fan is controlled from the flow measured across an orifice plate. This project adds a
+      Raspberry Pi as a <b>supervisor</b> next to the existing PLC, operator panel and fan drive, and builds a
+      simulation of the duct and chimney (and of the whole kiln) so the control can be tried and checked on a computer
+      before anything is changed on site.</p>
+    <p>Every point below carries a status: <span class="badge decided">decided</span> was agreed with the owner,
+      <span class="badge proposed">proposed</span> was suggested and awaits a yes, and
+      <span class="badge open">open</span> still needs a value or an answer.</p>
+    <nav class="toc" aria-label="On this page">
+      <a href="#try">Try the simulation</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#who">Who drives what</a>
+      <a href="#failsafe">If something fails</a>
+      <a href="#decisions">Decisions</a>
+      <a href="#plan">Execution plan</a>
+      <a href="#questions">What needs your answer</a>
+    </nav>
+  </section>
+
+  <section class="panel" id="try">
+    <h2>Try the simulation</h2>
+    <p>Open <a href="/">Chimney and fan</a> (the main page). It starts in the Simple view: a few settings on the left, the
+      exhaust path in the middle and dials on the right. The Advanced button shows every parameter.</p>
+    <ul>
+      <li><b>Change the weather.</b> Move the ambient temperature. Colder air is denser, so the chimney pulls harder and the
+        fan has less to do.</li>
+      <li><b>Change the flow setpoint.</b> The PID speeds the fan up or down until the flow matches. Watch the fan dial and the
+        flow chart.</li>
+      <li><b>Tune the PID.</b> Raise Kp or Ki and watch the flow chart settle faster, then start to oscillate.</li>
+      <li><b>Try "Off (safe speed)".</b> OFF never stops the fan; it goes to a fixed safe speed. This is the same rule the real
+        system follows.</li>
+      <li><b>Break a sensor.</b> In Advanced, set P1 to "Open circuit". The controller leaves PID control and holds the safe
+        speed, and the dials say so.</li>
+      <li><b>See the whole kiln.</b> <a href="/kiln">Whole kiln</a> shows the ring of 60 fireboxes with the moving fire and
+        the dampers that feed the same fan and chimney.</li>
+    </ul>
+    <p class="note">All parameter values in the simulation are placeholders tuned to give plant-like behaviour. They are not site
+      data yet.</p>
+  </section>
+
+  <section class="panel" id="architecture">
+    <h2>Architecture <span class="badge decided">decided 2026-11-14</span></h2>
+    <p>The PLC, the operator panel (HMI) and the ABB drive <b>stay in service</b>. The Pi is added; it is allowed to fail.
+      The PLC cannot take a square root, so the Pi does the flow calculation and hands the result back.</p>
+<pre class="diagram" aria-label="Block diagram of the control architecture">
+ sensors P1, P2, T --> PLC (reads the signals, runs the PID)
+                        |  Pi reads the counts            Pi writes flow + heartbeat
+                        +--------------> Pi: flow calculation ----------------> PLC
+                                          |  logging, web dashboard
+                                          v
+                              PLC PID --> demanded RPM --> HMI --> RS-485 Modbus --> drive --> fan
+
+ Pi stops  -> heartbeat goes stale -> PLC uses its fallback
+ Run/stop and E-stop are wired directly to the drive. The Pi never writes to the drive.</pre>
+    <p>One scan, in order: the PLC reads P1, P2 and temperature; the Pi reads them, calculates flow and writes the flow and an
+      incrementing heartbeat back; the PLC's PID computes the demanded speed; the HMI passes it to the drive; the Pi logs
+      everything.</p>
+  </section>
+
+  <section class="panel" id="who">
+    <h2>Who drives what</h2>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Function</th><th>Owner</th><th>If the owner fails</th></tr></thead>
+      <tbody>
+        <tr><td>Read P1, P2 and duct temperature</td><td>PLC</td><td>Fixed safe speed and an alarm</td></tr>
+        <tr><td>Flow calculation (square root)</td><td>Pi</td><td>PLC uses a lookup table <span class="badge proposed">proposed</span></td></tr>
+        <tr><td>PID loop</td><td>PLC, existing constants</td><td><span class="badge open">open</span></td></tr>
+        <tr><td>Speed to the drive</td><td>HMI over RS-485 Modbus</td><td>Drive goes to its own safe speed</td></tr>
+        <tr><td>Run / stop</td><td>Hardwired operator switch</td><td>Independent of every computer</td></tr>
+        <tr><td>Emergency stop</td><td>Hardwired, drive Safe Torque Off</td><td>Independent of every computer</td></tr>
+        <tr><td>Logging and history</td><td>Pi</td><td>A gap in the history only</td></tr>
+        <tr><td>Changing settings</td><td>Pi web page</td><td>PLC keeps its last values</td></tr>
+        <tr><td>Operator display</td><td>Pi kiosk screen, plus the existing HMI</td><td>The HMI still works</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section class="panel" id="failsafe">
+    <h2>If something fails</h2>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>What fails</th><th>What happens</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>The Pi stops, crashes or loses the network</td><td>The PLC notices the heartbeat has stopped and switches its flow source to the lookup table; the PID keeps running</td><td><span class="badge proposed">proposed</span> timeouts open</td></tr>
+        <tr><td>A sensor fails</td><td>The PLC leaves the PID and holds a fixed safe speed; alarm on the HMI and web page</td><td><span class="badge decided">decided</span> safe speed open</td></tr>
+        <tr><td>The HMI or the RS-485 link fails</td><td>The drive notices the messages stopped and goes to its configured safe speed</td><td><span class="badge decided">decided</span> values open</td></tr>
+        <tr><td>The PLC fails</td><td>Not decided yet</td><td><span class="badge open">open</span></td></tr>
+        <tr><td>A drive fault</td><td>The drive trips by its own protection; alarm; restart rules to be written</td><td><span class="badge open">open</span></td></tr>
+        <tr><td>Power cut</td><td>PLC and HMI resume; the Pi restarts; the fan runs only if the hardwired switch is on</td><td>restart rules <span class="badge open">open</span></td></tr>
+        <tr><td>Emergency stop</td><td>The drive removes torque by hardware, no software involved</td><td>exists, wiring to verify</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p><b>Hard rules:</b> the Pi can fail without stopping the fan. The Pi never stops the fan. Only one device writes to the drive.
+      Safety functions are hardwired. Everything is written and tested on the development computer before any hardware is touched.</p>
+  </section>
+
+  <section class="panel" id="decisions">
+    <h2>Decisions so far</h2>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Decision</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>PLC, HMI and drive stay; a Raspberry Pi is added as supervisor</td><td><span class="badge decided">decided</span></td></tr>
+        <tr><td>Sensors stay wired to the PLC; the Pi needs no analog input</td><td><span class="badge decided">decided</span></td></tr>
+        <tr><td>Pi calculates flow and writes flow plus a heartbeat to the PLC</td><td><span class="badge decided">decided</span></td></tr>
+        <tr><td>The HMI passes the demanded speed to the drive over Modbus</td><td><span class="badge decided">decided</span></td></tr>
+        <tr><td>Fixed safe speed on communication loss; the Pi never stops the fan</td><td><span class="badge decided">decided</span></td></tr>
+        <tr><td>Log first, then let the Pi feed the PLC</td><td><span class="badge decided">decided</span></td></tr>
+        <tr><td>Network: the Pi has two Ethernet ports and is the only gateway; the PLC sits on a separate control network with no route to the company network</td><td><span class="badge decided">decided 2026-12-03</span></td></tr>
+        <tr><td>Sensors move to the process on 4-20 mA loops in shielded twisted pair</td><td><span class="badge decided">decided 2026-12-02</span></td></tr>
+        <tr><td>PID moves back to the Pi, with a fallback when the Pi fails (first a manual speed on the HMI, then a lookup table if possible); the PLC PID is kept</td><td><span class="badge proposed">proposed</span> owner to confirm</td></tr>
+        <tr><td>Pi robustness: industrial storage, hardware watchdog, read-only system, automatic restart, tested updates, a spare Pi</td><td><span class="badge proposed">proposed</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section class="panel" id="plan">
+    <h2>Execution plan</h2>
+    <p>Each phase has a gate: the next phase starts only when the gate is met.</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Phase</th><th>Where</th><th>Work</th><th>Gate</th></tr></thead>
+      <tbody>
+        <tr><td>0 Collect</td><td>Site and files</td><td>PLC and HMI projects, drive parameter backup, how the speed reaches the drive today</td><td>Wiring and constants written down</td></tr>
+        <tr><td>1 Simulate</td><td>Development computer</td><td>Simulated PLC link and drive, tests for the flow formula, PID tuning, failure drills (stale heartbeat, bad sensor, lost drive link)</td><td>Tests pass; PID form decided</td></tr>
+        <tr><td>2 Log only</td><td>Site, read only</td><td>Pi reads the PLC, calculates and logs flow; the PLC controls as today</td><td>Agreement within a tolerance the team sets</td></tr>
+        <tr><td>3 Pi feeds PLC</td><td>Site, PLC change</td><td>Flow source selector, heartbeat watch, lookup table, safe speed handling; drill: unplug the Pi</td><td>Pi drills pass</td></tr>
+        <tr><td>4 HMI drive bridge</td><td>Site, drive link</td><td>Drive safe speed set; the HMI writes the speed; drill: disconnect RS-485</td><td>Drive drills pass; one Modbus master only</td></tr>
+        <tr><td>5 Run and handover</td><td>Site</td><td>Run with a documented manual fallback; operator notes</td><td>Agreed run period without unexplained events</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>This simulation is Phase 1 work: it is where the controller settings and the failure behaviour get tried before site work.</p>
+  </section>
+
+  <section class="panel" id="questions">
+    <h2>What needs your answer</h2>
+    <ul class="checklist">
+      <li><b>Safe speed.</b> What fixed speed should the fan hold on a sensor or communication fault, and how long should the system wait before switching?</li>
+      <li><b>PLC failure.</b> What should happen if the PLC itself stops? One option is for the HMI to write the safe speed when the PLC value goes stale.</li>
+      <li><b>PID on the Pi.</b> Confirm or reject moving the PID back to the Pi, and choose the fallback: hold last speed, safe speed, manual speed on the HMI, or a lookup table.</li>
+      <li><b>Attended or unattended.</b> The kiln is attended around the clock today; how far may the design rely on that?</li>
+      <li><b>Network.</b> Company-side address and company IT rules, whether the HMI's second network port stays on the company network, how the PLC is reached for maintenance, and login and encryption for the dashboard.</li>
+      <li><b>Restart rules.</b> What must happen after a power cut and after a drive fault.</li>
+      <li><b>Pi robustness.</b> Which of the proposed measures to adopt, and whether to keep a cold spare Pi.</li>
+    </ul>
+    <p class="note">This page is temporary. It is a summary of <code>project/hardware-overview.md</code> section 10,
+      <code>project/network-and-control-decisions.md</code> and <code>project/pi-robustness-plan.md</code>; those files are the
+      full record and win if they differ.</p>
+  </section>
+
+</main>
+</div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/static/nav.js"></script>
+</body>
+</html>

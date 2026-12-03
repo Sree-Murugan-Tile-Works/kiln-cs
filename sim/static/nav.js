@@ -5,6 +5,7 @@
 const SITE_PAGES = [
   { path: "/", label: "Chimney and fan", hint: "main page" },
   { path: "/kiln", label: "Whole kiln", hint: "ring of fireboxes" },
+  { path: "/about", label: "About and approval", hint: "design and open questions" },
 ];
 
 function buildSiteNav(host, currentPath) {

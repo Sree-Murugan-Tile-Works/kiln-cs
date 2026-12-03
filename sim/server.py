@@ -150,6 +150,10 @@ def create_app(autostart: bool = True) -> Flask:
     def static_files(name):
         return send_from_directory(STATIC_DIR, name)
 
+    @app.get("/about")
+    def about_page():
+        return send_from_directory(STATIC_DIR, "about.html")
+
     @app.get("/api/specs")
     def specs():
         return jsonify({"specs": specs_as_dicts(), "defaults": params_to_dict(make_params()),
