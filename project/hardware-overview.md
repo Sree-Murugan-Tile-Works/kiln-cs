@@ -788,7 +788,7 @@ need a check before buying or relying on them.
 | Licence | Paid, single user. A third-party blog mentions a 30-day trial; not confirmed on Omron's pages (*verify* with the distributor) |
 | OS | Omron's lineup page lists Windows 7, 8.1, 10 and 11 (64-bit) |
 | Install rule | CX-One Lite and full CX-One cannot be installed on the same PC |
-| Minimum CX-Programmer version for CP2E-N | *verify* before buying |
+| Minimum CX-Programmer version for CP2E-N | **9.72** (Omron release notes, "Improved Functions of CX-Programmer Ver.9": 9.72 added the CP2E-ExxDR-A, CP2E-SxxDx-x and CP2E-NxxDx-x). Installed 9.81, so met (see §13.4) |
 | Offline PLC simulator in Lite | *verify* (decides how much PLC logic can be tested without hardware) |
 | Open source | None. No open-source ladder editor for Omron; the `fins` Python library only talks to the PLC, it cannot program it |
 
@@ -808,3 +808,35 @@ need a check before buying or relying on them.
   before HMI work can start; both projects are still on the collect-from-site list (§12.9).
 - Per the deployment model, PLC and HMI changes are tested offline first (simulators) and only
   then loaded to hardware.
+
+### 13.4 CX-One installed on the dev machine (checked 2026-12-04)
+
+What is installed, read from the Windows uninstall list, the driver store and the install
+folder. Nothing else needs installing before the first connection.
+
+| Item | Found |
+|------|-------|
+| Suite | CX-One Lite Ver.4.61.1 (`CX-One_V4` 4.61.0005), in `C:\Program Files (x86)\OMRON\` |
+| CX-Programmer | 9.81 (`CX-P.exe` 9.8.1.7), above the 9.72 minimum for the CP2E-N |
+| CX-Server | 5.1.1.2 with its driver management tool and common driver (the release notes say to keep CX-Server in step with CX-Programmer, so it is) |
+| Ethernet link | CX-Server Generic FINS Ethernet Driver 1.1.2.0: this is what a FINS/TCP or FINS/UDP connection to the PLC uses |
+| USB link | Omron USB drivers staged in the Windows driver store (`omrcomusb` 1.0.11.0, "OMRON SYSMAC PLC Device" VID 0590 PID 005B; also DirectLine and AbstractControl), plus the FTDI and Silicon Labs serial drivers |
+| Also in the suite | CX-Designer, CX-Integrator, CX-Drive, CX-Thermo, Network Configurator, CX-Server RT, PLC backup tool |
+| Not installed | CX-Simulator (separate Omron product), so there is no offline PLC simulator on this machine; whether one supports the CP2E is still *verify* |
+
+Not yet tested: no Omron USB device was plugged in during the check, so the USB driver has
+not bound to a real CP2E and no PLC connection has been tried. Whether CX-One 4.61 is
+supported on this Windows 11 build is not stated in the files checked (*verify*; if the
+installer or the first connection misbehaves, run CX-Programmer as administrator).
+
+First connection, in order of preference (the CP2E-N30 has a USB port and an Ethernet port):
+
+1. **Ethernet**: put the laptop on the PLC's subnet, create the PLC in CX-Programmer as
+   device type CP2E, network type Ethernet (FINS/UDP or TCP), and use the PLC's IP address
+   (needed from site, §12.9). This also proves the FINS path the Pi will use.
+2. **USB**: plug a USB cable into the PLC; Windows should bind the staged driver on its own.
+   If it asks for a driver, point it at `C:\Program Files (x86)\OMRON\CX-Server\USB\10\64bit`.
+3. **Always upload first**: go online, *upload* the PLC program and I/O table, and save the
+   `.cxp` under a new name before changing anything. Never transfer to the PLC from the dev
+   machine until the change has been reviewed (deployment model; the PLC stop and
+   program-write calls stay forbidden for the Pi).

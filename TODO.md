@@ -7,6 +7,7 @@
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
+- [x] Install CX-One Lite 4.61.1 (CX-Programmer 9.81, CX-Server 5.1.1.2) on the dev machine; checked drivers: FINS Ethernet and Omron USB drivers present, nothing more to install; USB not yet tested with a real PLC; details in `project/hardware-overview.md` §13.4 (2026-12-04)
 - [x] Dev-machine SSH tool `tools/pi_ssh.py` (run / put / get, login from `secrets.yaml`, host key pinned, refuses PLC stop/program calls, refuses SSH-cutting commands without `--allow-network-change`), `tools/requirements-tools.txt`, 60 tests in `tests/tools/`; full suite 626 passed (2026-12-04)
 - [x] Direct Ethernet link laptop to Pi working: Pi `eth0` profile `kiln-direct` 192.168.100.20/24, laptop `Ethernet` 192.168.100.50/24; the first cable was faulty (2026-12-04)
 - [x] Install EasyBuilder Pro V6.10.02.497 on the dev machine (`C:\EBpro\`): zip tested, installer signature valid (Weintek Labs), installed 2026-12-03. Still to try: open `EasyBuilder Pro.exe`, create a cMT3072XH project and run `EasySimulator.exe`; check the PLC import tool (`PLC_import_tools\PLCImportControler.exe`) for loading CX-Programmer tags
@@ -31,9 +32,10 @@
 - [x] (Stages 1-5 done and committed 2026-12-03) Simple/advanced view for the duct simulation (`sim/static/gauges.js`, toggle in `index.html`/`app.js`): simple view has main settings (ambient, gas temperature, kiln pressure, Kp/Ki/Kd) plus six dials (fan rpm with commanded tick, flow with setpoint tick, PID output, P1, P2, gas temperature) beside the picture; advanced is the old page; 3 new tests in `tests/sim/test_simple_view.py`, sim suite 377 passed (2026-12-03).
 
 ## Not Started
+- [ ] Connect CX-Programmer to the CP2E (Ethernet first, USB as alternative), **upload** the program and I/O table and save the `.cxp` under a new name before any change; needs the PLC's IP address and, if the file is `.cxps`, its password (`project/hardware-overview.md` §13.4). Then check whether CX-Simulator supports the CP2E
 - [ ] **Go live on GitHub Pages** (repository admin, one time, see `project/publishing.md`): Settings, Pages, Source: GitHub Actions; Environments, github-pages, allow branch `host`; branch rule on `host` requiring a pull request and the "Publish simulation / build" check. Then open a pull request `showcase` to `host`; merging publishes. The first run of the full test suite on Linux may show failures that never appeared on Windows; fix on `showcase`
 - [ ] After it is live: check the published site on the real host and in Firefox, Safari and a phone (so far only headless Chrome on the dev machine was used); refresh the About page whenever the design documents change
-- [ ] Ask the Omron distributor: CX-One Lite Ver.4 price and licence, trial availability, minimum CX-Programmer version for CP2E-N, and whether Lite includes an offline PLC simulator for the CP2E (`project/hardware-overview.md` §13.1)
+- [ ] Ask the Omron distributor: CX-One Lite Ver.4 price and licence, trial availability, minimum CX-Programmer version for CP2E-N (answered: 9.72, we have 9.81), and whether Lite includes an offline PLC simulator for the CP2E (`project/hardware-overview.md` §13.1)
 - [ ] Simulation hosting for other viewers (undecided by the owner 2026-12-03): the server keeps one shared simulation, so it would need one simulation per visitor; GitHub Pages cannot run Python (options: free Python host, or an in-browser Pyodide port); keep site documents out of any public repo
 - [ ] Plan `project/data-and-comms-test-plan.md` (written 2026-12-03), four pieces of work:
   - [ ] (1) Duct/tunnel/chimney survey: owner measures (from 2026-12-04) and hands over; then write `project/site-survey.md`, update `sim/` parameters and re-run `python -m sim.report`
