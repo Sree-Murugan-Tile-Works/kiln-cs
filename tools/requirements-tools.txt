@@ -1,0 +1,3 @@
+# Dev-machine tools only (tools/pi_ssh.py). Not needed on the Pi: keep out of requirements.txt.
+paramiko>=5,<6
+PyYAML>=6,<7

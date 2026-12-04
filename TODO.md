@@ -3,7 +3,14 @@
 ## In Progress
 - [ ] Reflash the CM5's built-in storage with Raspberry Pi OS 64-bit (desktop), hostname `KILNpi`, user `admin`: owner ran Imager 2026-12-02, flash **not yet verified**; next: confirm J2 is removed, connect Ethernet, SSH in and run the checks in `project/hardware-overview.md` §11.5.1 "Verifying the flash"
 
+- [ ] Pi Wi-Fi (`LRL-Home`) joins but never gets a DHCP lease (signal about -78 dBm); options and findings in `Claude_log.md` 2026-12-04. Needs the owner: router DHCP check / reservation or a static address, and a better signal (antenna or position). Ethernet works meanwhile
+- [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
+
 ## Done
+- [x] Dev-machine SSH tool `tools/pi_ssh.py` (run / put / get, login from `secrets.yaml`, host key pinned, refuses PLC stop/program calls, refuses SSH-cutting commands without `--allow-network-change`), `tools/requirements-tools.txt`, 60 tests in `tests/tools/`; full suite 626 passed (2026-12-04)
+- [x] Direct Ethernet link laptop to Pi working: Pi `eth0` profile `kiln-direct` 192.168.100.20/24, laptop `Ethernet` 192.168.100.50/24; the first cable was faulty (2026-12-04)
+- [x] Install EasyBuilder Pro V6.10.02.497 on the dev machine (`C:\EBpro\`): zip tested, installer signature valid (Weintek Labs), installed 2026-12-03. Still to try: open `EasyBuilder Pro.exe`, create a cMT3072XH project and run `EasySimulator.exe`; check the PLC import tool (`PLC_import_tools\PLCImportControler.exe`) for loading CX-Programmer tags
+- [x] Research PLC/HMI programming software (CX-One Lite for the CP2E, EasyBuilder Pro for the cMT3072XH, no open-source option) and record it in `project/hardware-overview.md` §13 (2026-12-03)
 - [x] Temporary About / Approval page at `/about` (`sim/static/about.html`), linked from the side menu: try-it guide, architecture, who drives what, fail-safe table, decisions, execution plan, questions needing an answer; built from `project/` docs with decided/proposed/open badges, no addresses or logins. Needs refreshing whenever those docs change (2026-12-03)
 - [x] Side menu on every simulation page (chimney page main, whole kiln one click away, open in new tab) — `sim/static/nav.js` (2026-12-03, 3f8e112)
 - [x] Add Claude Code support files (`CLAUDE.md`, `CLAUDE-COMMON.md`, `PROJ_STARTER.md`, `.claude/skills/`) — bootstrapped from the `kl-mithunvel/claude` template repo
@@ -26,6 +33,7 @@
 ## Not Started
 - [ ] **Go live on GitHub Pages** (repository admin, one time, see `project/publishing.md`): Settings, Pages, Source: GitHub Actions; Environments, github-pages, allow branch `host`; branch rule on `host` requiring a pull request and the "Publish simulation / build" check. Then open a pull request `showcase` to `host`; merging publishes. The first run of the full test suite on Linux may show failures that never appeared on Windows; fix on `showcase`
 - [ ] After it is live: check the published site on the real host and in Firefox, Safari and a phone (so far only headless Chrome on the dev machine was used); refresh the About page whenever the design documents change
+- [ ] Ask the Omron distributor: CX-One Lite Ver.4 price and licence, trial availability, minimum CX-Programmer version for CP2E-N, and whether Lite includes an offline PLC simulator for the CP2E (`project/hardware-overview.md` §13.1)
 - [ ] Simulation hosting for other viewers (undecided by the owner 2026-12-03): the server keeps one shared simulation, so it would need one simulation per visitor; GitHub Pages cannot run Python (options: free Python host, or an in-browser Pyodide port); keep site documents out of any public repo
 - [ ] Plan `project/data-and-comms-test-plan.md` (written 2026-12-03), four pieces of work:
   - [ ] (1) Duct/tunnel/chimney survey: owner measures (from 2026-12-04) and hands over; then write `project/site-survey.md`, update `sim/` parameters and re-run `python -m sim.report`
