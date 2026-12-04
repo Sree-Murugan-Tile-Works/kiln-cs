@@ -772,3 +772,39 @@ The real constants and the PLC program itself are only in the CX-Programmer proj
 - [ ] CX-Programmer project (`.cxp`) and Weintek project (`.cmtp`): DM map, PIDAT constants,
   scaling, how `min_RPM` is chosen.
 - [x] Which network the Pi joins: resolved 2026-12-03, gateway with two ports (`network-and-control-decisions.md` D1).
+
+## 13. Programming Software for the PLC and HMI (researched 2026-12-03)
+
+How the PLC and HMI projects are edited, and what can run on the dev machine. Vendor facts
+come from a web search and are **not yet confirmed with the vendors**; items marked *verify*
+need a check before buying or relying on them.
+
+### 13.1 PLC: Omron CP2E-N30DT1-D
+
+| Item | Finding |
+|------|---------|
+| Tool | CX-Programmer, supplied inside the CX-One suite |
+| Edition | CX-One Lite Ver.4 covers the micro PLCs including CP2E / CP2E-N; the full CX-One is only needed for larger ranges (CJ/CS) |
+| Licence | Paid, single user. A third-party blog mentions a 30-day trial; not confirmed on Omron's pages (*verify* with the distributor) |
+| OS | Omron's lineup page lists Windows 7, 8.1, 10 and 11 (64-bit) |
+| Install rule | CX-One Lite and full CX-One cannot be installed on the same PC |
+| Minimum CX-Programmer version for CP2E-N | *verify* before buying |
+| Offline PLC simulator in Lite | *verify* (decides how much PLC logic can be tested without hardware) |
+| Open source | None. No open-source ladder editor for Omron; the `fins` Python library only talks to the PLC, it cannot program it |
+
+### 13.2 HMI: Weintek cMT3072XH
+
+| Item | Finding |
+|------|---------|
+| Tool | EasyBuilder Pro (Weintek), free download from weintek.com; some resellers gate the download |
+| Simulation | Built in: offline mode (screens, objects) and online mode (against a PLC); some HMI-only features cannot be simulated |
+| Open source | None that opens or runs an EasyBuilder project |
+| Test stand-in | A Modbus simulator, or a simulated PLC from `sim/`, can stand in for the PLC while testing screens |
+| Needed from site | Nameplate (XH or XH2) and the EasyBuilder Pro version the project was built with (see §11.4, V6.07.01 or later) |
+
+### 13.3 Consequences
+
+- The HMI reads PLC tags imported from CX-Programmer (§11.4), so the `.cxp` project is needed
+  before HMI work can start; both projects are still on the collect-from-site list (§12.9).
+- Per the deployment model, PLC and HMI changes are tested offline first (simulators) and only
+  then loaded to hardware.
