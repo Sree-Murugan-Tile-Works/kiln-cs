@@ -441,3 +441,10 @@
 - `project/hardware-overview.md`: §13.1 minimum-version row filled in; new §13.4 (what is installed, what is untested, first-connection steps with upload-before-anything-else).
 - `TODO.md`: install recorded; new task to connect and upload the PLC program.
 - No code changes; docs only, so the test suite was not re-run.
+
+## 2026-12-05 — Historical weather download for the chimney comparison
+- Owner wants past weather at the kiln (Sree Murugan Tile Works, Pavoorchatram) to compare with the old control system's data (2020 to today, IST). Chose Open-Meteo's free archive API (no account or key); no browser or sign-in was needed.
+- New `tools/fetch_weather.py`: hourly ERA5 (about 25 km) and ERA5-Land (about 9 km), one request per model per year, retries on 429/5xx, stores to `data/weather.db` table `weather_hourly(timestamp, model, ...)` (git-ignored), re-runs keep existing rows. New `tests/tools/test_fetch_weather.py` (21 tests, no network). Full suite 647 passed.
+- Ran it: 60,581 hourly rows per model, 2020-01-01 to 2026-11-29 (the newest days are not published yet and were skipped; re-run later to fill them). The API rejects today as an end date, so the default end is yesterday.
+- Findings: ERA5-Land returns only temperature, humidity and dew point; pressure, wind, cloud, rain and solar are NULL for it, so ERA5 is the only source for those. ERA5 grid cell was 9.0N 77.5E and ERA5-Land 8.9N 77.4E, both reported at 141 m. Over the common hours ERA5 is on average 2.15 C warmer than ERA5-Land (mean absolute 2.18 C) and 5 points lower in humidity, so the ghat terrain matters and the choice of model is not neutral.
+- Coordinates 8.93, 77.38 are approximate; the exact kiln position is still to be confirmed.
