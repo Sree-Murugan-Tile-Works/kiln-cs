@@ -456,3 +456,8 @@
 - `tools/fetch_weather.py`: docstring corrected. ERA5-Land returns only temperature, humidity and dew point (not just "no cloud, 100 m wind, gusts").
 - New `project/weather-data.md`: source (Open-Meteo reanalysis, not a station), requested point 8.93 N 77.38 E, returned grid cells (ERA5 9.0 N 77.5 E, ERA5-Land 8.9 N 77.4 E, 141 m), variables by model, cautions. Grid-cell figures are from the earlier download log, not re-queried today.
 - Still open: confirm the exact kiln lat/lon and re-fetch if it differs.
+
+## 2026-12-05 — Weather coordinates: decided to keep the data
+- Owner asked for a re-fetch at the exact kiln position. Web search found only the registered address (10/710 Surandai Road, Pavoorchatram 627808) and the town centre (8.91444 N, 77.37778 E, Wikipedia), not the kiln itself.
+- Checked with the Open-Meteo API (one-day requests): the current point, the town centre and a point 3 km south-west all return the same grid cells (ERA5 9.0 N 77.5 E, ERA5-Land 8.9 N 77.4 E); only the reported elevation differs (141 vs 155 m, about 0.1 C). Owner decided to keep `data/weather.db` as it is.
+- `project/weather-data.md` records the decision and when a re-fetch would be worth it; `TODO.md` weather item updated. Docs only, tests not re-run.

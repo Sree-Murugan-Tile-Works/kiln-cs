@@ -6,7 +6,7 @@
 - [ ] Pi Wi-Fi (`LRL-Home`): static 192.168.1.230 on 2.4 GHz works but drops every few minutes (signal about -79 dBm); best-effort only, use Ethernet 192.168.100.20. Findings in `Claude_log.md` 2026-12-04. Optional: better signal (position, antenna, USB adapter) and a router-side reservation for .230
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
-- [ ] Weather comparison: confirm the exact kiln lat/lon (script uses approximate 8.93, 77.38), re-run `python tools/fetch_weather.py --lat .. --lon ..` if it differs, then join `data/weather.db` to the old control-system data (IST) and compare; start logging site barometric pressure and wind on the Pi
+- [ ] Weather comparison: exact kiln lat/lon not needed (2026-12-05: same ERA5/ERA5-Land grid cells for any point near the town, see `project/weather-data.md`; data kept as downloaded), join `data/weather.db` to the old control-system data (IST) and compare; start logging site barometric pressure and wind on the Pi
 
 ## Done
 - [x] Weather overview picture `tools/plot_weather.py` -> `project/weather-overview.png` (7 time-series panels incl. wind speed/gusts at 10 and 100 m, wind rose, wind by month and hour), 14 tests in `tests/tools/test_plot_weather.py`; data source and grid cells documented in `project/weather-data.md`; fixed the `fetch_weather.py` docstring about ERA5-Land; full suite 661 passed (2026-12-05)
