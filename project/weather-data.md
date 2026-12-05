@@ -19,13 +19,15 @@ Hourly past weather for the kiln site, to compare with the old control system's 
   | ERA5 | about 25 km | 9.0 N, 77.5 E | 141 m |
   | ERA5-Land | about 9 km | 8.9 N, 77.4 E | 141 m |
 
-  **Decision 2026-12-05: keep the data as downloaded.** The tile works' own coordinates
-  are not known (registered address: 10/710 Surandai Road, Pavoorchatram 627808; town
-  centre 8.91444 N, 77.37778 E per Wikipedia). The API returned the same two grid cells
-  for the requested point, the town centre and a point 3 km south-west; only the reported
-  elevation changed (141 m to 155 m, about 0.1 °C). A re-fetch within a few kilometres
-  of the town therefore changes nothing that matters. Re-fetch only if the kiln turns out
-  to be far from the town, or the grid changes.
+  **Exact kiln position (owner, from Google Maps, 2026-12-05): 8.918431 N, 77.383613 E**
+  (registered address: 10/710 Surandai Road, Pavoorchatram 627808; town centre 8.91444 N,
+  77.37778 E per Wikipedia). It is about 2 km south-east of the requested point.
+
+  **Decision 2026-12-05: keep the data as downloaded.** The API returned the same two grid
+  cells for the requested point, the exact kiln position, the town centre and a point 3 km
+  south-west; only the reported elevation changed (141 m, 149 m at the kiln, 155 m at the
+  town centre; about 0.1 °C). A one-day test at the kiln position gave the same temperatures
+  as the requested point (ERA5 29.1 °C, ERA5-Land 27.4 °C). Re-fetch only if the grid changes.
 
   Both cells are within about 12 km of the requested point. The terrain next to the ghats
   changes quickly over that distance, so a cell value can differ from the kiln itself.
