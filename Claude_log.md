@@ -448,3 +448,11 @@
 - Ran it: 60,581 hourly rows per model, 2020-01-01 to 2026-11-29 (the newest days are not published yet and were skipped; re-run later to fill them). The API rejects today as an end date, so the default end is yesterday.
 - Findings: ERA5-Land returns only temperature, humidity and dew point; pressure, wind, cloud, rain and solar are NULL for it, so ERA5 is the only source for those. ERA5 grid cell was 9.0N 77.5E and ERA5-Land 8.9N 77.4E, both reported at 141 m. Over the common hours ERA5 is on average 2.15 C warmer than ERA5-Land (mean absolute 2.18 C) and 5 points lower in humidity, so the ghat terrain matters and the choice of model is not neutral.
 - Coordinates 8.93, 77.38 are approximate; the exact kiln position is still to be confirmed.
+
+## 2026-12-05 — Weather data overview picture and source documentation
+- Owner asked what the weather data holds and wanted wind speed plus a graphic overview. Wind was already downloaded (ERA5: wind speed at 10 m and 100 m, gusts at 10 m, direction at both heights); no new download needed.
+- New `tools/plot_weather.py`: reads `data/weather.db` read-only and writes `project/weather-overview.png` (tracked, about 0.8 MB): seven time-series panels (temperature and dew point, humidity, wind, pressure, cloud, solar, rain; daily mean with min-max band, rain as daily total) plus a wind rose and average wind by month and by hour. Colours are dataviz slots 1 to 3 (validator passed; the contrast warning is covered by legends). Legends sit above the plots after a first render showed them covering lines.
+- New `tests/tools/test_plot_weather.py` (14 tests, synthetic database): daily/cycle queries, column-name whitelist, rose sums to 100 % and north wraparound, PNG written. Full suite 661 passed.
+- `tools/fetch_weather.py`: docstring corrected. ERA5-Land returns only temperature, humidity and dew point (not just "no cloud, 100 m wind, gusts").
+- New `project/weather-data.md`: source (Open-Meteo reanalysis, not a station), requested point 8.93 N 77.38 E, returned grid cells (ERA5 9.0 N 77.5 E, ERA5-Land 8.9 N 77.4 E, 141 m), variables by model, cautions. Grid-cell figures are from the earlier download log, not re-queried today.
+- Still open: confirm the exact kiln lat/lon and re-fetch if it differs.

@@ -9,6 +9,7 @@
 - [ ] Weather comparison: confirm the exact kiln lat/lon (script uses approximate 8.93, 77.38), re-run `python tools/fetch_weather.py --lat .. --lon ..` if it differs, then join `data/weather.db` to the old control-system data (IST) and compare; start logging site barometric pressure and wind on the Pi
 
 ## Done
+- [x] Weather overview picture `tools/plot_weather.py` -> `project/weather-overview.png` (7 time-series panels incl. wind speed/gusts at 10 and 100 m, wind rose, wind by month and hour), 14 tests in `tests/tools/test_plot_weather.py`; data source and grid cells documented in `project/weather-data.md`; fixed the `fetch_weather.py` docstring about ERA5-Land; full suite 661 passed (2026-12-05)
 - [x] Historical weather download `tools/fetch_weather.py` (Open-Meteo, ERA5 and ERA5-Land, hourly IST, 2020-01-01 to 2026-12-04, 60,581 rows per model into `data/weather.db`), 21 tests in `tests/tools/test_fetch_weather.py`; full suite 647 passed (2026-12-05)
 - [x] Install CX-One Lite 4.61.1 (CX-Programmer 9.81, CX-Server 5.1.1.2) on the dev machine; checked drivers: FINS Ethernet and Omron USB drivers present, nothing more to install; USB not yet tested with a real PLC; details in `project/hardware-overview.md` §13.4 (2026-12-04)
 - [x] Dev-machine SSH tool `tools/pi_ssh.py` (run / put / get, login from `secrets.yaml`, host key pinned, refuses PLC stop/program calls, refuses SSH-cutting commands without `--allow-network-change`), `tools/requirements-tools.txt`, 60 tests in `tests/tools/`; full suite 626 passed (2026-12-04)

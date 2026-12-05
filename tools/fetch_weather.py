@@ -10,9 +10,11 @@ Usage (from the project root, with the project virtualenv active):
 
 Both reanalysis datasets are fetched so they can be compared:
 
-* ``era5``       - about 25 km grid, 1940 to now, has cloud cover, 100 m wind and gusts.
-* ``era5_land``  - about 9-11 km grid, 1950 to now, finer but has no cloud cover,
-                   100 m wind or gusts (those columns stay NULL for this model).
+* ``era5``       - about 25 km grid, 1940 to now, returns every variable below.
+* ``era5_land``  - about 9-11 km grid, 1950 to now, finer, but in practice returns only
+                   temperature_2m, relative_humidity_2m and dew_point_2m (checked on the
+                   downloaded data). Pressure, all wind, cloud, rain and radiation stay
+                   NULL for this model, so ERA5 is the only source for them.
 
 Timestamps are requested in ``Asia/Kolkata`` (IST) and stored as ISO-8601 text without
 an offset, the same style as ``kiln_data.timestamp``, so the two can be joined directly.
