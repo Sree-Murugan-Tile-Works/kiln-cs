@@ -77,19 +77,19 @@ def test_setpoint_below_the_readable_region_is_not_met():
     assert rows[3.0]["true_end"] == pytest.approx(3.0, rel=0.01)
 
 
-def test_legacy_value_is_not_monotonic_in_fan_speed():
+def test_legacy_value_is_monotonic_in_fan_speed():
+    """Legacy (absolute pressure) form. The earlier gauge-ratio form rose and then fell."""
     values = [r["legacy"] for r in pe.legacy_curve(BASE) if r["legacy"] is not None]
-    rises = [b > a for a, b in zip(values, values[1:])]
-    assert any(rises) and not all(rises)            # rises then falls
-    assert values[-1] < max(values) - 4
+    assert len(values) > 10
+    assert all(b > a for a, b in zip(values, values[1:]))
 
 
-def test_today_pid_on_the_legacy_value_runs_away_in_the_upper_range():
-    high = pe.legacy_pv_loop(BASE, 33.0)
-    assert high["rpm_end"] == pytest.approx(450.0)          # setpoint above the value: fan pinned at maximum
-    assert high["legacy_end"] < 33.0                         # and the value is still below the setpoint
-    low = pe.legacy_pv_loop(BASE, 29.0)
-    assert low["rpm_end"] == pytest.approx(220.0)
+@pytest.mark.parametrize("setpoint", [29.0, 33.0, 36.0, 40.0])
+def test_pid_on_the_legacy_value_reaches_the_setpoint(setpoint):
+    """Legacy form: the value rises with speed, so the PID settles everywhere (the gauge form ran away)."""
+    result = pe.legacy_pv_loop(BASE, setpoint)
+    assert result["legacy_end"] == pytest.approx(setpoint, abs=0.2)
+    assert 220.0 < result["rpm_end"] < 450.0
 
 
 # --------------------------------------------------------------------------- unit-level edges (today)

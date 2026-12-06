@@ -122,7 +122,7 @@ Manual 100 rpm (minimum speed set to 0 for this test).
 - True flow is 1.84 m3/s, mostly natural draft.
 - The whole path is under suction. P1 is -43 Pa and P2 is -51 Pa.
 - The site transmitters read 0 to 250 Pa only, so they cannot read suction. **The controller sees 0.00
-  m3/s** and the legacy formula has no value.
+  m3/s** and the legacy formula reads 0 (absolute pressure keeps it defined at 0 Pa).
 - The status chip warns "P1/P2 outside transmitter range".
 - The chimney gas cools more at low flow: 103 degC at the top.
 
@@ -134,8 +134,8 @@ Manual 450 rpm.
 
 - True flow 4.21 m3/s. P1 is 193 Pa and P2 is 150 Pa, inside the 250 Pa range.
 - Fan inlet suction is -235 Pa; the restriction takes 264 Pa.
-- **The legacy formula value is 29.5, lower than the 31.6 it shows at 3.6 m3/s.** More flow, lower
-  value (finding 4).
+- **The legacy formula value is 46.1, higher than the 39.4 it shows at 3.6 m3/s.** More flow, higher
+  value (finding 4; before 2026-12-06 it fell here).
 
 ### 3.3 Fuel charges and damper movement
 
@@ -247,11 +247,10 @@ relied on.
 3. **Flow cannot be measured below about 245 rpm.** P2 goes under suction there and a 0-250 Pa
    transmitter cannot read it. The controller then under-reads the flow and the fan hunts. The
    placeholder minimum speed of 220 rpm is inside that region.
-4. **The legacy formula value depends on back-pressure, not only on flow.** In this model it peaks
-   near 300 rpm and then falls as flow rises (31.6 at 3.6 m3/s, 29.5 at 4.2 m3/s). At the site
-   reading the formula as coded gives 31.0; the old screen showed 40.33. The real system ran on this
-   value for years, so either the real back-pressure behaves differently from the modelled
-   restriction or the old inputs were not plain gauge pressures.
+4. **The legacy formula value follows the plate drop, not the back-pressure.** Since 2026-12-06 `calc_pv` is the legacy
+   LabVIEW form (absolute pressures, fitted to the old logs to 0.2 %). In this model it rises steadily with
+   flow (39.4 at 3.6 m3/s, 46.1 at 4.2 m3/s) and gives 39.8 at the site reading, against the 40.33 the old screen
+   showed. (The earlier gauge-ratio code peaked and fell, and gave 31.0; that was the code, not the plant.)
 5. **A small transmitter drift is a large hidden flow error.** P2 reading 5 Pa high gives 7 % more
    true flow while the controller reports its setpoint.
 6. **Natural draft alone moves about 1.6 m3/s**, close to half the setpoint. The fan cannot hold a
@@ -275,7 +274,7 @@ relied on.
 | 1 | Speed step test: five or six fan speeds, log rpm, P1, P2 and temperature at each | Findings 2, 3, 4; gives the fan-and-system curve |
 | 2 | Confirm the chimney's inside dimensions and what sits between the plate and the chimney | Finding 2 |
 | 3 | Get the fan curve or nameplate | The largest unknown in the model |
-| 4 | Collect the LabVIEW minute logs (P1, P2, exhaust temperature, flow, rpm) | Findings 4 and 8; legacy formula tests |
+| 4 | Collect the LabVIEW minute logs (P1, P2, exhaust temperature, flow, rpm) | Finding 8 (the legacy formula was checked against the logs on 2026-12-06) |
 | 5 | Export firebox temperatures and kiln events from VelKilnMaster | Checks the temperature wave in section 4 |
 | 6 | Zero-check both pressure transmitters | Finding 5 |
 | 7 | Decide the minimum and maximum fan speed against the transmitter range and the resonance band (150-210 rpm) | Findings 3 and 10 |
@@ -309,3 +308,6 @@ relied on.
   interconnecting flues are not modelled.
 - Screenshots were taken with a headless browser at 1500 px width. A phone-width window has not been
   checked.
+
+> Note 2026-12-06: the screenshots in `project/simulation-walkthrough/` were taken before `calc_pv` changed, so the
+> legacy-value tile in them shows the old numbers (about 31); the text above is current.

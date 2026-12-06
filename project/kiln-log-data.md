@@ -55,21 +55,25 @@ How it was pinned down (all on the 2021-07 to 2025 rows):
 - `Z` differs in the fifth digit between the LabVIEW notes (0.98128836) and `config.py`
   (0.981213836). The logs cannot tell them apart (0.008 %).
 
-### What this means for `fan-ctrl/calculation.py: calc_pv`
+### `fan-ctrl/calculation.py: calc_pv` (changed 2026-12-06)
 
-Fed gauge pressures, which is what the PLC supplies, today's `calc_pv` does **not** reproduce the old system:
+Until 2026-12-06 `calc_pv` did **not** reproduce the old system. Fed the PLC's gauge pressures it was 2.2 times off (°C in)
+or 1.29 times off (kelvin in, as the simulation fed it), with 6 % scatter either way, because (1) it took the ratio of
+gauge pressures and (2) it had the `* 1000` inside the root. It was changed to the legacy form on that date, with the owner's
+approval:
 
 | | median q_logged / q_formula | scatter |
 |---|---|---|
-| reconstructed legacy formula | 1.0012 | 0.18 % |
-| `calc_pv` as written, config defaults, gauge pressures | 2.22 | 6.0 % |
+| reconstructed legacy formula (`tools/legacy_flow.py`) | 1.0012 | 0.18 % |
+| `calc_pv` before the change (config defaults, gauge Pa, °C) | 2.22 | 6.0 % |
+| `calc_pv` after the change (same inputs) | 1.0012 | 0.17 % |
 
-Two differences: (1) the ratio must be of **absolute** pressures (gauge + 101325 Pa), and (2) `* 1000`
-sits inside the root in `calc_pv` and outside in LabVIEW. Using it as is would give a flow that is
-2.2 times off with a different shape, and the PID would be tuned against the wrong signal. **Not changed yet:**
-`CLAUDE.md` forbids changing `calc_pv` before characterisation tests exist, and the owner should
-decide. Suggested next step: golden tests from `tools/legacy_flow.py` against real logged rows, then change `calc_pv`.
-The `__main__` example in `calculation.py` uses R = 8.3245 (a typo for 8.3145).
+Inputs are now gauge Pa and °C; the function adds 101325 Pa and 273 itself. Golden tests: 12 real logged minutes
+(`tests/fan_ctrl/golden_flow_points.csv`, 2021-08 to 2026-08, each within 1 % of the logged q and pinned to 1e-9), the LabVIEW
+front panel example, and agreement with `tools/legacy_flow.py`. Effects: the value at the site point is about 40 (it was 31), so the
+PID gains must be retuned against it; the simulation's legacy value is now monotonic in fan speed and independent of back-pressure
+(`pid-fan-report.md` §3.5, `simulation-report.md` §5); the PLC fallback table now works on `r` near 0.9995
+(`hardware-overview.md` §10.6). The `__main__` example had R = 8.3245 (typo for 8.3145) and is fixed.
 
 ### Unresolved: July 2020 to June 2021
 
@@ -176,5 +180,5 @@ the figures are correlations not causes, and the set point changed between years
 1. Are the units above right (temp °C, p1 and p2 Pa gauge, firebox points °C)? Which sensor is `ExhaustTemp_Fan` against the LabVIEW RTD?
 2. What changed in the flow formula before July 2021? Was there another change on about 2021-05-13?
 3. Do the not-running periods in section 3 match what you remember (the November one is obvious)?
-4. Should `calc_pv` be changed to the legacy form (absolute pressures, `* 1000` outside the root)? Needs golden tests first.
+4. (Done 2026-12-06) `calc_pv` was changed to the legacy form with golden tests. Open: what scale did it have before July 2021 (item 2)?
 5. Is there more DAQFactory data after 2026-03-25? The zip ends there.

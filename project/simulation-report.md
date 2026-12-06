@@ -1,6 +1,6 @@
 # How the parameters affect each other — kiln process simulation report
 
-Generated 2026-11-17 by `python -m sim.report` from the simulation in `sim/` (natural draft, fan,
+Generated 2026-12-06 by `python -m sim.report` from the simulation in `sim/` (natural draft, fan,
 orifice plate and tapered chimney, with the real `fan-ctrl` PID in a closed loop). Rerun it after changing the model
 or the defaults and the numbers below update.
 
@@ -95,21 +95,21 @@ Outside air pressure at the chimney top is 434 Pa below ground level
 
 | fan rpm | flow m³/s | draft Pa | fan adds Pa | fan inlet Pa | P1 Pa | P2 Pa | plate ΔP Pa | readable? | legacy value |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | 1.61 | 98 | -20 | -34 | -54 | -61 | 6.3 | **no** | – |
-| 150 | 2.08 | 101 | 30 | -58 | -28 | -39 | 10.5 | **no** | – |
-| 220 | 2.51 | 103 | 87 | -84 | 3 | -12 | 15.3 | **no** | – |
-| 260 | 2.78 | 104 | 130 | -103 | 27 | 8 | 18.8 | yes | 30.1 |
-| 300 | 3.06 | 105 | 180 | -125 | 54 | 31 | 22.8 | yes | 34.1 |
-| 340 | 3.36 | 106 | 237 | -150 | 86 | 58 | 27.5 | yes | 32.5 |
-| 380 | 3.66 | 106 | 301 | -178 | 121 | 89 | 32.6 | yes | 31.0 |
-| 420 | 3.97 | 107 | 372 | -210 | 161 | 122 | 38.4 | yes | 29.8 |
-| 450 | 4.21 | 107 | 430 | -235 | 193 | 150 | 43.1 | yes | 29.1 |
+| 0 | 1.61 | 98 | -20 | -34 | -54 | -61 | 6.3 | **no** | 17.6 |
+| 150 | 2.08 | 101 | 30 | -58 | -28 | -39 | 10.5 | **no** | 22.8 |
+| 220 | 2.51 | 103 | 87 | -84 | 3 | -12 | 15.3 | **no** | 27.5 |
+| 260 | 2.78 | 104 | 130 | -103 | 27 | 8 | 18.8 | yes | 30.4 |
+| 300 | 3.06 | 105 | 180 | -125 | 54 | 31 | 22.8 | yes | 33.6 |
+| 340 | 3.36 | 106 | 237 | -150 | 86 | 58 | 27.5 | yes | 36.8 |
+| 380 | 3.66 | 106 | 301 | -178 | 121 | 89 | 32.6 | yes | 40.1 |
+| 420 | 3.97 | 107 | 372 | -210 | 161 | 122 | 38.4 | yes | 43.5 |
+| 450 | 4.21 | 107 | 430 | -235 | 193 | 150 | 43.1 | yes | 46.1 |
 
 ![pressures_vs_rpm.png](simulation-report/pressures_vs_rpm.png)
 
 * A stopped fan is a small restriction (-20 Pa), not a blockage: natural draft still moves 1.61 m³/s.
 * **Below about 245 rpm (2.67 m³/s) P2 is under suction and a 0–250 Pa transmitter cannot
-  read it.** Neither the controller's flow nor the legacy value exists there. In the closed loop, a setpoint in that region
+  read it.** The controller's flow does not exist there (the legacy value reads about 0 Pa as a flow of 0). In the closed loop, a setpoint in that region
   makes the controller under-read the flow and the fan hunts (covered by a test).
 * The placeholder minimum speed (220 rpm) is **inside** that unreadable region. The minimum speed, the
   transmitter range and the resonance band (150–210 rpm) have to be chosen together.
@@ -119,34 +119,31 @@ Outside air pressure at the chimney top is 434 Pa below ground level
 
 ## 5. The legacy formula value
 
-`calc_pv` is called unchanged, with the default constants from `fan-ctrl/config.py`, the gauge pressures and the
-temperature in kelvin. At the site reading it gives **31.0**; the old screen showed an averaged 40.33.
-(With `a2 = 0.6096` in place of `0.6096²` it gives 50.9. Which constant the old system used is still open.)
+`calc_pv` is called with the default constants from `fan-ctrl/config.py`, the gauge pressures and the temperature in °C.
+Since 2026-12-06 it is the legacy LabVIEW form, reconstructed from the old system's own logs (`project/kiln-log-data.md` §1):
+the ratio is of **absolute** pressures (gauge + 101325 Pa) and the `* 1000` multiplies the square root. At the site reading it
+gives **39.8**; the old screen showed an averaged 40.33. Against the logs it agrees to 0.2 %.
 
-The formula uses the **ratio P2/P1 of two gauge pressures**, so it depends on the pressure level at the plate and not only
-on the differential:
+Because the ratio is of absolute pressures, the value follows the **pressure drop across the plate** and hardly depends on the
+pressure level:
 
 | restriction free area m² | fan rpm | true flow m³/s | plate ΔP Pa | P1 Pa | P2 Pa | legacy value |
 |---|---|---|---|---|---|---|
-| 0.13 | 433 | 3.60 | 31.5 | 251 | 219 | 23.3 |
-| 0.15 | 397 | 3.60 | 31.5 | 169 | 137 | 27.4 |
-| 0.17 | 372 | 3.60 | 31.5 | 114 | 82 | 31.2 |
-| 0.2 | 345 | 3.60 | 31.5 | 60 | 28 | 34.0 |
-| 0.25 | 318 | 3.60 | 31.5 | 10 | -22 | – |
+| 0.13 | 433 | 3.60 | 31.5 | 251 | 219 | 39.4 |
+| 0.15 | 397 | 3.60 | 31.5 | 169 | 137 | 39.4 |
+| 0.17 | 372 | 3.60 | 31.5 | 114 | 82 | 39.4 |
+| 0.2 | 345 | 3.60 | 31.5 | 60 | 28 | 39.4 |
+| 0.25 | 318 | 3.60 | 31.5 | 10 | -22 | 39.4 |
 
 ![legacy_value.png](simulation-report/legacy_value.png)
 
-* **Same flow, different back-pressure, different value** (23.3 to 34.0 above; "–" means P2 fell below 0 Pa and
-  the formula has no answer).
-  Soot build-up or a damper after the plate would move the legacy value with no change in flow.
-* **In this model the legacy value is not a steady function of flow.** It peaks at 34.1 near
-  300 rpm and then **falls** as the fan speeds up, because P2/P1 rises towards 1 when the back-pressure
-  grows faster than the differential. A PID on a value that falls when flow rises would drive the wrong way.
-* The real system was controlled with this value for years, so one of these must be true: the real back-pressure does not
-  grow like the modelled restriction; or the old system fed the formula something other than plain gauge pressures; or the
-  plant only ever ran on the rising side. **A speed step test on site (rpm against P1 and P2, five or six speeds) would
-  settle this and the restriction question in §3 together.** Until then the simulation shows the legacy value and does
-  not control with it.
+* **Same flow, different back-pressure, same value** (39.4 and 39.4 above, with P1 from
+  10 to 251 Pa). Soot build-up or a damper after the plate moves the value only through the flow it changes.
+* **The legacy value rises steadily with fan speed**, from 17.6 at 0 rpm to
+  46.1 at 450 rpm, so a PID on it has the right sign everywhere. (Before
+  2026-12-06 `calc_pv` took a ratio of gauge pressures and in this model peaked and then fell; that was the old code, not the plant.)
+* This model with the legacy form reproduces the old system's behaviour: the site point gives the old screen's value, and a PID
+  on the value settles at every setpoint tried (29 to 40).
 
 ## 6. How parameters interact
 
@@ -365,11 +362,11 @@ Closed loop with the real `PIDController`, output mapped to 220–450 rpm. Setpo
 ## 9. What this suggests
 
 1. **Do a speed step test on site**: five or six fan speeds, log rpm, P1, P2 and temperature. It answers the restriction
-   question (§3), the legacy value question (§5) and gives a fan-and-system curve.
+   question (§3) and gives a fan-and-system curve.
 2. **Confirm the chimney's inside dimensions** and what sits between the plate and the chimney.
 3. **Get the fan curve or nameplate** (§7).
 4. **Choose the minimum fan speed deliberately**: above the resonance band and above the speed where P2 can be read (§4).
-5. **Do not carry the legacy formula forward untested.** Characterise it against logs first (§5).
+5. **The legacy formula is now characterised against the old logs** (§5, `project/kiln-log-data.md`); keep its golden tests passing.
 6. **Zero-check both transmitters regularly**: 5 Pa of drift is a 8 % flow error (§6.6).
 7. **Make sure the PLC's PID has anti-windup and bumpless start** (§8).
 

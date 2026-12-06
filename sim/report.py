@@ -281,7 +281,6 @@ def build_report() -> str:
     holdable = [r for r in resolution if r["holdable"]]
     lag_by = {(r["param"], r["value"]): r for r in lags}
     legacy_readable = [r for r in sweep if r["legacy"] is not None]
-    legacy_peak = max(legacy_readable, key=lambda r: r["legacy"])
     top = site_profile["top"]
     by_name = {r["name"]: r for r in relative}
 
@@ -388,7 +387,7 @@ Outside air pressure at the chimney top is {site_profile['ground']['p_abs_pa'] -
 
 * A stopped fan is a small restriction ({sweep[0]['fan_dp']:.0f} Pa), not a blockage: natural draft still moves {sweep[0]['q']:.2f} m³/s.
 * **Below about {readable['rpm']:.0f} rpm ({readable['q']:.2f} m³/s) P2 is under suction and a 0–{p.p_range_pa:.0f} Pa transmitter cannot
-  read it.** Neither the controller's flow nor the legacy value exists there. In the closed loop, a setpoint in that region
+  read it.** The controller's flow does not exist there (the legacy value reads about 0 Pa as a flow of 0). In the closed loop, a setpoint in that region
   makes the controller under-read the flow and the fan hunts (covered by a test).
 * The placeholder minimum speed ({p.motor_min_rpm:.0f} rpm) is **inside** that unreadable region. The minimum speed, the
   transmitter range and the resonance band ({p.resonance_low_rpm:.0f}–{p.resonance_high_rpm:.0f} rpm) have to be chosen together.
@@ -398,12 +397,13 @@ Outside air pressure at the chimney top is {site_profile['ground']['p_abs_pa'] -
 
 ## 5. The legacy formula value
 
-`calc_pv` is called unchanged, with the default constants from `fan-ctrl/config.py`, the gauge pressures and the
-temperature in kelvin. At the site reading it gives **{site_legacy:.1f}**; the old screen showed an averaged {SITE['screen_value']}.
-(With `a2 = 0.6096` in place of `0.6096²` it gives {site_legacy / 0.6096:.1f}. Which constant the old system used is still open.)
+`calc_pv` is called with the default constants from `fan-ctrl/config.py`, the gauge pressures and the temperature in °C.
+Since 2026-12-06 it is the legacy LabVIEW form, reconstructed from the old system's own logs (`project/kiln-log-data.md` §1):
+the ratio is of **absolute** pressures (gauge + 101325 Pa) and the `* 1000` multiplies the square root. At the site reading it
+gives **{site_legacy:.1f}**; the old screen showed an averaged {SITE['screen_value']}. Against the logs it agrees to 0.2 %.
 
-The formula uses the **ratio P2/P1 of two gauge pressures**, so it depends on the pressure level at the plate and not only
-on the differential:
+Because the ratio is of absolute pressures, the value follows the **pressure drop across the plate** and hardly depends on the
+pressure level:
 
 {table(["restriction free area m²", "fan rpm", "true flow m³/s", "plate ΔP Pa", "P1 Pa", "P2 Pa", "legacy value"],
        [[r['area'], f"{r['rpm']:.0f}", f"{r['q']:.2f}", f"{r['plate_dp']:.1f}", f"{r['p1']:.0f}", f"{r['p2']:.0f}", num(r['legacy'])]
@@ -411,17 +411,13 @@ on the differential:
 
 {figs['legacy']}
 
-* **Same flow, different back-pressure, different value** ({num(back_pressure_valid[0]['legacy'])} to {num(back_pressure_valid[-1]['legacy'])} above; "–" means P2 fell below 0 Pa and
-  the formula has no answer).
-  Soot build-up or a damper after the plate would move the legacy value with no change in flow.
-* **In this model the legacy value is not a steady function of flow.** It peaks at {legacy_peak['legacy']:.1f} near
-  {legacy_peak['rpm']:.0f} rpm and then **falls** as the fan speeds up, because P2/P1 rises towards 1 when the back-pressure
-  grows faster than the differential. A PID on a value that falls when flow rises would drive the wrong way.
-* The real system was controlled with this value for years, so one of these must be true: the real back-pressure does not
-  grow like the modelled restriction; or the old system fed the formula something other than plain gauge pressures; or the
-  plant only ever ran on the rising side. **A speed step test on site (rpm against P1 and P2, five or six speeds) would
-  settle this and the restriction question in §3 together.** Until then the simulation shows the legacy value and does
-  not control with it.
+* **Same flow, different back-pressure, same value** ({num(back_pressure_valid[0]['legacy'])} and {num(back_pressure_valid[-1]['legacy'])} above, with P1 from
+  {back_pressure_valid[-1]['p1']:.0f} to {back_pressure_valid[0]['p1']:.0f} Pa). Soot build-up or a damper after the plate moves the value only through the flow it changes.
+* **The legacy value rises steadily with fan speed**, from {legacy_readable[0]['legacy']:.1f} at {legacy_readable[0]['rpm']:.0f} rpm to
+  {legacy_readable[-1]['legacy']:.1f} at {legacy_readable[-1]['rpm']:.0f} rpm, so a PID on it has the right sign everywhere. (Before
+  2026-12-06 `calc_pv` took a ratio of gauge pressures and in this model peaked and then fell; that was the old code, not the plant.)
+* This model with the legacy form reproduces the old system's behaviour: the site point gives the old screen's value, and a PID
+  on the value settles at every setpoint tried (29 to 40).
 
 ## 6. How parameters interact
 
@@ -559,11 +555,11 @@ Closed loop with the real `PIDController`, output mapped to {p.pid_min_rpm:.0f}�
 ## 9. What this suggests
 
 1. **Do a speed step test on site**: five or six fan speeds, log rpm, P1, P2 and temperature. It answers the restriction
-   question (§3), the legacy value question (§5) and gives a fan-and-system curve.
+   question (§3) and gives a fan-and-system curve.
 2. **Confirm the chimney's inside dimensions** and what sits between the plate and the chimney.
 3. **Get the fan curve or nameplate** (§7).
 4. **Choose the minimum fan speed deliberately**: above the resonance band and above the speed where P2 can be read (§4).
-5. **Do not carry the legacy formula forward untested.** Characterise it against logs first (§5).
+5. **The legacy formula is now characterised against the old logs** (§5, `project/kiln-log-data.md`); keep its golden tests passing.
 6. **Zero-check both transmitters regularly**: 5 Pa of drift is a {abs(p2_plus5 / an.TARGET_FLOW - 1) * 100:.0f} % flow error (§6.6).
 7. **Make sure the PLC's PID has anti-windup and bumpless start** (§8).
 

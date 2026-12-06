@@ -81,13 +81,26 @@ class MovingAverage:
         return str(list(self.q))
 
 
-def calc_pv(cfg, kiln_data):
-    # C*A2*sqrt(
-    #   (
-    #       2*Z*R*T1/M * (K/(k-1)) * ( (P2by1)**(2/k) - (P2by1)**( (K+1)/K ) )
-    #   )
-    #   )*1000
+# The old LabVIEW flow program (VI) added these two constants itself. Found by fitting the
+# formula to its logs (2021-07 to 2026-11, 0.18 % rms): see project/kiln-log-data.md section 1.
+# They are fixed on purpose: a constant 101325 fits better than the real barometric pressure.
+ATMOSPHERE_PA = 101325.0    # added to the gauge P1 and P2 to make them absolute
+KELVIN_OFFSET = 273.0       # the legacy program used temperature in deg C plus 273
 
+
+def calc_pv(cfg, kiln_data):
+    """
+    The legacy flow value, exactly as the old LabVIEW program computed it. It is not in m3/s.
+
+        Q = C * A2 * sqrt( 2*Z*R*T1/M * k/(k-1) * ( r**(2/k) - r**((k+1)/k) ) ) * 1000
+        r = (P2 + 101325) / (P1 + 101325)        T1 = T + 273
+
+    Inputs (``kiln_data``): ``p1`` and ``p2`` are GAUGE pressures in Pa (the transmitters read
+    against the room), ``t`` is in DEGREES CELSIUS. The 1000 multiplies the square root.
+    Constants ``c, a2, z, r, m, k`` come from ``cfg`` (see ``config.py``).
+
+    Raises ValueError where the formula has no real result, for example P2 above P1.
+    """
     c = cfg.c
     a2 = cfg.a2
     z = cfg.z
@@ -95,18 +108,17 @@ def calc_pv(cfg, kiln_data):
     m = cfg.m
     k = cfg.k
 
-    t = kiln_data.t
-    p2by1 = kiln_data.p2 / kiln_data.p1
+    t1 = kiln_data.t + KELVIN_OFFSET
+    p2by1 = (kiln_data.p2 + ATMOSPHERE_PA) / (kiln_data.p1 + ATMOSPHERE_PA)
     q = c * a2 * math.sqrt(
-        (2 * z * r * t / m) *
+        (2 * z * r * t1 / m) *
         (k / (k - 1)) *
-        ((p2by1 ** (2 / k)) - (p2by1 ** ((k + 1) / k))) *
-        1000)
-    # print(f"Q:{q}; t: {t}; p2by1: {p2by1} kiln_data: {kiln_data}" )
+        ((p2by1 ** (2 / k)) - (p2by1 ** ((k + 1) / k)))) * 1000
     return q
 
 
 if __name__ == '__main__':
-    c = AttrDict({"c":0.7, "a2":0.6096, "z":0.98128836, "r":8.3245, "m":89, "k":1.4})
-    result = calc_pv(c, AttrDict({"p1":143.24, "p2":103, "t":408}))
+    c = AttrDict({"c": 0.7, "a2": 0.6096 ** 2, "z": 0.98128836, "r": 8.3145, "m": 89, "k": 1.4})
+    # LabVIEW front panel, 17-03-2026: P1 119.2 Pa, P2 87 Pa, T 130.383 C, screen showed Q = 40.33
+    result = calc_pv(c, AttrDict({"p1": 119.2, "p2": 87.0, "t": 130.383}))
     print(result)

@@ -22,7 +22,7 @@ Ranked by how likely each is to hurt on site.
 |---|---|---|
 | 1 | **The daemon cannot run PID at all.** `main.py:85` reads `plc.FlowData.q_avg` (the class, not `kiln_plc.data`); `FlowData` is a dataclass with no defaults, so this raises `AttributeError` on the first PID scan and kills the DAQ thread. The stubbed PLC hides it until the first PID command. | §2.1 |
 | 2 | **The PID setpoint never comes from the command.** `PID <sv>` is parsed but `cmd.value` is used only for MAN. The PID follows `config.set_point` (default 34, legacy units), applied after the next 60 s config reload. | §2.1 |
-| 3 | **The PID's input is the legacy `calc_pv` value, and it is not monotonic in fan speed.** It peaks near 290 rpm and falls above that. In the upper range the loop has positive feedback: setpoint above the value pins the fan at 450 rpm, below it drops to the minimum. | §3.5, figure 3 |
+| 3 | **The PID's input is the legacy `calc_pv` value.** Until 2026-12-06 this report found it was not monotonic in fan speed (positive feedback in the upper range). That was the old gauge-ratio code; `calc_pv` is now the legacy LabVIEW form (absolute pressures), the value rises with speed and the PID settles everywhere. The input is still a unitless number, not m³/s. | §3.5, figure 3 |
 | 4 | **No anti-windup.** 10 min asking for more than the fan can give costs about **29 min** of overspeed afterwards. The GUI simulation hides this because it patches the PID from outside. | §3.1, figure 1 |
 | 5 | **NaN, None and empty input break the control path.** An empty or `None` command string raises an exception `parse_cmd` does not catch; `PID nan` is accepted; a NaN speed reaches `FanDrive`, which commands **maximum speed**; one NaN in the PID poisons it until `reset()`. | §4 |
 | 6 | **Changing gains, switching mode or recovering from a fault kicks the fan.** Doubling Ki alone jumps the fan about 78 rpm and moves flow 15 %. | §3.2 to 3.4 |
@@ -59,7 +59,7 @@ scheduling is not needed (§3.8).
 | `next_time += scan_interval` never resynchronises | After a stall the loop runs back to back with a tiny `dt`; the derivative term spikes (§4.1). |
 | `write_watchdog()` sets `com_ok = True` | Hides a lost link. |
 | Config defaults: `kp = ki = kd = 0`, `pid_min_rpm = motor_min_rpm = 0`, `set_point = 34.0` | A default install commands a constant minimum speed, and 0 rpm is reachable, which includes the 150 to 210 rpm resonance band. |
-| PV is the legacy `calc_pv` value (about 31 at the site point) | Gains are in "fraction per legacy unit", so a gain written for m³/s is wrong by orders of magnitude, and see §3.5. |
+| PV is the legacy `calc_pv` value (about 40 at the site point, like the old screen) | Gains are in "fraction per legacy unit", so a gain written for m³/s is wrong by orders of magnitude, and see §3.5 (the value is monotonic in speed since 2026-12-06). |
 
 ### 2.2 Effective gains in engineering units
 
@@ -130,29 +130,34 @@ whole fault duration (120 s here), so the integral takes one 120 s step of whate
 Result: a 66 rpm jump and a 10.4 % flow excursion, against 1.8 % with a controller that discards a stale interval
 and starts from the current speed.
 
-### 3.5 The input is a non-monotonic number
+### 3.5 The input is the legacy value (it used to be a non-monotonic number)
 
-The daemon controls on `calc_pv` (the legacy value, not m³/s). Against fan speed (figure 3):
+The daemon controls on `calc_pv` (the legacy value, not m³/s). **Update 2026-12-06:** an earlier version of this section
+found that the value peaked near 290 rpm and fell above it, so the PID had the wrong sign on the upper branch and ran
+away (setpoint 33 pinned the fan at 450 rpm, setpoint 29 dropped it to 220). That was caused by `calc_pv` taking the
+ratio of two *gauge* pressures. The old LabVIEW program used *absolute* pressures (gauge + 101325 Pa), fitted to its own
+logs to 0.2 % (`project/kiln-log-data.md` §1), and `calc_pv` now does the same. Against fan speed (figure 3):
 
-| rpm | 260 | 280 | 300 | 320 | 340 | 360 | 380 | 400 | 420 | 440 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| legacy value | 30.1 | 34.1 | 34.1 | 33.3 | 32.5 | 31.7 | 31.0 | 30.3 | 29.8 | 29.3 |
-| true flow m³/s | 2.78 | 2.92 | 3.06 | 3.21 | 3.36 | 3.51 | 3.66 | 3.82 | 3.97 | 4.13 |
+| rpm | 220 | 260 | 300 | 340 | 380 | 420 | 440 |
+|---|---|---|---|---|---|---|---|
+| legacy value | 27.5 | 30.4 | 33.6 | 36.8 | 40.1 | 43.5 | 45.2 |
+| true flow m³/s | 2.51 | 2.78 | 3.06 | 3.36 | 3.66 | 3.97 | 4.13 |
 
-Below 250 rpm the value cannot be computed at all. The value rises with the fan up to about 290 rpm and **falls**
-above it, while the true flow rises throughout. A PID with positive gain therefore has the wrong sign on the upper
-branch, where the site's 380 rpm operating point sits. Measured with the real `PIDController` on the legacy value
-(warm start at 380 rpm, noise off):
+The value now rises with the fan throughout, like the true flow, and (unlike before) it can be computed below 250 rpm
+because absolute pressures stay positive. Measured with the real `PIDController` on the legacy value (warm start at 380 rpm,
+noise off), the loop settles at every setpoint tried:
 
 | setpoint (legacy units) | fan after 900 s | legacy value | true flow |
 |---|---|---|---|
-| 33 (above the 31.0 start) | **450 rpm, pinned** | 29.1 | 4.21 m³/s |
-| 29 (below the start) | **220 rpm, value then unavailable** | none | 2.51 m³/s |
+| 29 | 241 rpm | 29.0 | 2.65 m³/s |
+| 33 | 293 rpm | 33.0 | 3.01 m³/s |
+| 36 | 330 rpm | 36.0 | 3.29 m³/s |
+| 40 | 379 rpm | 40.0 | 3.65 m³/s |
 
-Either setpoint runs away from where the operator wanted it. This is the strongest reason to control on a quantity
-that is monotonic in flow. The legacy value stays untouched for display and logging, as the repo rule requires
-(`calc_pv` is not edited). **Needs your decision:** control on m³/s computed from ΔP (what the simulation does), on ΔP
-itself, or on the legacy value with the sign problem accepted.
+So the runaway is gone and "the legacy value is not monotonic" is no longer a reason to redesign the controlled variable. The
+remaining reasons for m³/s in §5 stand: the operator thinks in a real unit, and the gains are in "fraction per legacy unit".
+**Still needs your decision:** control on m³/s computed from ΔP (what the simulation does), on ΔP itself, or keep the legacy
+value (now characterised against the old logs).
 
 ![legacy_vs_true.png](pid-fan-report/legacy_vs_true.png)
 
@@ -258,7 +263,7 @@ replacement. It is what the table in §3 labels **eng**.
 
 | Quantity | Today | Proposed | Why |
 |---|---|---|---|
-| Process variable | legacy value, unitless | **m³/s** (or Pa of plate ΔP) | monotonic in flow; the operator's unit |
+| Process variable | legacy value, unitless | **m³/s** (or Pa of plate ΔP) | the operator's unit (the legacy value is monotonic too since 2026-12-06) |
 | Setpoint | `config.set_point`, legacy units | **m³/s**, from the command | one number, one unit |
 | Output | fraction of the PID range, passed to `set_output_percent` | **rpm** | what the drive takes |
 | Kp | per unit PV, per fraction of range | **rpm per m³/s** | independent of `flow_span` and the range |
@@ -300,7 +305,7 @@ Nothing below has been changed in `fan-ctrl/`.
 | P0 | `FanDrive` and `PIDController`: refuse NaN/inf/None, fall back to the safe speed (never 450) | D |
 | P0 | OFF means safe speed, not 0 rpm | D (architecture) / H (PLC action) |
 | P1 | Output limits, back-calculation anti-windup, rpm-unit integral, bumpless transfer, `dt` guard (§5.2) | D |
-| P1 | Decide the controlled variable (§3.5): m³/s from ΔP is monotonic and matches the simulation | D after your decision |
+| P1 | Decide the controlled variable (§3.5): m³/s from ΔP matches the simulation; the legacy value is now also usable | D after your decision |
 | P1 | Reset or track the PID on mode change and on a config reload that changes gains | D |
 | P1 | Raise `motor_min_rpm` to the lowest readable speed, or clamp the setpoint at about 2.7 m³/s, until the plate/transmitter range is revisited | D / H (confirm on site) |
 | P2 | Resynchronise `next_time` after a stall | D |
@@ -319,8 +324,8 @@ in range and monotonic).
 
 * Placeholder plant (`simulation-report.md` §3 and §10). Absolute times and rpm will differ on site.
 * The windup, kick and gap numbers scale with the placeholder setpoint ranges but their existence does not.
-* The legacy-value loop used arbitrary gains (0.05 / 0.005 per legacy unit) because none exist; the run-away follows
-  from the sign of the curve, which does not depend on the gains.
+* The legacy-value loop uses arbitrary gains (0.05 / 0.005 per legacy unit) because none exist; its convergence
+  follows from the value rising with speed, but its speed of settling would change with real gains.
 * "prod" is main.py's logic re-implemented, not main.py. The thread-death results (§2.1, §4.3) are from calling the
   exact expressions, not from running the daemon.
 * The prototype's tuning is the current gains converted to physical units; it was not optimised.

@@ -103,6 +103,12 @@ Two points from the 2026-11-16 review are still open (`connection-diagram.md` §
 
 ## 7. Orifice-Plate Flow Formula, Variable by Variable
 
+> **Resolved 2026-12-06 (points 1 and 2 below, and the open item in section 8):** the old LabVIEW program's logs
+> (2021-07 to 2026-11, 2.7 million rows) fit the formula to 0.18 % only with the pressure ratio taken on **absolute**
+> pressures (gauge + 101325 Pa), temperature in **°C + 273**, and the `* 1000` **outside** the square root. `calc_pv` now
+> does exactly that (golden tests in `tests/fan_ctrl/test_calculation.py`); evidence in `project/kiln-log-data.md` §1.
+> The listing and the discussion below describe the code *before* that change.
+
 `fan-ctrl/calculation.py: calc_pv`:
 
 ```python
@@ -289,6 +295,10 @@ Hard rules:
 - Dev machine first, hardware last (`CLAUDE-COMMON.md` Deployment Model).
 
 ### 10.6 Fallback lookup table (**decided**, details **open**)
+
+> **Note 2026-12-06:** `calc_pv` now takes the ratio of absolute pressures, so `r` is about 0.9995 (for example
+> (101325 + 87) / (101325 + 119)), not 0.73. The table's `r` axis (or the single `h(r)` table) needs fine resolution
+> very close to 1, or better a table over the drop `P1 - P2` and `T`. Decide this when the table is built.
 
 The flow in `calc_pv` is, apart from fixed constants, a function of only the pressure ratio
 `r = P2/P1` and temperature `T`. The PLC can compute `r` (it has float divide). So the Pi

@@ -601,7 +601,7 @@ def make_figures(outdir) -> list[str]:
     a.set_title("Kp and Ki doubled at the setpoint (config reload)"); a.legend()
     save(fig, "gain_change.png")
 
-    # 3. the legacy value is not monotonic in fan speed
+    # 3. the legacy value against fan speed (monotonic since calc_pv became the legacy LabVIEW form)
     fig, a = plt.subplots(figsize=(8, 4.5))
     rows = legacy_curve(base, range(220, 460, 10))
     a.plot([r["rpm"] for r in rows if r["legacy"] is not None], [r["legacy"] for r in rows if r["legacy"] is not None],
@@ -611,7 +611,7 @@ def make_figures(outdir) -> list[str]:
     c.plot([r["rpm"] for r in rows], [r["true_flow"] for r in rows], "s-", color=colours["eng"], label="true flow (right)")
     c.set_ylabel("true flow (m3/s)")
     a.axvspan(220, 250, color="#f5cba7", alpha=0.5)
-    a.set_title("A PID on the legacy value sees the plant gain change sign above about 290 rpm")
+    a.set_title("The legacy value rises with fan speed, like the true flow: a PID on it keeps its sign")
     a.legend(loc="lower left"); c.legend(loc="upper left")
     save(fig, "legacy_vs_true.png")
     return names

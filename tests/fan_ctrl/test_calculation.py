@@ -1,6 +1,12 @@
+import csv
 import math
+from pathlib import Path
+
 import pytest
+
+import config
 from calculation import Scaler, MovingAverage, calc_pv
+from tools.legacy_flow import legacy_flow
 from utils import AttrDict
 
 
@@ -102,38 +108,86 @@ def test_moving_average_resize_drops_excess():
 
 
 # ---------------------------------------------------------------------------
-# calc_pv
+# calc_pv: the legacy LabVIEW flow value (golden tests from the old system's own logs)
 # ---------------------------------------------------------------------------
+
+GOLDEN_POINTS = Path(__file__).parent / "golden_flow_points.csv"
+
 
 @pytest.fixture()
 def flow_cfg():
-    return AttrDict({"c": 0.7, "a2": 0.6096, "z": 0.98128836, "r": 8.3245, "m": 89, "k": 1.4})
+    """The config.py defaults, which is what the daemon runs with."""
+    return AttrDict({name: default for name, _type, default, _help in config.parameters_definition
+                     if name in ("c", "a2", "z", "r", "m", "k")})
 
 
-@pytest.fixture()
-def flow_data():
-    return AttrDict({"p1": 143.24, "p2": 103.0, "t": 408.0})
+def point(p1, p2, t):
+    return AttrDict({"p1": p1, "p2": p2, "t": t})
 
 
-def test_calc_pv_returns_positive_finite(flow_cfg, flow_data):
-    result = calc_pv(flow_cfg, flow_data)
-    assert math.isfinite(result)
-    assert result > 0
+def load_golden_points():
+    with open(GOLDEN_POINTS, newline="") as handle:
+        return [{k: (v if k == "when" else float(v)) for k, v in row.items()}
+                for row in csv.DictReader(handle)]
 
 
-def test_calc_pv_known_values(flow_cfg, flow_data):
-    # Compute expected inline using the same orifice-plate formula to catch regressions
-    p2by1 = flow_data.p2 / flow_data.p1
-    expected = flow_cfg.c * flow_cfg.a2 * math.sqrt(
-        (2 * flow_cfg.z * flow_cfg.r * flow_data.t / flow_cfg.m) *
-        (flow_cfg.k / (flow_cfg.k - 1)) *
-        ((p2by1 ** (2 / flow_cfg.k)) - (p2by1 ** ((flow_cfg.k + 1) / flow_cfg.k))) *
-        1000
-    )
-    assert calc_pv(flow_cfg, flow_data) == pytest.approx(expected)
+@pytest.mark.parametrize("row", load_golden_points(), ids=lambda row: row["when"])
+def test_calc_pv_matches_the_old_systems_logged_flow(flow_cfg, row):
+    """Real minutes from the LabVIEW logs (2021-07 to 2026-08): gauge Pa, deg C, logged Q."""
+    result = calc_pv(flow_cfg, point(row["p1_pa"], row["p2_pa"], row["temp_c"]))
+    assert result == pytest.approx(row["q_logged"], rel=0.01)    # the logged Q is filtered
 
 
-def test_calc_pv_higher_pressure_ratio_gives_higher_flow(flow_cfg):
-    data_low = AttrDict({"p1": 143.24, "p2": 103.0, "t": 408.0})
-    data_high = AttrDict({"p1": 143.24, "p2": 80.0, "t": 408.0})
-    assert calc_pv(flow_cfg, data_high) > calc_pv(flow_cfg, data_low)
+@pytest.mark.parametrize("row", load_golden_points(), ids=lambda row: row["when"])
+def test_calc_pv_golden_values_do_not_drift(flow_cfg, row):
+    """Pins the exact computed value, so any edit to the formula or constants shows up."""
+    result = calc_pv(flow_cfg, point(row["p1_pa"], row["p2_pa"], row["temp_c"]))
+    assert result == pytest.approx(row["q_calc_pv"], rel=1e-9)
+
+
+def test_calc_pv_labview_front_panel_example():
+    # LV_Flow_calc.vi, 17-03-2026: P1 119.2, P2 87, T 130.383, the screen showed Q Aver 40.3317
+    # (a filtered value next to instantaneous pressures, so allow 2 %).
+    legacy = AttrDict({"c": 0.7, "a2": 0.6096 ** 2, "z": 0.98128836, "r": 8.3145, "m": 89, "k": 1.4})
+    assert calc_pv(legacy, point(119.2, 87.0, 130.383)) == pytest.approx(40.3317, rel=0.02)
+
+
+def test_calc_pv_agrees_with_the_independent_reconstruction(flow_cfg):
+    # tools/legacy_flow.py was written separately, from the fit to the logs.
+    for p1, p2, t in ((119.2, 87.0, 130.4), (165.0, 114.4, 137.4), (130.0, 100.0, 150.0)):
+        assert calc_pv(flow_cfg, point(p1, p2, t)) == pytest.approx(
+            legacy_flow(t, p1, p2, constants={"z": flow_cfg.z, "r": flow_cfg.r}), rel=1e-12)
+
+
+def test_calc_pv_ratio_is_of_absolute_pressures(flow_cfg):
+    # With the 101325 Pa added, the result follows the pressure DROP, not the pressure level:
+    # the same 30 Pa across the plate gives nearly the same flow at a different level.
+    low = calc_pv(flow_cfg, point(60.0, 30.0, 140.0))
+    high = calc_pv(flow_cfg, point(230.0, 200.0, 140.0))
+    assert low == pytest.approx(high, rel=0.01)
+
+
+def test_calc_pv_thousand_multiplies_the_root_and_temperature_is_celsius_plus_273(flow_cfg):
+    p1, p2, t = 130.0, 100.0, 150.0
+    ratio = (p2 + 101325.0) / (p1 + 101325.0)
+    root = math.sqrt((2 * flow_cfg.z * flow_cfg.r * (t + 273) / flow_cfg.m) * (flow_cfg.k / (flow_cfg.k - 1))
+                     * (ratio ** (2 / flow_cfg.k) - ratio ** ((flow_cfg.k + 1) / flow_cfg.k)))
+    assert calc_pv(flow_cfg, point(p1, p2, t)) == pytest.approx(flow_cfg.c * flow_cfg.a2 * root * 1000)
+
+
+def test_calc_pv_higher_pressure_drop_gives_higher_flow(flow_cfg):
+    assert calc_pv(flow_cfg, point(143.0, 80.0, 140.0)) > calc_pv(flow_cfg, point(143.0, 103.0, 140.0)) > 0
+
+
+def test_calc_pv_zero_drop_gives_zero_flow(flow_cfg):
+    assert calc_pv(flow_cfg, point(100.0, 100.0, 140.0)) == pytest.approx(0.0, abs=1e-9)
+
+
+def test_calc_pv_works_at_zero_gauge_pressure(flow_cfg):
+    # Used to divide by zero (P1 = 0 on the gauge ratio); with absolute pressure it is fine.
+    assert calc_pv(flow_cfg, point(0.0, 0.0, 140.0)) == pytest.approx(0.0, abs=1e-9)
+
+
+def test_calc_pv_raises_where_there_is_no_real_result(flow_cfg):
+    with pytest.raises(ValueError):
+        calc_pv(flow_cfg, point(100.0, 130.0, 140.0))      # P2 above P1

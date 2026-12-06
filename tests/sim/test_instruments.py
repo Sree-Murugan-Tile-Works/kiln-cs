@@ -95,15 +95,21 @@ def test_legacy_constants_are_the_fan_ctrl_defaults():
 
 
 def test_legacy_value_at_the_site_operating_point():
-    """Characterisation: calc_pv as coded, gauge pressures, T in kelvin. The old screen averaged about 40."""
-    assert legacy_flow(119.2, 87.0, 130.4) == pytest.approx(31.007, abs=0.01)
+    """calc_pv in the legacy LabVIEW form (gauge Pa, deg C): the old front panel showed 40.33 here."""
+    assert legacy_flow(119.2, 87.0, 130.4) == pytest.approx(39.849, abs=0.01)
+    assert legacy_flow(119.2, 87.0, 130.4) == pytest.approx(40.33, rel=0.02)
 
 
-@pytest.mark.parametrize("p1, p2", [(0.0, 0.0), (-5.0, -10.0), (50.0, -3.0), (50.0, 60.0)])
-def test_legacy_value_is_missing_where_the_formula_cannot_be_evaluated(p1, p2):
+@pytest.mark.parametrize("p1, p2", [(50.0, 60.0), (0.0, 5.0), (-10.0, -5.0)])
+def test_legacy_value_is_missing_where_p2_is_above_p1(p1, p2):
     assert legacy_flow(p1, p2, 130.0) is None
 
 
-def test_legacy_value_depends_on_pressure_level_not_only_on_the_differential():
-    """Same 30 Pa across the plate, different back-pressure: the legacy value changes."""
-    assert legacy_flow(60, 30, 130) > legacy_flow(230, 200, 130) * 1.3
+def test_legacy_value_is_zero_not_missing_at_zero_gauge_pressure():
+    """The one-sided transmitters read 0 at low fan speed: absolute pressure makes that a flow of 0."""
+    assert legacy_flow(0.0, 0.0, 130.0) == pytest.approx(0.0, abs=1e-9)
+
+
+def test_legacy_value_follows_the_differential_not_the_pressure_level():
+    """Same 30 Pa across the plate, different back-pressure: the legacy value barely changes."""
+    assert legacy_flow(60, 30, 130) == pytest.approx(legacy_flow(230, 200, 130), rel=0.01)

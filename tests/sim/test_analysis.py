@@ -99,11 +99,13 @@ def test_narrow_chimney_top_costs_exit_loss_and_fan_speed(base):
     assert rows[0]["q_fixed_rpm"] < rows[1]["q_fixed_rpm"]
 
 
-def test_legacy_value_moves_with_back_pressure_at_constant_flow(base):
+def test_legacy_value_does_not_move_with_back_pressure_at_constant_flow(base):
+    """Absolute-pressure legacy form: the value follows the plate drop, not the pressure level."""
     rows = an.legacy_value_vs_back_pressure(base, areas=(0.15, 0.20))
     assert rows[0]["q"] == pytest.approx(rows[1]["q"], rel=1e-4)
     assert rows[0]["plate_dp"] == pytest.approx(rows[1]["plate_dp"], rel=1e-3)
-    assert rows[0]["legacy"] < rows[1]["legacy"] * 0.9          # tighter restriction, lower legacy value
+    assert rows[0]["p1"] > rows[1]["p1"] * 2                    # the pressure level really differs
+    assert rows[0]["legacy"] == pytest.approx(rows[1]["legacy"], rel=0.005)
 
 
 def test_transmitters_cannot_read_below_a_minimum_fan_speed(base):

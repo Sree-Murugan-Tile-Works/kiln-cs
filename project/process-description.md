@@ -69,9 +69,11 @@ Rules that follow:
   pressure unit handling to textbook values.** The suspicious-looking values (for example
   `m = 89`, T possibly in Celsius, gauge pressures in a ratio) may be compensating for one
   another. The site's existing results are the reference.
-- **Preserve behaviour first.** Before any refactor of `calc_pv` or its inputs, capture
-  characterisation (golden) tests: known inputs and the outputs the current code gives, plus
-  real data from the old system if any can be found.
+- **Preserve behaviour first.** *(Done 2026-12-06: the old system's logs were found, `calc_pv`
+  was changed to match them, and golden tests from real logged rows pin it; see
+  `project/kiln-log-data.md` §1. The suspicious-looking items above turned out to be: pressures
+  taken as gauge + 101325 Pa, T as °C + 273, `* 1000` outside the root.)* Before any further
+  change to `calc_pv` or its inputs, keep those golden tests passing.
 - Any change to the equation is a deliberate recalibration decision for the owner, not a
   cleanup.
 - Wood flue gas composition varies with wood moisture and firing stage, which is another

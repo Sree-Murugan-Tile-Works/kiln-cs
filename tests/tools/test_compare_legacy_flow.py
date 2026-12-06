@@ -73,6 +73,6 @@ def test_find_scale_changes_none_for_steady_ratio():
 
 
 def test_repo_calc_pv_series_nan_where_calc_pv_raises():
-    # p1 = 0 divides by zero, p2/p1 > 1 gives a negative term under the root: both raise.
+    # p2 above p1 (including 0 Pa against 50 Pa) gives a negative term under the root and raises.
     out = cmp.repo_calc_pv_series([140.0, 140.0, 140.0], [130.0, 0.0, 100.0], [100.0, 50.0, 130.0])
     assert out[0] > 0 and np.isnan(out[1]) and np.isnan(out[2])

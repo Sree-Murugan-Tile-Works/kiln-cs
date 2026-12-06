@@ -17,8 +17,9 @@ Candidates
 ----------
     legacy        ``legacy_flow``: gauge pressure + 101325 Pa, *1000 outside the square root
     no_atmos      the same, without adding atmosphere (ratio of gauge pressures)
-    repo_calc_pv  ``fan-ctrl/calculation.calc_pv`` as written, with the ``config.py`` default
-                  constants and gauge pressures (this is what the Pi would compute today)
+    repo_calc_pv  ``fan-ctrl/calculation.calc_pv`` with the ``config.py`` default constants,
+                  gauge pressures and deg C (what the daemon computes). Before 2026-12-06 this
+                  scored 2.2 times off with 6 % scatter; it is now the legacy form and ~1.00
 
 The logged flow changed scale on one day (found automatically from the daily median of
 ``q / legacy``); each side of the change is scored separately.
@@ -45,8 +46,8 @@ REPO_DEFAULT_CONSTANTS = {"c": 0.7, "a2": 0.6096 ** 2, "z": 0.981213836, "r": 8.
 def repo_calc_pv_series(temp_c, p1, p2, constants: dict | None = None) -> np.ndarray:
     """``calculation.calc_pv`` applied row by row; NaN where it raises (it does on bad input).
 
-    ``calc_pv`` takes temperature as given (the Pi's T would have to be in the units the
-    constants assume), so Celsius is passed unchanged, exactly as the old config implies.
+    ``calc_pv`` takes gauge pressures in Pa and temperature in deg C (it adds the atmosphere
+    and 273 itself), which is how the logs store them.
     """
     if str(FAN_CTRL_DIR) not in sys.path:
         sys.path.insert(0, str(FAN_CTRL_DIR))

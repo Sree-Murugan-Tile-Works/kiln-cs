@@ -9,7 +9,7 @@ old system's empirical value (``calc_pv`` from fan-ctrl), shown next to it for c
 import math
 import random
 
-from sim.gas import density, KELVIN
+from sim.gas import density
 
 import config as fan_ctrl_config          # fan-ctrl: default constants of the legacy formula
 from calculation import calc_pv           # fan-ctrl: the legacy formula itself, used unchanged
@@ -80,19 +80,19 @@ LEGACY_CONSTANTS = AttrDict({name: default for name, _type, default, _help
 
 def legacy_flow(p1_gauge_pa: float, p2_gauge_pa: float, t_c: float) -> float | None:
     """
-    The legacy empirical flow value: fan-ctrl's ``calc_pv`` with its default constants, fed the
-    gauge pressures and the temperature in kelvin. It is NOT in m3/s (the old screen showed about
-    40 at the site operating point). Returns None where the formula cannot be evaluated (P1 at or
-    below zero, or P2 not between zero and P1), which is what happens at low fan speed.
+    The legacy flow value: fan-ctrl's ``calc_pv`` with its default constants, fed the gauge
+    pressures and the temperature in degrees Celsius. It is NOT in m3/s (the old screen showed
+    about 40 at the site operating point, and so does this). Returns None where the formula
+    cannot be evaluated (P2 above P1), which is what happens at low fan speed.
 
-    The formula uses the ratio P2/P1 of two gauge pressures, so it depends on the pressure level
-    at the plate and not only on the differential. The simulation shows this value; it does not
-    control with it.
+    Since 2026-12-06 ``calc_pv`` is the legacy LabVIEW form: the ratio is of absolute pressures
+    (gauge + 101325 Pa), so the value follows the pressure drop across the plate and is almost
+    independent of the pressure level. The simulation shows this value; it does not control with it.
     """
-    if p1_gauge_pa <= 0.0 or not 0.0 <= p2_gauge_pa <= p1_gauge_pa:
+    if not p2_gauge_pa <= p1_gauge_pa:
         return None
     try:
-        return calc_pv(LEGACY_CONSTANTS, AttrDict({"p1": p1_gauge_pa, "p2": p2_gauge_pa, "t": t_c + KELVIN}))
+        return calc_pv(LEGACY_CONSTANTS, AttrDict({"p1": p1_gauge_pa, "p2": p2_gauge_pa, "t": t_c}))
     except (ValueError, ZeroDivisionError):
         return None
 

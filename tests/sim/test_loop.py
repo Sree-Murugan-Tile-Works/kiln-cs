@@ -108,7 +108,7 @@ def test_one_sided_transmitters_blind_the_loop_at_low_speed():
     assert any(r["pressure_out_of_range"] for r in late)
     assert all(r["p2_pa"] < 0 for r in late)
     assert all(r["flow_true_m3s"] > 2.3 for r in late)    # real flow never comes down to the setpoint
-    assert all(r["flow_legacy"] is None for r in late)    # the legacy formula has no answer here either
+    assert all(r["flow_legacy"] is not None for r in late)    # absolute pressure: it reads the clamped 0 Pa
     speeds = [r["rpm_commanded"] for r in late]
     assert max(speeds) - min(speeds) > 5                  # it does not settle
 
@@ -117,7 +117,7 @@ def test_pressures_in_range_at_the_default_setpoint():
     last = run(ClosedLoop(quiet(), "PID 3.6"), 300)[-1]
     assert not last["pressure_out_of_range"]
     assert 0 < last["p2_pa"] < last["p1_pa"] < 250
-    assert last["flow_legacy"] == pytest.approx(31, abs=2)
+    assert last["flow_legacy"] == pytest.approx(39.4, abs=1)    # the old screen showed about 40
 
 
 # --------------------------------------------------------------------------- resonance band

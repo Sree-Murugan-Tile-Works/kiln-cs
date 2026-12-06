@@ -1,21 +1,22 @@
 """The legacy LabVIEW flue-flow formula, reconstructed from the old system's logs.
 
-Dev-machine analysis helper. It does NOT replace ``fan-ctrl/calculation.py: calc_pv`` and
-nothing in the control daemon imports it; it records what the old system actually computed so
-``calc_pv`` can be checked against it (see ``project/kiln-log-data.md``).
+Dev-machine analysis helper: an independent, vectorised (numpy) reference for
+``fan-ctrl/calculation.py: calc_pv``. Nothing in the control daemon imports it. Since
+2026-12-06 ``calc_pv`` is this same formula, and ``tests/fan_ctrl/test_calculation.py`` checks
+the two against each other (see ``project/kiln-log-data.md``).
 
 The formula is the one in the LabVIEW "Configure Formula" dialog (docs/ in the VelKilnMaster
 repo, ``LabVIEW Flow Calc Formula.png``)::
 
     Q = C * A2 * sqrt( 2*Z*R*T1/M * k/(k-1) * ( P2byP1**(2/k) - P2byP1**((k+1)/k) ) ) * 1000
 
-Three things were found by fitting it to the logged flow of July 2021 - 2025 (0.2 % rms error);
-they differ from how ``calc_pv`` is written today:
+Three things were found by fitting it to the logged flow of July 2021 - 2025 (0.2 % rms error).
+``calc_pv`` was written differently until 2026-12-06 and now follows them:
 
 1. ``P2byP1`` is a ratio of **absolute** pressures. The logged p1 and p2 are gauge pressures
    in Pa, so the old system added standard atmosphere (101325 Pa) to each before dividing.
    A constant fits better than the real hourly barometric pressure.
-2. ``* 1000`` multiplies the square root. ``calc_pv`` puts the 1000 inside the root.
+2. ``* 1000`` multiplies the square root (the old ``calc_pv`` put the 1000 inside the root).
 3. ``A2`` is 0.6096 ** 2 (0.3716 m^2), the value in ``config.py``; the 0.6096 in the LabVIEW
    notes is the plate-hole size before squaring.
 
