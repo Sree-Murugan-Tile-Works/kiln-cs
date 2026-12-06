@@ -36,6 +36,10 @@
 - [x] (Stages 1-5 done and committed 2026-12-03) Simple/advanced view for the duct simulation (`sim/static/gauges.js`, toggle in `index.html`/`app.js`): simple view has main settings (ambient, gas temperature, kiln pressure, Kp/Ki/Kd) plus six dials (fan rpm with commanded tick, flow with setpoint tick, PID output, P1, P2, gas temperature) beside the picture; advanced is the old page; 3 new tests in `tests/sim/test_simple_view.py`, sim suite 377 passed (2026-12-03).
 
 ## Not Started
+- [ ] Analyse the firebox temperatures (ASCII logs, P01 to P60, 2020-10 to 2026-03) against the firing cycle and the flue flow: not started; needs the owner's confirmation of the units and the physical order of the points first (`project/kiln-log-data.md` section 2)
+- [ ] Find the flow formula used before July 2021 (q was about 0.0413 of the legacy formula, 2.3 % scatter, another step about 2021-05-13); ask the owner what changed in the LabVIEW program (`project/kiln-log-data.md` section 1)
+- [ ] Retake the simulation walkthrough screenshots (`project/simulation-walkthrough/`); they show the old legacy value of about 31, now about 40
+- [ ] Guard `calc_pv` against impossible input (P2 above P1 still raises ValueError) in `plc.py: read_all` without changing the formula (existing debt item in `CLAUDE.md`)
 - [ ] Retune the PID gains against the new `calc_pv` value (about 40 at the site point, was about 31; the report loop uses arbitrary gains), and decide the controlled variable (`project/pid-fan-report.md` §3.5: m³/s from ΔP or keep the legacy value, now characterised)
 - [ ] Fallback lookup table: with absolute pressures `r` is about 0.9995, so the (`r`, `T`) grid must be very fine near 1 or the table should be over `P1 - P2` (`project/hardware-overview.md` §10.6)
 - [ ] Owner to confirm the inferred units (temp °C, p1/p2 Pa gauge, firebox points °C), the not-running periods in `project/kiln-log-data.md` section 3, and what changed in the flow formula before July 2021 (pre-2021-07 q is on another scale, unresolved)
