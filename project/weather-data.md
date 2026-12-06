@@ -78,3 +78,8 @@ October to November and in the early morning (about 06:00 to 08:00).
 - Reanalysis smooths terrain: gusts and local chimney-height wind at the kiln can differ.
   Start logging barometric pressure and wind on the Pi to calibrate against the real site.
 - Pressure is at the model's surface elevation (141 m), not the kiln's.
+
+## Comparison with the old control system
+
+Done 2026-12-06: see `kiln-log-data.md` section 4 and `weather-vs-kiln.png`. This data is hourly while the
+control logs are per minute, so they are compared at hourly resolution.
