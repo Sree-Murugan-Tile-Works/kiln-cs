@@ -37,3 +37,11 @@ button.on { background:var(--accent); color:#06121f; border-color:var(--accent);
 .labels { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:2; }
 .dim-label { position:absolute; left:0; top:0; padding:0 4px; font-size:11px; white-space:nowrap;
   color:#ffc857; background:#14181dcc; border:1px solid #ffc85766; border-radius:3px; }
+
+.cut { display:grid; grid-template-columns:34px 1fr 62px 38px; gap:4px; align-items:center; margin:3px 0; }
+.cut label { margin:0; padding:0; }
+.cut input[type=number] { width:62px; background:#10151a; color:var(--text); border:1px solid var(--line); border-radius:3px; padding:1px 3px; font:inherit; }
+.cut button { padding:0 4px; font-size:11px; }
+#inside-pos { width:100%; margin-top:6px; }
+#left section > button { margin:2px 4px 2px 0; }
+.legend-xray { margin-left:auto; font-size:11px; color:var(--muted); }

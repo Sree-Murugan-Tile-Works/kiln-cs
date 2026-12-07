@@ -25,3 +25,16 @@ export function applySpecTransform(group) {
   group.rotation.x = -Math.PI / 2;
   group.scale.setScalar(MM);
 }
+
+const AXIS_UNIT = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+
+/**
+ * Clipping plane for a section cut at `positionMm` along spec axis 0/1/2 (x/y/z).
+ * Keeps the part of the model with coordinate below the cut, or above it when `keepAbove` is set.
+ */
+export function clipPlane(axis, positionMm, keepAbove = false) {
+  const dir = dirToScene(AXIS_UNIT[axis]);
+  const normal = keepAbove ? dir : dir.clone().negate();   // three.js keeps the positive side
+  const point = dir.clone().multiplyScalar(positionMm * MM);
+  return new THREE.Plane().setFromNormalAndCoplanarPoint(normal, point);
+}

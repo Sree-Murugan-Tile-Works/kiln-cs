@@ -1,14 +1,17 @@
 // Left-hand panels: part list, material legend and display options.
 import { on } from './bus.js';
 
-export function buildPanels(world, { onFocus }) {
+export function buildPanels(world, { onFocus, onXray }) {
   const list = document.getElementById('parts-list');
   const legend = document.getElementById('legend');
   list.replaceChildren();
   legend.replaceChildren();
   for (const [key, info] of Object.entries(world.model.materials)) {
     const li = document.createElement('li');
-    li.innerHTML = `<span class="swatch" style="background:${info.color}"></span>${info.label}`;
+    li.dataset.material = key;
+    li.innerHTML = `<span class="swatch" style="background:${info.color}"></span>${info.label}
+      <label class="legend-xray"><input type="checkbox" class="xray"> x-ray</label>`;
+    li.querySelector('.xray').addEventListener('change', (e) => onXray(key, e.target.checked));
     legend.append(li);
   }
   for (const part of world.model.parts) {

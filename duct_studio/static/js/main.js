@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { dirToScene } from './coords.js';
 import { bindDisplayOptions, buildPanels, showBanner } from './panels.js';
 import { DimensionLayer } from './dims.js';
+import { InsideMode } from './inside.js';
+import { SectionTool } from './section.js';
 import { frameBox, frameOrtho, Viewport } from './viewport.js';
 import { World } from './world.js';
 
@@ -30,6 +32,19 @@ const orthoViews = Object.keys(ORTHO).map((id) => viewport.addView({
   camera: new THREE.OrthographicCamera(-5, 5, 5, -5, 0.01, 500),
 }));
 const dimensions = new DimensionLayer(world, viewport);
+const section = new SectionTool(world, viewport, document.getElementById('cuts'));
+const insideInfo = document.getElementById('inside-info');
+const insideSlider = document.getElementById('inside-pos');
+const inside = new InsideMode(world, mainView, {
+  onChange: () => {
+    const metres = inside.distance.toFixed(1);
+    insideInfo.textContent = inside.active ? `${metres} m of ${inside.total.toFixed(1)} m along the flow path`
+      : 'Drag to look, W/S or arrows to move';
+    insideSlider.value = inside.total ? inside.distance / inside.total : 0;
+    document.getElementById('btn-inside').textContent = inside.active ? 'Leave duct' : 'Enter duct';
+    insideSlider.disabled = !inside.active;
+  },
+});
 
 function frameOrthoView(view, box = world.box()) {
   const { dir, up } = ORTHO[view.id];
@@ -62,9 +77,11 @@ async function loadModel() {
   showBanner('');
   world.setModel(model);
   document.getElementById('model-name').textContent = model.name;
-  buildPanels(world, { onFocus: focusPart });
+  buildPanels(world, { onFocus: focusPart, onXray: (key, on) => section.setXray(key, on) });
   bindDisplayOptions(world, dimensions);
   dimensions.setDimensions(model.parts.flatMap((part) => part.dimensions));
+  section.setBounds(model.bounds);
+  inside.setPath(model.centerline);
   return true;
 }
 
@@ -81,6 +98,10 @@ function buildToolbar() {
   for (const view of orthoViews) {
     view.el.querySelector('.view-fit').addEventListener('click', () => frameOrthoView(view));
   }
+  document.getElementById('btn-halfsection').addEventListener('click', () => section.halfSection());
+  document.getElementById('btn-clearcuts').addEventListener('click', () => section.clear());
+  document.getElementById('btn-inside').addEventListener('click', () => (inside.active ? inside.exit() : inside.enter()));
+  insideSlider.addEventListener('input', () => inside.moveTo(Number(insideSlider.value) * inside.total));
   const stage = document.getElementById('stage');
   const layoutButton = document.getElementById('btn-layout');
   layoutButton.addEventListener('click', () => {
@@ -91,5 +112,5 @@ function buildToolbar() {
 
 buildToolbar();
 if (await loadModel()) { await new Promise(requestAnimationFrame); fitAll(); }
-window.duct = { world, viewport, mainView, orthoViews, dimensions, setPreset, focusPart, fitAll };  // handy in the browser console
+window.duct = { world, viewport, mainView, orthoViews, dimensions, section, inside, setPreset, focusPart, fitAll };  // handy in the browser console
 document.body.dataset.ready = 'yes';  // lets the browser smoke test know the page loaded
