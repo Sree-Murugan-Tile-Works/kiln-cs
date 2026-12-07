@@ -83,3 +83,12 @@ li .del { margin-left:auto; padding:0 6px; }
   background:#0d2a1fe6; color:#c8ffe6; border:1px solid #35e0a1; border-radius:5px; padding:6px 12px; font-size:12px; }
 #history-list li { display:block; padding:3px 0; border-bottom:1px solid var(--line); }
 #history-list .restore { padding:0 5px; font-size:11px; margin-left:4px; }
+
+.dim-label.note { color:#4dd0e1; border-color:#4dd0e166; }
+#measure-panel input[type=text] { flex:1; min-width:0; background:#10151a; color:var(--text); border:1px solid var(--line); border-radius:3px; padding:3px 5px; font:inherit; }
+#note-list li { display:flex; align-items:center; gap:4px; padding:2px 0; }
+#dim-table { width:100%; border-collapse:collapse; font-size:12px; margin:4px 0; }
+#dim-table td { padding:1px 4px; border-bottom:1px solid var(--line); }
+#dim-table td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+#dim-table tr.group td { color:var(--muted); font-size:11px; padding-top:6px; border:0; }
+#measure-result { min-height:2.6em; }

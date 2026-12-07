@@ -151,6 +151,7 @@ export class SketchTool {
   // ------------------------------------------------------------------ modes
   /** Start a new sketch on the single selected planar face. Returns the sketch, or null if not possible. */
   begin(faceId = null) {
+    if (!this.selector.enabled) return null;      // measuring: selection is switched off
     const id = faceId ?? (this.selector.selected.length === 1 ? this.selector.selected[0].id : null);
     if (!id || !this.frame(id)) return null;
     const n = this.sketches.length + 1;

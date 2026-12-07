@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { toScene } from './coords.js';
 
-const COLOR = 0xffc857;
+const COLORS = { spec: 0xffc857, note: 0x4dd0e1 };
 const MIN_PIXELS = 36;   // hide a label when its line is shorter than this on screen
 
 function format(value) {
@@ -27,7 +27,7 @@ export class DimensionLayer {
     for (const child of [...this.lines.children]) { this.lines.remove(child); child.geometry.dispose(); }
     for (const d of dims) {
       const geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...d.p0), new THREE.Vector3(...d.p1)]);
-      const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: COLOR, depthTest: false, transparent: true }));
+      const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: COLORS[d.kind ?? 'spec'], depthTest: false, transparent: true }));
       line.renderOrder = 10;
       this.lines.add(line);
     }
@@ -58,7 +58,7 @@ export class DimensionLayer {
     for (const d of this.dims) {
       let el = set.elements.get(d.id);
       if (!el) {
-        el = Object.assign(document.createElement('div'), { className: 'dim-label', textContent: `${d.label} ${format(d.value)}` });
+        el = Object.assign(document.createElement('div'), { className: `dim-label ${d.kind ?? 'spec'}`, textContent: `${d.label} ${format(d.value)}` });
         el.dataset.dim = d.id;
         set.holder.append(el);
         set.elements.set(d.id, el);

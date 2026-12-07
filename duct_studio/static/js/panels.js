@@ -112,3 +112,48 @@ export function bindSelectionPanel(world, selector, { onFocus }) {
     navigator.clipboard?.writeText(selector.selected.map((s) => s.id).join('\n'));
   });
 }
+
+/** Right-hand dimension panel: measure result, saved annotations and the key-dimension table. */
+export function bindMeasurePanel(measure, sketch, getTable) {
+  const $ = (id) => document.getElementById(id);
+  const render = () => {
+    const result = measure.result();
+    $('measure-toggle').classList.toggle('on', measure.active);
+    $('measure-toggle').textContent = measure.active ? 'Measuring…' : 'Measure';
+    $('measure-save').disabled = !result;
+    $('measure-result').textContent = result
+      ? `${result.distance.toFixed(1)} mm  (dx ${result.dx.toFixed(1)}, dy ${result.dy.toFixed(1)}, dz ${result.dz.toFixed(1)})`
+      : measure.points.length === 1 ? 'Pick the second point.' : 'Click two points on the model. Points snap to nearby corners.';
+    const notes = $('note-list');
+    notes.replaceChildren();
+    for (const a of measure.annotations) {
+      const li = document.createElement('li');
+      li.dataset.note = a.id;
+      li.innerHTML = `<span class="sk-name"></span> <span class="muted">${a.value_mm} mm</span><button class="del" title="Delete">×</button>`;
+      li.querySelector('.sk-name').textContent = a.label;
+      li.querySelector('.del').addEventListener('click', () => measure.remove(a.id));
+      notes.append(li);
+    }
+    const table = $('dim-table');
+    table.replaceChildren();
+    let part = null;
+    for (const row of getTable()) {
+      if (row.part !== part) {
+        part = row.part;
+        table.append(Object.assign(document.createElement('tr'), { className: 'group', innerHTML: `<td colspan="2">${part}</td>` }));
+      }
+      table.append(Object.assign(document.createElement('tr'), { innerHTML: `<td>${row.name}</td><td>${row.value}</td>` }));
+    }
+  };
+  $('measure-toggle').addEventListener('click', () => {
+    if (!measure.setActive(!measure.active, sketch)) showToast('Finish the sketch first');
+  });
+  $('measure-clear').addEventListener('click', () => measure.clear());
+  $('measure-save').addEventListener('click', async () => {
+    if (await measure.save($('measure-label').value.trim())) $('measure-label').value = '';
+  });
+  $('dim-copy').addEventListener('click', () => {
+    navigator.clipboard?.writeText(getTable().map((r) => `${r.part}\t${r.name}\t${r.value}`).join('\n'));
+  });
+  return render;
+}

@@ -5,6 +5,8 @@ from pathlib import Path
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 
+from .annotations import (ANNOTATIONS_FILE, AnnotationError, load_annotations, save_annotations,
+                          validate_annotations)
 from .chat import ChatError, append_message, read_messages
 from .events import sse_stream
 from .geometry import build_model, dimension_table
@@ -103,11 +105,28 @@ def create_app(model_dir: Path | str = DEFAULT_MODEL_DIR, state_dir: Path | str 
         except ChatError as exc:
             return jsonify({"error": str(exc)}), 400
 
+    @app.get("/api/annotations")
+    def api_annotations_get():
+        try:
+            return jsonify({"annotations": load_annotations(app.config["MODEL_DIR"] / ANNOTATIONS_FILE)})
+        except AnnotationError as exc:
+            return jsonify({"error": str(exc)}), 422
+
+    @app.put("/api/annotations")
+    def api_annotations_put():
+        try:
+            annotations = validate_annotations(request.get_json(silent=True))
+        except AnnotationError as exc:
+            return jsonify({"error": str(exc)}), 400
+        save_annotations(app.config["MODEL_DIR"] / ANNOTATIONS_FILE, annotations)
+        return jsonify({"annotations": annotations})
+
     @app.get("/api/events")
     def api_events():
         """Stream `model` and `sketches` events when those files change on disk."""
         def versions():
-            return {"model": file_version(SPEC_FILE), "sketches": file_version(SKETCHES_FILE)}
+            return {"model": file_version(SPEC_FILE), "sketches": file_version(SKETCHES_FILE),
+                    "annotations": file_version(ANNOTATIONS_FILE)}
 
         def on_change(name):
             if name != "model":

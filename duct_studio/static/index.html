@@ -67,16 +67,6 @@
   </main>
 
   <aside id="right">
-    <section id="selection-panel">
-      <h3>Selection</h3>
-      <div id="sel-empty" class="muted">Click a face. Shift-click adds more, Alt-click picks the face behind.</div>
-      <ul id="sel-list"></ul>
-      <div class="row">
-        <button id="sel-clear">Clear</button>
-        <button id="sel-focus">Focus</button>
-        <button id="sel-copy">Copy ids</button>
-      </div>
-    </section>
     <section id="chat-panel">
       <h3>Chat with Claude</h3>
       <div id="chat-log"></div>
@@ -89,6 +79,16 @@
         <button id="chat-send">Send</button>
       </div>
       <div class="muted small" id="chat-status"></div>
+    </section>
+    <section id="selection-panel">
+      <h3>Selection</h3>
+      <div id="sel-empty" class="muted">Click a face. Shift-click adds more, Alt-click picks the face behind.</div>
+      <ul id="sel-list"></ul>
+      <div class="row">
+        <button id="sel-clear">Clear</button>
+        <button id="sel-focus">Focus</button>
+        <button id="sel-copy">Copy ids</button>
+      </div>
     </section>
     <section id="sketch-panel">
       <h3>Sketch on face</h3>
@@ -111,6 +111,16 @@
       <h3>Saved sketches</h3>
       <label><input type="checkbox" id="sketch-show" checked> Show on model</label>
       <ul id="sketch-list"></ul>
+    </section>
+    <section id="measure-panel">
+      <h3>Dimensions</h3>
+      <div class="row"><button id="measure-toggle">Measure</button><button id="measure-clear">Clear</button></div>
+      <div id="measure-result" class="muted">Click two points on the model. Points snap to nearby corners.</div>
+      <div class="row"><input type="text" id="measure-label" placeholder="Label"><button id="measure-save" disabled>Save</button></div>
+      <ul id="note-list"></ul>
+      <h3>Key dimensions (mm)</h3>
+      <table id="dim-table"></table>
+      <button id="dim-copy">Copy table</button>
     </section>
   </aside>
 </div>

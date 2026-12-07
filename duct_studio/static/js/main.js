@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { dirToScene } from './coords.js';
 import { connectEvents } from './events.js';
-import { bindDisplayOptions, bindSelectionPanel, buildPanels, refreshHistory, showBanner, showToast } from './panels.js';
+import { bindDisplayOptions, bindMeasurePanel, bindSelectionPanel, buildPanels, refreshHistory, showBanner, showToast } from './panels.js';
 import { ChatPanel, describeView } from './chat.js';
 import { DimensionLayer } from './dims.js';
 import { InsideMode } from './inside.js';
+import { MeasureTool } from './measure.js';
 import { SectionTool } from './section.js';
 import { Selector } from './select.js';
 import { SketchTool } from './sketch.js';
@@ -40,7 +41,15 @@ const dimensions = new DimensionLayer(world, viewport);
 const section = new SectionTool(world, viewport, document.getElementById('cuts'));
 const selector = new Selector(world, viewport);
 const sketch = new SketchTool(world, viewport, selector);
-[mainView, ...orthoViews].forEach((v) => { selector.attach(v); sketch.attach(v); });
+let renderMeasurePanel = () => {};
+let modelTable = [];
+const measure = new MeasureTool(world, viewport, selector, {
+  onChange: () => {
+    renderMeasurePanel();
+    dimensions.setDimensions([...(world.model?.parts.flatMap((p) => p.dimensions) ?? []), ...measure.dimensionLines()]);
+  },
+});
+[mainView, ...orthoViews].forEach((v) => { selector.attach(v); sketch.attach(v); measure.attach(v); });
 document.addEventListener('contextmenu', (e) => { if (sketch.mode) e.preventDefault(); });
 const insideInfo = document.getElementById('inside-info');
 const insideSlider = document.getElementById('inside-pos');
@@ -102,7 +111,8 @@ async function loadModel({ keepView = false } = {}) {
     if (box) { box.checked = true; section.setXray(key, true); }
   }
   applyDisplayOptions();
-  dimensions.setDimensions(model.parts.flatMap((part) => part.dimensions));
+  modelTable = model.dimension_table;
+  measure.onChange();
   section.setBounds(model.bounds, keepView);
   inside.setPath(model.centerline);
   selector.refresh();
@@ -161,6 +171,8 @@ const chat = new ChatPanel(document.getElementById('chat-panel'), (use) => {
 });
 bindSelectionPanel(world, selector, { onFocus: focusPart });
 sketch.bindPanel();
+renderMeasurePanel = bindMeasurePanel(measure, sketch, () => [...modelTable, ...measure.annotations.map((a) => ({ part: 'annotations', name: a.label, value: a.value_mm }))]);
+renderMeasurePanel();
 applyDisplayOptions = bindDisplayOptions(world, dimensions);
 if (await loadModel()) { await new Promise(requestAnimationFrame); fitAll(); }
 connectEvents({
@@ -169,6 +181,7 @@ connectEvents({
     document.body.dataset.modelVersion = info.version;
   },
   onSketches: () => sketch.reloadFromServer(),
+  onAnnotations: () => measure.reloadFromServer(),
 });
-window.duct = { world, viewport, mainView, orthoViews, dimensions, section, inside, selector, sketch, chat, screenPoint, setPreset, focusPart, fitAll };  // handy in the browser console
+window.duct = { world, viewport, mainView, orthoViews, dimensions, section, inside, selector, sketch, measure, chat, screenPoint, setPreset, focusPart, fitAll };  // handy in the browser console
 document.body.dataset.ready = 'yes';  // lets the browser smoke test know the page loaded

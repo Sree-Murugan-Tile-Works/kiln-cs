@@ -59,7 +59,9 @@ export class Selector {
     if (!hit) return null;
     const { partId, triFace, faces } = hit.object.userData;
     const face = faces[triFace[hit.faceIndex]];
-    return { id: face.id, partId, face, point: hit.point };
+    const position = hit.object.geometry.attributes.position;
+    const vertices = [hit.face.a, hit.face.b, hit.face.c].map((i) => [position.getX(i), position.getY(i), position.getZ(i)]);
+    return { id: face.id, partId, face, point: hit.point, vertices };
   }
 
   click(hit, additive) {

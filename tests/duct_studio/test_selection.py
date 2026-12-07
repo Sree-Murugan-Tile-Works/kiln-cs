@@ -117,5 +117,5 @@ def test_select_by_id_and_clear_button(page):
     page.evaluate("window.duct.selector.selectById(['plate/end_start', 'nope/x', 'duct_1/outer'])")
     assert selected(page) == ["plate/end_start", "duct_1/outer"]
     assert "curved" in page.locator("#sel-list li[data-face='duct_1/outer']").inner_text()
-    page.get_by_role("button", name="Clear", exact=True).click()
+    page.locator("#sel-clear").click()
     assert selected(page) == []
