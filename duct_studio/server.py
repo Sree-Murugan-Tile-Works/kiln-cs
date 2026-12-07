@@ -3,12 +3,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, request, send_from_directory
 
 from .chat import ChatError, append_message, read_messages
+from .events import sse_stream
 from .geometry import build_model, dimension_table
+from .history import content_hash, list_snapshots, restore, snapshot_if_changed
 from .sketches import SKETCHES_FILE, SketchError, load_sketches, save_sketches, validate_sketches
 from .spec import SpecError, load_spec
+
+EVENT_POLL_SECONDS = 0.5
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 DEFAULT_MODEL_DIR = PACKAGE_DIR / "model"
@@ -22,6 +26,15 @@ def create_app(model_dir: Path | str = DEFAULT_MODEL_DIR, state_dir: Path | str 
     app.config["MODEL_DIR"] = Path(model_dir)
     app.config["STATE_DIR"] = Path(state_dir)
     app.config["STATE_DIR"].mkdir(parents=True, exist_ok=True)
+
+    def history_dir() -> Path:
+        return app.config["STATE_DIR"] / "history"
+
+    def file_version(name: str) -> str:
+        path = app.config["MODEL_DIR"] / name
+        return content_hash(path.read_text(encoding="utf-8")) if path.exists() else ""
+
+    snapshot_if_changed(app.config["MODEL_DIR"] / SPEC_FILE, history_dir())
 
     def spec_path() -> Path:
         return app.config["MODEL_DIR"] / SPEC_FILE
@@ -89,5 +102,35 @@ def create_app(model_dir: Path | str = DEFAULT_MODEL_DIR, state_dir: Path | str 
             return jsonify(append_message(app.config["STATE_DIR"], "claude", body.get("text")))
         except ChatError as exc:
             return jsonify({"error": str(exc)}), 400
+
+    @app.get("/api/events")
+    def api_events():
+        """Stream `model` and `sketches` events when those files change on disk."""
+        def versions():
+            return {"model": file_version(SPEC_FILE), "sketches": file_version(SKETCHES_FILE)}
+
+        def on_change(name):
+            if name != "model":
+                return {}
+            entry = snapshot_if_changed(spec_path(), history_dir())
+            return {"summary": entry["summary"]} if entry else {"summary": []}
+
+        stream = sse_stream(versions, on_change, poll=app.config.get("EVENT_POLL", EVENT_POLL_SECONDS))
+        return Response(stream, mimetype="text/event-stream",
+                        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @app.get("/api/history")
+    def api_history():
+        snapshot_if_changed(spec_path(), history_dir())
+        return jsonify({"snapshots": list_snapshots(history_dir())})
+
+    @app.post("/api/history/restore")
+    def api_history_restore():
+        body = request.get_json(silent=True) or {}
+        try:
+            restore(spec_path(), history_dir(), body.get("name"))
+        except SpecError as exc:
+            return jsonify({"error": str(exc)}), 400
+        return jsonify({"restored": body["name"]})
 
     return app

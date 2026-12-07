@@ -1,7 +1,8 @@
 // Bootstrap: load the model, build the scene, wire the views and panels together.
 import * as THREE from 'three';
 import { dirToScene } from './coords.js';
-import { bindDisplayOptions, bindSelectionPanel, buildPanels, showBanner } from './panels.js';
+import { connectEvents } from './events.js';
+import { bindDisplayOptions, bindSelectionPanel, buildPanels, refreshHistory, showBanner, showToast } from './panels.js';
 import { ChatPanel, describeView } from './chat.js';
 import { DimensionLayer } from './dims.js';
 import { InsideMode } from './inside.js';
@@ -78,21 +79,42 @@ function focusPart(id) {
   orthoViews.forEach((v) => frameOrthoView(v, world.box(id)));
 }
 
-async function loadModel() {
+let applyDisplayOptions = () => {};
+
+/** Fetch the model and rebuild the scene. Keeps hidden parts and x-ray choices that still exist. */
+async function loadModel({ keepView = false } = {}) {
   const response = await fetch('/api/model');
   const model = await response.json();
   if (!response.ok) { showBanner(`Spec error: ${model.error}`); return false; }
   showBanner('');
+  const hidden = new Set([...world.parts].filter(([, p]) => !p.root.visible).map(([id]) => id));
+  const xray = new Set([...document.querySelectorAll('#legend .xray:checked')].map((el) => el.closest('li').dataset.material));
   world.setModel(model);
   document.getElementById('model-name').textContent = model.name;
   buildPanels(world, { onFocus: focusPart, onXray: (key, on) => section.setXray(key, on) });
-  bindDisplayOptions(world, dimensions);
+  for (const id of hidden) {
+    if (!world.parts.has(id)) continue;
+    world.setPartVisible(id, false);
+    document.querySelector(`#parts-list li[data-part="${id}"] input`).checked = false;
+  }
+  for (const key of xray) {
+    const box = document.querySelector(`#legend li[data-material="${key}"] .xray`);
+    if (box) { box.checked = true; section.setXray(key, true); }
+  }
+  applyDisplayOptions();
   dimensions.setDimensions(model.parts.flatMap((part) => part.dimensions));
-  section.setBounds(model.bounds);
+  section.setBounds(model.bounds, keepView);
   inside.setPath(model.centerline);
   selector.refresh();
   sketch.refresh();
+  refreshHistory(restoreSnapshot);
   return true;
+}
+
+async function restoreSnapshot(name) {
+  const response = await fetch('/api/history/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }) });
+  if (!response.ok) showToast('Restore failed', [(await response.json()).error]);
 }
 
 function buildToolbar() {
@@ -139,6 +161,14 @@ const chat = new ChatPanel(document.getElementById('chat-panel'), (use) => {
 });
 bindSelectionPanel(world, selector, { onFocus: focusPart });
 sketch.bindPanel();
+applyDisplayOptions = bindDisplayOptions(world, dimensions);
 if (await loadModel()) { await new Promise(requestAnimationFrame); fitAll(); }
+connectEvents({
+  onModel: async (info) => {
+    if (await loadModel({ keepView: true })) showToast('Model updated', info.summary?.length ? info.summary : ['(no visible change)']);
+    document.body.dataset.modelVersion = info.version;
+  },
+  onSketches: () => sketch.reloadFromServer(),
+});
 window.duct = { world, viewport, mainView, orthoViews, dimensions, section, inside, selector, sketch, chat, screenPoint, setPreset, focusPart, fitAll };  // handy in the browser console
 document.body.dataset.ready = 'yes';  // lets the browser smoke test know the page loaded

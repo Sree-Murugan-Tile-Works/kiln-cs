@@ -45,6 +45,10 @@
       <div class="muted" id="inside-info">Drag to look, W/S or arrows to move</div>
     </section>
     <section>
+      <h3>History</h3>
+      <ul id="history-list"></ul>
+    </section>
+    <section>
       <h3>Display</h3>
       <label><input type="checkbox" id="opt-edges" checked> Edges</label>
       <label><input type="checkbox" id="opt-wire"> Wireframe</label>
@@ -59,6 +63,7 @@
     <div class="view" id="view-main"><span class="view-label">3D</span></div>
     <div class="view ortho" id="view-top"><span class="view-label">Top (X right, Y up)</span><button class="view-fit" title="Fit this view">fit</button></div>
     <div class="view ortho" id="view-side"><span class="view-label">Side (X right, Z up)</span><button class="view-fit" title="Fit this view">fit</button></div>
+    <div id="toast" hidden></div>
   </main>
 
   <aside id="right">

@@ -90,6 +90,12 @@ export class SketchTool {
     this._updatePanel();
   }
 
+  /** The sketches file changed on disk (for example Claude edited it); skip while the owner is mid-edit. */
+  async reloadFromServer() {
+    if (this.mode || this._saveTimer) return;
+    await this.load();
+  }
+
   _scheduleSave() {
     clearTimeout(this._saveTimer);
     this._saveTimer = setTimeout(() => this.saveNow(), 300);

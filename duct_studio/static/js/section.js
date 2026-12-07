@@ -34,13 +34,12 @@ export class SectionTool {
   }
 
   /** Set slider ranges from the model bounds (spec mm). */
-  setBounds(bounds) {
+  setBounds(bounds, keepPositions = false) {
     AXES.forEach((_, i) => {
       const lo = Math.floor(bounds.min[i] / 10) * 10 - 500, hi = Math.ceil(bounds.max[i] / 10) * 10 + 500;
       const slider = this.rows[i].querySelector('.cut-slider');
       slider.min = lo; slider.max = hi;
-      const mid = Math.round((bounds.min[i] + bounds.max[i]) / 20) * 10;
-      this.cuts[i].position = mid;
+      if (!keepPositions) this.cuts[i].position = Math.round((bounds.min[i] + bounds.max[i]) / 20) * 10;
       this._sync(i);
     });
     this.apply();

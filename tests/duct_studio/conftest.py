@@ -30,6 +30,7 @@ def live_server(app):
     server = make_server("127.0.0.1", 0, app, threaded=True)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
+    app.config["EVENT_POLL"] = 0.1                       # fast change detection for tests
     app.config["BASE_URL"] = f"http://127.0.0.1:{server.server_port}"
     yield app
     server.shutdown()

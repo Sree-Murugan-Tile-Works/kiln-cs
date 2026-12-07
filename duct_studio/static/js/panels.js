@@ -29,17 +29,48 @@ export function buildPanels(world, { onFocus, onXray }) {
   }
 }
 
+/** Wire the display checkboxes once. Returns `apply()`, which re-applies them (after the model reloads). */
 export function bindDisplayOptions(world, dimensions) {
-  const bind = (id, fn) => {
+  const options = [
+    ['opt-edges', (v) => world.setEdges(v)], ['opt-wire', (v) => world.setWireframe(v)],
+    ['opt-grid', (v) => world.setGrid(v)], ['opt-axes', (v) => world.setAxes(v)],
+    ['opt-dims', (v) => dimensions.setEnabled(v)],
+  ];
+  const apply = () => options.forEach(([id, fn]) => fn(document.getElementById(id).checked));
+  for (const [id, fn] of options) {
     const el = document.getElementById(id);
     el.addEventListener('change', () => fn(el.checked));
-    fn(el.checked);
-  };
-  bind('opt-edges', (v) => world.setEdges(v));
-  bind('opt-wire', (v) => world.setWireframe(v));
-  bind('opt-grid', (v) => world.setGrid(v));
-  bind('opt-axes', (v) => world.setAxes(v));
-  bind('opt-dims', (v) => dimensions.setEnabled(v));
+  }
+  return apply;
+}
+
+let toastTimer = null;
+/** A short message at the bottom of the stage; `lines` is a title followed by detail lines. */
+export function showToast(title, lines = []) {
+  const toast = document.getElementById('toast');
+  toast.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }),
+    ...lines.slice(0, 6).map((line) => Object.assign(document.createElement('div'), { textContent: line })));
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 7000);
+}
+
+/** History list: newest first, each with the change summary and a restore button. */
+export async function refreshHistory(onRestore) {
+  const list = document.getElementById('history-list');
+  let snapshots = [];
+  try { snapshots = (await (await fetch('/api/history')).json()).snapshots; } catch { return; }
+  list.replaceChildren();
+  for (const snap of snapshots) {
+    const li = document.createElement('li');
+    li.dataset.snapshot = snap.name;
+    li.innerHTML = `<div><b>${snap.ts}</b> <button class="restore" title="Put this version back (the current one is kept)">restore</button></div>`;
+    for (const line of snap.summary.slice(0, 3)) {
+      li.append(Object.assign(document.createElement('div'), { className: 'muted small', textContent: line }));
+    }
+    li.querySelector('.restore').addEventListener('click', () => onRestore(snap.name));
+    list.append(li);
+  }
 }
 
 export function showBanner(text) {
