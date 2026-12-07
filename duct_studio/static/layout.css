@@ -52,3 +52,7 @@
 .viewcube { position: absolute; z-index: 4; cursor: grab; touch-action: none; }
 .viewcube-buttons { position: absolute; z-index: 4; display: flex; justify-content: space-between; gap: 2px; }
 .viewcube-buttons button { flex: 1; padding: 0; font-size: 11px; line-height: 18px; min-width: 0; }
+
+/* dimension label groups and small views (dims.js) */
+.dim-groups { margin: 0 0 4px 16px; font-size: 12px; color: var(--muted); }
+.labels.small .dim-label { font-size: 9px; padding: 0 2px; }
