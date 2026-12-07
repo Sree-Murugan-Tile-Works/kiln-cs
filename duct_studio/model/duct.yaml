@@ -21,10 +21,22 @@ materials:
   metal: {label: "Metal (steel)", color: "#8e9aa7"}
   brick: {label: "Brick", color: "#b2563a"}
 
-parts: []
+parts:
+  - id: brick_track
+    label: Brick track, straight down to the floor
+    kind: rect_tube
+    material: brick
+    origin: [0, 0, 0]             # centre of the top opening; origin is temporary, owner will redefine it
+    axis: "-z"                    # runs straight down
+    length: 2442                  # height from the top opening down to the floor
+    size: [1935, 1290]            # OUTSIDE: x (left-right) 1475 + 2 x 230, y (front-back) 830 + 2 x 230
+    wall: 230                     # ASSUMED one brick; owner has no value and says it does not matter
+    note: Inside size is 1475 (left-right, x) by 830 (front-back, y), as given by the owner.
 
 # Flow path for the fly-through camera: a list of [x, y, z] points, for example
 # centerline:
 #   - [0, 0, 0]
 #   - [5000, 0, 0]
-centerline: []
+centerline:
+  - [0, 0, 0]
+  - [0, 0, -2442]
