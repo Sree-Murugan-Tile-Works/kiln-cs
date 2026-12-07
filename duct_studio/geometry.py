@@ -221,14 +221,14 @@ class _Hole:
     def table_rows(self) -> list[tuple[str, float]]:
         o = self.opening
         return [(f"opening {o.id} W", o.width), (f"opening {o.id} H inside face", o.height_inner),
-                (f"opening {o.id} H outside face", o.height_outer), (f"opening {o.id} depth", round(self.depth, 2)),
+                (f"opening {o.id} H outside face", o.height_outer), (f"opening {o.id} depth", float(round(self.depth, 2))),
                 (f"opening {o.id} draft (deg)", round(self.draft_deg, 2))]
 
     def summary(self) -> dict:
         o = self.opening
         return {"id": o.id, "wall": o.wall, "width": o.width, "center": o.center, "bottom": o.bottom,
                 "height_inner": o.height_inner, "height_outer": o.height_outer,
-                "depth": round(self.depth, 2), "draft_deg": round(self.draft_deg, 2), "note": o.note}
+                "depth": float(round(self.depth, 2)), "draft_deg": float(round(self.draft_deg, 2)), "note": o.note}
 
 
 def _build_rect(part: Part, builder: _MeshBuilder, frame: _Frame, holes: dict[str, _Hole] | None = None):

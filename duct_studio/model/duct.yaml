@@ -35,6 +35,17 @@ parts:
     inside: [1475, 830]           # INSIDE size as given by the owner: x (left-right) by y (front-back)
     wall: 150                     # ASSUMED (= depth of the opening, 150 mm); owner has not given it and says it does not matter
 
+openings:
+  - id: tunnel_opening
+    part: brick_track
+    wall: "+y"                    # the back wall (owner selected brick_track/inner_+y)
+    width: 830                    # across the wall; centred
+    center: 0
+    bottom: 0                     # starts on the floor
+    height_inner: 950             # owner: 950 high where it opens (heights measured up from the floor)
+    height_outer: 930             # ... and only 930 high 150 mm further in (the "triangle"); owner will describe the other side next
+    note: "Opening into the next tunnel. Depth = wall = 150 (assumed to match the 150 mm run the owner gave)."
+
 # Flow path for the fly-through camera: a list of [x, y, z] points, for example
 # centerline:
 #   - [0, 0, 0]
