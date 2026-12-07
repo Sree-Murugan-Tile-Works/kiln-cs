@@ -14,6 +14,7 @@ import { Selector } from './select.js';
 import { SketchTool } from './sketch.js';
 import { toScene } from './coords.js';
 import { frameBox, frameOrtho, Viewport } from './viewport.js';
+import { AutoOrbit, bindFocusOnDoubleClick, bindOrbitUi } from './orbit.js';
 import { ViewCube } from './viewcube.js';
 import { World } from './world.js';
 
@@ -55,6 +56,9 @@ const measure = new MeasureTool(world, viewport, selector, {
 });
 [mainView, ...orthoViews].forEach((v) => { selector.attach(v); sketch.attach(v); measure.attach(v); });
 mainView.viewCube = new ViewCube({ viewport, view: mainView, home: () => setPreset('Iso') });   // corner cube: click to look from a side
+mainView.orbit = new AutoOrbit(mainView);
+bindOrbitUi(mainView.orbit);
+bindFocusOnDoubleClick(mainView, (v, x, y) => selector.pick(v, x, y, 0), { enabled: () => selector.enabled && !sketch.mode });
 document.addEventListener('contextmenu', (e) => { if (sketch.mode) e.preventDefault(); });
 const insideInfo = document.getElementById('inside-info');
 const insideSlider = document.getElementById('inside-pos');
