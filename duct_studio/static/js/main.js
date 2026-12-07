@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { dirToScene } from './coords.js';
 import { bindDisplayOptions, bindSelectionPanel, buildPanels, showBanner } from './panels.js';
+import { ChatPanel, describeView } from './chat.js';
 import { DimensionLayer } from './dims.js';
 import { InsideMode } from './inside.js';
 import { SectionTool } from './section.js';
@@ -128,8 +129,16 @@ function screenPoint(viewId, specPoint) {
 }
 
 buildToolbar();
+const chat = new ChatPanel(document.getElementById('chat-panel'), (use) => {
+  const context = {};
+  if (use.selection) context.selection = selector.selected.map((s) => s.id);
+  if (use.sketch && sketch.active) context.sketch = sketch.active;
+  if (use.view) context.view = describeView({ mainView, section, inside, world });
+  if (use.screenshot) context.screenshot = viewport.screenshot();
+  return context;
+});
 bindSelectionPanel(world, selector, { onFocus: focusPart });
 sketch.bindPanel();
 if (await loadModel()) { await new Promise(requestAnimationFrame); fitAll(); }
-window.duct = { world, viewport, mainView, orthoViews, dimensions, section, inside, selector, sketch, screenPoint, setPreset, focusPart, fitAll };  // handy in the browser console
+window.duct = { world, viewport, mainView, orthoViews, dimensions, section, inside, selector, sketch, chat, screenPoint, setPreset, focusPart, fitAll };  // handy in the browser console
 document.body.dataset.ready = 'yes';  // lets the browser smoke test know the page loaded

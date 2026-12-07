@@ -67,3 +67,14 @@ li .del { margin-left:auto; padding:0 6px; }
 .sk-name { font-weight:600; }
 .stale { color:#ff9a9a; }
 .small { font-size:11px; }
+
+#chat-log { max-height:260px; min-height:90px; overflow:auto; border:1px solid var(--line); border-radius:3px; background:#10151a; padding:4px; }
+.msg { margin:4px 0; padding:4px 6px; border-radius:4px; white-space:pre-wrap; word-break:break-word; }
+.msg.user { background:#1d3550; margin-left:24px; }
+.msg.claude { background:#2a2f38; margin-right:24px; border-left:3px solid #35e0a1; }
+.chips { margin-top:3px; }
+.chip { display:inline-block; font-size:10px; color:var(--muted); border:1px solid var(--line); border-radius:8px; padding:0 6px; margin-right:3px; }
+#chat-input { width:100%; margin-top:6px; resize:vertical; background:#10151a; color:var(--text); border:1px solid var(--line); border-radius:3px; padding:4px 6px; font:inherit; }
+.attach { align-items:center; }
+.attach label { font-size:11px; color:var(--muted); }
+.attach button { margin-left:auto; }

@@ -72,6 +72,19 @@
         <button id="sel-copy">Copy ids</button>
       </div>
     </section>
+    <section id="chat-panel">
+      <h3>Chat with Claude</h3>
+      <div id="chat-log"></div>
+      <textarea id="chat-input" rows="3" placeholder="Describe what to build or change. Enter sends, Shift+Enter adds a line."></textarea>
+      <div class="row attach">
+        <label><input type="checkbox" id="att-selection" checked> faces</label>
+        <label><input type="checkbox" id="att-sketch" checked> sketch</label>
+        <label><input type="checkbox" id="att-view" checked> view</label>
+        <label><input type="checkbox" id="att-screenshot" checked> screenshot</label>
+        <button id="chat-send">Send</button>
+      </div>
+      <div class="muted small" id="chat-status"></div>
+    </section>
     <section id="sketch-panel">
       <h3>Sketch on face</h3>
       <button id="sketch-begin" disabled>New sketch on selected face</button>
