@@ -35,6 +35,17 @@ parts:
     inside: [1475, 830]           # INSIDE size as given by the owner: x (left-right) by y (front-back)
     wall: 150                     # ASSUMED (= depth of the opening, 150 mm); owner has not given it and says it does not matter
 
+  - id: brick_floor
+    label: Brick floor under the track
+    kind: rect_tube
+    material: brick
+    origin: [0, 0, -2442]         # top surface = the floor (floor_z); the slab goes down from here
+    axis: "-z"
+    length: 230                   # ASSUMED thickness (one brick); owner has not given it
+    size: [1775, 1130]            # ASSUMED: same footprint as the track's outside (1475 + 2 x 150 by 830 + 2 x 150)
+    wall: 0                       # solid
+    note: "Owner (chat #10): the floor is made of bricks. Thickness and extent are assumptions."
+
 openings:
   - id: tunnel_opening
     part: brick_track
