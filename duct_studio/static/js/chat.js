@@ -75,7 +75,10 @@ export class ChatPanel {
 
   chips(context) {
     const chips = [];
-    if (context.selection?.length) chips.push(`${context.selection.length} face(s)`);
+    const edges = (context.selection ?? []).filter((id) => id.includes('/edge:')).length;
+    const faces = (context.selection?.length ?? 0) - edges;
+    if (faces) chips.push(`${faces} face(s)`);
+    if (edges) chips.push(`${edges} edge(s)`);
     if (context.sketch) chips.push(`sketch: ${context.sketch.name}`);
     if (context.view) chips.push('view');
     if (context.screenshot) chips.push('screenshot');

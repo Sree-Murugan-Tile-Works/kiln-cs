@@ -99,8 +99,13 @@ def describe(message: dict) -> str:
     """One readable block for a message, for Claude's terminal."""
     lines = [f"[#{message['seq']}] {message['role']}: {message['text']}"]
     context = message.get("context") or {}
-    if context.get("selection"):
-        lines.append(f"  selected faces: {', '.join(context['selection'])}")
+    selection = context.get("selection") or []
+    faces = [s for s in selection if "/edge:" not in s]
+    edges = [s for s in selection if "/edge:" in s]
+    if faces:
+        lines.append(f"  selected faces: {', '.join(faces)}")
+    if edges:
+        lines.append(f"  selected edges: {', '.join(edges)}")
     sketch = context.get("sketch")
     if sketch:
         lines.append(f"  sketch '{sketch.get('name')}' on {sketch.get('face')}: "

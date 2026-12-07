@@ -5,6 +5,13 @@ CHIMNEY_FRONT = [14698, -832, 20000]   # on the -y wall of the chimney at 20 m (
 FLUE_FRONT = [3000, -900, 1500]        # on the -y wall of the flue
 
 
+@pytest.fixture(autouse=True)
+def faces_only(page):
+    """These tests are about faces; at this zoom an edge is often within a few pixels (see test_edge_picking)."""
+    page.wait_for_function("window.duct && window.duct.selector")
+    page.evaluate("window.duct.selector.filter = 'faces'")
+
+
 def at(page, view, point):
     return page.evaluate(f"window.duct.screenPoint('{view}', {point})")
 

@@ -1,5 +1,8 @@
 // Left-hand panels: part list, material legend and display options.
 import { on } from './bus.js';
+import { formatMm } from './dims.js';
+
+const FILTERS = ['both', 'faces', 'edges'];   // what a click can pick (see select.js)
 
 export function buildPanels(world, { onFocus, onXray }) {
   const list = document.getElementById('parts-list');
@@ -90,14 +93,34 @@ export function formatMm2(value) {
 export function bindSelectionPanel(world, selector, { onFocus }) {
   const list = document.getElementById('sel-list');
   const empty = document.getElementById('sel-empty');
+  empty.textContent = 'Click a face or an edge. Shift-click adds more, Alt-click picks the face behind.';
+  const filter = document.createElement('div');
+  filter.className = 'row';
+  filter.id = 'sel-filter';
+  filter.innerHTML = 'Pick: ' + FILTERS.map((f) => `<label><input type="radio" name="sel-filter" value="${f}"${f === selector.filter ? ' checked' : ''}> ${f}</label>`).join(' ');
+  filter.addEventListener('change', (e) => { selector.filter = e.target.value; });
+  empty.before(filter);
   on('selection', (items) => {
     empty.hidden = items.length > 0;
     list.replaceChildren();
-    for (const { id, partId, face } of items) {
+    for (const { id, partId, kind, face, edge } of items) {
       const part = world.parts.get(partId).data;
       const material = world.model.materials[part.material].label;
       const li = document.createElement('li');
       li.className = 'sel-item';
+      if (kind === 'edge') {
+        li.dataset.edge = id;
+        const size = edge.kind === 'circle' ? `circle, diameter ${formatMm(edge.diameter_mm)}` : edge.kind;
+        li.innerHTML = `<b>${id}</b><table>
+        <tr><td>Part</td><td>${part.label}</td></tr>
+        <tr><td>Edge</td><td>${size}</td></tr>
+        <tr><td>Length</td><td>${formatMm(edge.length_mm)}</td></tr>
+        <tr><td>Between</td><td>${edge.faces.join(' and ')}</td></tr>
+        <tr><td>From (mm)</td><td>${edge.p0.map((v) => fmt(v, 0)).join(', ')}</td></tr>
+        <tr><td>To (mm)</td><td>${edge.p1.map((v) => fmt(v, 0)).join(', ')}</td></tr></table>`;
+        list.append(li);
+        continue;
+      }
       li.dataset.face = id;
       const normal = face.plane ? face.plane.normal.map((v) => fmt(v, 3)).join(', ') : 'curved';
       li.innerHTML = `<b>${id}</b><table>
