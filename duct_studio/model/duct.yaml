@@ -19,7 +19,7 @@
 name: Kiln exhaust duct
 units: mm
 # ORIGIN (owner, chat #14): the floor at the centre of the START face of the tunnel. X is across the tunnel, Y runs along it
-# (into the tunnel), Z is up. The track stands 180 + 150 + 415 mm behind (-y) that point.
+# (into the tunnel), Z is up. The track stands beside the tunnel on the +x side (chat #20/#21): its hole starts 180 mm along from the start face.
 floor_z: 0                      # Z of the floor; heights above the floor count from here
 
 materials:
@@ -28,23 +28,24 @@ materials:
 
 parts:
   - id: brick_track
-    label: Brick track, straight down to the floor
+    label: Brick track, straight down to the floor, beside the tunnel
     kind: rect_tube
     material: brick
-    origin: [0, -745, 2442]       # centre of the top opening: 745 mm back from the tunnel start (180 gap + 150 wall + 415 half of the 830 inside depth)
+    origin: [1165, 595, 2442]     # centre of the top opening; beside the tunnel on +x (owner, chat #20/#21), centred on the hole
     axis: "-z"                    # runs straight down
     length: 2442                  # height from the top opening down to the floor
-    inside: [1475, 830]           # INSIDE size as given by the owner: x (left-right) by y (front-back)
+    inside: [830, 1475]           # INSIDE size: x (toward/away from the tunnel) by y (along the tunnel); turned a quarter turn from 1475 x 830
     wall: 150                     # ASSUMED (= depth of the opening, 150 mm); owner has not given it and says it does not matter
+    note: "Outer -x face touches the tunnel's +x face at x = 600; the inside starts at x = 750."
 
   - id: brick_floor
     label: Brick floor under the track
     kind: rect_tube
     material: brick
-    origin: [0, -745, 0]          # top surface = the floor (floor_z); the slab goes down from here
+    origin: [1165, 595, 0]        # top surface = the floor (floor_z); the slab goes down from here
     axis: "-z"
     length: 230                   # ASSUMED thickness (one brick); owner has not given it
-    size: [1775, 1130]            # ASSUMED: same footprint as the track's outside (1475 + 2 x 150 by 830 + 2 x 150)
+    size: [1130, 1775]            # ASSUMED: same footprint as the track's outside (830 + 2 x 150 by 1475 + 2 x 150)
     wall: 0                       # solid
     note: "Owner (chat #10): the floor is made of bricks. Thickness and extent are assumptions."
 
@@ -62,19 +63,20 @@ parts:
 openings:
   - id: tunnel_opening
     part: brick_track
-    wall: "+y"                    # the back wall (owner selected brick_track/inner_+y)
-    width: 830                    # across the wall; centred
-    center: 0
+    wall: "-x"                    # the wall facing the tunnel (owner, chat #20/#21)
+    width: 830                    # along the tunnel (y), 180 to 1010 from the tunnel's start face
+    center: 0                     # centred on the track, which is centred on the hole (y = 595)
     bottom: 0                     # starts on the floor
     height_inner: 950             # owner: 950 high where it opens (heights measured up from the floor)
     height_outer: 930             # ... and only 930 high 150 mm further in (the "triangle"); owner will describe the other side next
-    note: "Opening into the next tunnel. Depth = wall = 150 (assumed to match the 150 mm run the owner gave)."
+    note: "Opening into the tunnel's side face. Depth = wall = 150 (assumed to match the 150 mm run the owner gave)."
 
 # Flow path for the fly-through camera: a list of [x, y, z] points, for example
 # centerline:
 #   - [0, 0, 0]
 #   - [5000, 0, 0]
 centerline:
-  - [0, -745, 2442]
-  - [0, -745, 470]
+  - [1165, 595, 2442]
+  - [1165, 595, 470]
+  - [0, 595, 470]
   - [0, 12230, 470]
