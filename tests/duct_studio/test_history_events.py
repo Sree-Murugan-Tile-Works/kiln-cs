@@ -35,6 +35,11 @@ def test_diff_describes_added_removed_and_changed_parts():
     assert diff_specs(None, new) == ["spec could not be compared (not valid YAML)"]
 
 
+def test_diff_survives_a_broken_parts_entry():
+    assert diff_specs({"parts": [{"id": "a"}]}, {"parts": 5}) == ["removed part a"]
+    assert diff_specs({"parts": "x"}, {"parts": None}) == []
+
+
 def test_diff_summary_is_capped():
     old = {"parts": [{"id": f"p{i}", "x": 1} for i in range(30)]}
     new = {"parts": [{"id": f"p{i}", "x": 2} for i in range(30)]}
@@ -83,7 +88,7 @@ def test_restore_rejects_unknown_names(app, name):
 
 def test_restore_refuses_an_invalid_snapshot(app):
     path, history = app.config["MODEL_DIR"] / SPEC_FILE, app.config["STATE_DIR"] / "history"
-    path.write_text("parts: []\n", encoding="utf-8")
+    path.write_text("parts: 5\n", encoding="utf-8")
     bad = snapshot_if_changed(path, history, datetime.now() + timedelta(seconds=3))["name"]
     with pytest.raises(SpecError):
         restore(path, history, bad)

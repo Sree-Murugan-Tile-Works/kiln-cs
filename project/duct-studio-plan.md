@@ -24,7 +24,7 @@ end the model moves to Fusion 360. Written 2026-12-07.
 5. **Stack:** Flask, vanilla JS, three.js 0.187 vendored under `static/vendor/three` (import map, no
    build step), YAML for the spec and sketches, pytest.
 6. **Coordinates:** spec is Z up, millimetres, right-handed. The viewer converts to three.js Y up.
-7. **Starting dimensions are placeholders** taken from the simulation parameters
+7. **Update 2026-12-07: the shipped model is empty** (owner will enter the data). The original starting values, kept only as a test fixture, were placeholders taken from the simulation parameters
    (`sim/params.py`): round duct 1250 mm, chimney 38.1 m tall, square 1524 mm at the base to 914 mm at
    the top, plate bore ratio 0.7. Lengths and wall thicknesses not found in the repo are guesses and
    are marked `# placeholder` in the spec for the owner to replace.

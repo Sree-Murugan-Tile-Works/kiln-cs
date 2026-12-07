@@ -1,0 +1,76 @@
+# TEST FIXTURE ONLY: a made-up kiln duct used by the Duct Studio tests. Not the real model.
+# (The real model lives in duct_studio/model/duct.yaml and starts empty.)
+name: Kiln exhaust duct
+units: mm
+
+materials:
+  metal: {label: "Metal (steel)", color: "#8e9aa7"}
+  brick: {label: "Brick", color: "#b2563a"}
+
+parts:
+  - id: flue
+    label: Brick flue from the kiln          # placeholder: length, section, wall
+    kind: rect_tube
+    material: brick
+    origin: [0, 0, 1500]
+    axis: "+x"
+    length: 6000
+    size: [1800, 2000]                       # outer width (y) x height (z)
+    wall: 230
+
+  - id: fan
+    label: Fan housing                       # placeholder: stands for the fan scroll
+    kind: round_tube
+    material: metal
+    origin: [6000, 0, 1500]
+    axis: "+x"
+    length: 1200
+    od: 1500
+    wall: 6
+
+  - id: duct_1
+    label: Duct, fan to plate
+    kind: round_tube
+    material: metal
+    origin: [7200, 0, 1500]
+    axis: "+x"
+    length: 2500                             # placeholder
+    od: 1250
+    wall: 5                                  # placeholder
+
+  - id: plate
+    label: Orifice plate (flange disc)
+    kind: round_tube
+    material: metal
+    origin: [9700, 0, 1500]
+    axis: "+x"
+    length: 6                                # placeholder
+    od: 1400
+    bore: 875                                # inner diameter = 0.7 x 1250 (sim plate_beta)
+
+  - id: duct_2
+    label: Duct, plate to chimney
+    kind: round_tube
+    material: metal
+    origin: [9706, 0, 1500]
+    axis: "+x"
+    length: 4230                             # runs through the chimney wall, ends flush with the inside
+    od: 1250
+    wall: 5
+
+  - id: chimney
+    label: Brick chimney
+    kind: rect_tube
+    material: brick
+    origin: [14698, 0, 0]
+    axis: "+z"
+    length: 38100                            # 125 ft
+    size: [1984, 1984]                       # outer; inside 1524 (5 ft) at the base
+    size_end: [1374, 1374]                   # outer; inside 914 (3 ft) at the top
+    wall: 230                                # placeholder
+
+# Flow path used by the fly-through camera.
+centerline:
+  - [0, 0, 1500]
+  - [14698, 0, 1500]
+  - [14698, 0, 38000]

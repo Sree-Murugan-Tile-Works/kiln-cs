@@ -1,7 +1,7 @@
 # TODO
 
 ## In Progress
-- [ ] Duct Studio: run the generated Fusion 360 script once in real Fusion and report what it says (`duct_studio/README.md`); replace the placeholder dimensions in `duct_studio/model/duct.yaml` (flue, fan, duct lengths, wall thicknesses) with real ones
+- [ ] Duct Studio: run the generated Fusion 360 script once in real Fusion and report what it says (`duct_studio/README.md`); enter the real duct data from scratch (the model in `duct_studio/model/duct.yaml` is now empty; describe parts in the Duct Studio chat)
 - [ ] Reflash the CM5's built-in storage with Raspberry Pi OS 64-bit (desktop), hostname `KILNpi`, user `admin`: owner ran Imager 2026-12-02, flash **not yet verified**; next: confirm J2 is removed, connect Ethernet, SSH in and run the checks in `project/hardware-overview.md` §11.5.1 "Verifying the flash"
 
 - [ ] Pi Wi-Fi (`LRL-Home`): static 192.168.1.230 on 2.4 GHz works but drops every few minutes (signal about -79 dBm); best-effort only, use Ethernet 192.168.100.20. Findings in `Claude_log.md` 2026-12-04. Optional: better signal (position, antenna, USB adapter) and a router-side reservation for .230

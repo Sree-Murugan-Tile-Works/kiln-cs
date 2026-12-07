@@ -8,16 +8,33 @@ import threading
 import pytest
 from werkzeug.serving import make_server
 
-from duct_studio.server import DEFAULT_MODEL_DIR, create_app
+from pathlib import Path
+
+from duct_studio.server import DEFAULT_MODEL_DIR, SPEC_FILE, create_app
 
 SOFTWARE_GL = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]  # WebGL without a GPU
 
 
-@pytest.fixture
-def app(tmp_path):
+SAMPLE_SPEC = Path(__file__).parent / "data" / "sample_duct.yaml"   # a made-up kiln duct for the tests
+
+
+def make_app(tmp_path, sample: bool):
+    """An app on a copy of the (empty) shipped model; `sample` swaps in the test duct."""
     model_dir = tmp_path / "model"
     shutil.copytree(DEFAULT_MODEL_DIR, model_dir)
+    if sample:
+        shutil.copyfile(SAMPLE_SPEC, model_dir / SPEC_FILE)
     return create_app(model_dir=model_dir, state_dir=tmp_path / "state")
+
+
+@pytest.fixture
+def app(tmp_path):
+    return make_app(tmp_path, sample=True)
+
+
+@pytest.fixture
+def empty_app(tmp_path):
+    return make_app(tmp_path, sample=False)
 
 
 @pytest.fixture
@@ -25,14 +42,26 @@ def client(app):
     return app.test_client()
 
 
-@pytest.fixture
-def live_server(app):
+def serve(app):
+    """Run the app on a free port in a thread; returns the server (call .shutdown() when done)."""
     server = make_server("127.0.0.1", 0, app, threaded=True)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
+    threading.Thread(target=server.serve_forever, daemon=True).start()
     app.config["EVENT_POLL"] = 0.1                       # fast change detection for tests
     app.config["BASE_URL"] = f"http://127.0.0.1:{server.server_port}"
+    return server
+
+
+@pytest.fixture
+def live_server(app):
+    server = serve(app)
     yield app
+    server.shutdown()
+
+
+@pytest.fixture
+def empty_live_server(empty_app):
+    server = serve(empty_app)
+    yield empty_app
     server.shutdown()
 
 
@@ -48,17 +77,32 @@ def browser():
         instance.close()
 
 
-@pytest.fixture
-def page(browser, live_server):
-    """A loaded Duct Studio page. Fails the test if the page logged a JavaScript error."""
+def open_page(browser, server_app):
+    """Open a new browser page on the app and wait until it is ready; returns (context, page, errors)."""
     context = browser.new_context(viewport={"width": 1500, "height": 900})
     pg = context.new_page()
     errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-    pg.goto(live_server.config["BASE_URL"] + "/")
+    pg.goto(server_app.config["BASE_URL"] + "/")
     pg.wait_for_selector("body[data-ready=yes]", timeout=20000)
     pg.duct_errors = errors
+    return context, pg, errors
+
+
+@pytest.fixture
+def page(browser, live_server):
+    """A loaded Duct Studio page on the sample duct. Fails the test if the page logged a JavaScript error."""
+    context, pg, errors = open_page(browser, live_server)
+    yield pg
+    context.close()
+    assert not errors, f"JavaScript errors: {errors}"
+
+
+@pytest.fixture
+def empty_page(browser, empty_live_server):
+    """A loaded Duct Studio page on the shipped, empty model."""
+    context, pg, errors = open_page(browser, empty_live_server)
     yield pg
     context.close()
     assert not errors, f"JavaScript errors: {errors}"

@@ -95,3 +95,8 @@ li .del { margin-left:auto; padding:0 6px; }
 
 a.button { background:#27303a; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:3px 9px; text-decoration:none; }
 a.button:hover { background:#31404e; }
+
+#empty-hint { position:absolute; left:50%; top:45%; transform:translate(-50%,-50%); z-index:5; text-align:center;
+  color:var(--muted); font-size:14px; pointer-events:none; }
+#empty-hint code { color:var(--text); }
+#left button:disabled { opacity:.45; cursor:not-allowed; }

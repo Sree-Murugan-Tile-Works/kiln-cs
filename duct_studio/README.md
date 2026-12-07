@@ -27,6 +27,8 @@ python -m pytest tests/duct_studio
 
 ## The model: `model/duct.yaml`
 
+It starts **empty**. Describe parts in the chat, or add them to the file. (`tests/duct_studio/data/sample_duct.yaml` is a made-up duct used only by the tests.)
+
 Millimetres, Z up. Parts are `round_tube` or `rect_tube` with `origin` (centre of the start face), `axis`
 (`+x` ... `-z`), `length`, outer size (`od` / `size`, plus `od_end` / `size_end` for tapers), `wall`
 (0 = solid; `bore` instead of `wall` for a plate) and `material` (`metal` / `brick`).

@@ -16,6 +16,6 @@ def test_model_endpoint_returns_parts_and_table(client):
 
 
 def test_model_endpoint_reports_a_broken_spec_instead_of_crashing(app, client):
-    (app.config["MODEL_DIR"] / SPEC_FILE).write_text("parts: []", encoding="utf-8")
+    (app.config["MODEL_DIR"] / SPEC_FILE).write_text("parts: 5", encoding="utf-8")
     response = client.get("/api/model")
     assert response.status_code == 422 and "parts" in response.get_json()["error"]

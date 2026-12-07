@@ -145,8 +145,8 @@ def parse_spec(raw: dict) -> Spec:
         raise SpecError(f"units: only 'mm' is supported, got {raw.get('units')!r}")
     materials = {**DEFAULT_MATERIALS, **(raw.get("materials") or {})}
     parts_raw = raw.get("parts")
-    if not isinstance(parts_raw, list) or not parts_raw:
-        raise SpecError("parts: needs a non-empty list")
+    if not isinstance(parts_raw, list):
+        raise SpecError("parts: needs a list (an empty list is fine: the model starts empty)")
     parts = tuple(_parse_part(p, i, materials) for i, p in enumerate(parts_raw))
     ids = [p.id for p in parts]
     duplicates = sorted({i for i in ids if ids.count(i) > 1})

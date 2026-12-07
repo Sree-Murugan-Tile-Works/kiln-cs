@@ -501,3 +501,9 @@
 - Bugs the tests caught: clicks on buttons inside a view were swallowed by OrbitControls pointer capture; Shift+S arrived as 'S'; W/S ignored while a slider had focus; `PointerEvent.detail` is 0 so double-click needed the `dblclick` event; sketch render crashed on a Group's missing geometry; a failing test was committed once (stage 3) because `tail` hid the exit code, fixed in the next commit (59a54c5).
 - Placeholders: flue, fan, duct lengths and wall thicknesses in `duct_studio/model/duct.yaml` are guesses (marked). Duct 1.25 m, chimney 38.1 m and 1.524 to 0.914 m come from `sim/params.py`. The duct is drawn running through the chimney wall without a cut-out (no boolean cuts yet).
 - Hardware impact: none, everything is software on the dev machine. Not verified: the Fusion script inside real Fusion (mock only).
+
+## 2026-12-07 - Duct Studio: model emptied, prompts stored
+- Owner asked to remove the placeholder model (they will describe everything from scratch) and to store their prompts cleaned up. Done: `duct_studio/model/duct.yaml` now has `parts: []` and an explanatory comment; the old made-up duct moved to `tests/duct_studio/data/sample_duct.yaml`, marked as a test fixture only (tests need some model to check geometry). Git history and `duct_studio/state/history` still hold the old version, so a restore is possible.
+- Code changes so an empty model works: `spec.py` accepts `parts: []` (a missing key is still an error), `geometry.py` gives zero bounds, the page shows a "No parts yet" hint, disables Enter duct, and fits the view when the first part arrives. Found and fixed on the way: `history.diff_specs` crashed when `parts` was not a list, which would have broken the live-update stream for a broken spec.
+- Prompts: `project/duct-studio-prompts.md`.
+- Tests: 223 passed in `tests/duct_studio` (new `test_empty_model.py`, tests now use the sample fixture).

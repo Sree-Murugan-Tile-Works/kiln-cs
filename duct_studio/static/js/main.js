@@ -96,6 +96,7 @@ async function loadModel({ keepView = false } = {}) {
   const model = await response.json();
   if (!response.ok) { showBanner(`Spec error: ${model.error}`); return false; }
   showBanner('');
+  const wasEmpty = !world.model || world.model.parts.length === 0;
   const hidden = new Set([...world.parts].filter(([, p]) => !p.root.visible).map(([id]) => id));
   const xray = new Set([...document.querySelectorAll('#legend .xray:checked')].map((el) => el.closest('li').dataset.material));
   world.setModel(model);
@@ -118,6 +119,12 @@ async function loadModel({ keepView = false } = {}) {
   selector.refresh();
   sketch.refresh();
   refreshHistory(restoreSnapshot);
+  document.getElementById('empty-hint').hidden = model.parts.length > 0;
+  document.getElementById('btn-inside').disabled = !inside.available && !inside.active;
+  if (wasEmpty && model.parts.length > 0 && keepView) {   // the first part just arrived: show it
+    await new Promise(requestAnimationFrame);
+    fitAll();
+  }
   return true;
 }
 

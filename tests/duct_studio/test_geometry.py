@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 
 from duct_studio.geometry import ROUND_SEGMENTS, build_model, build_part_mesh, dimension_table, part_dimensions
-from duct_studio.server import DEFAULT_MODEL_DIR, SPEC_FILE
 from duct_studio.spec import AXES, Part, load_spec
+from tests.duct_studio.conftest import SAMPLE_SPEC
 
 
 def round_part(axis="+x", od=500.0, od_end=None, wall=5.0, length=1000.0, origin=(0, 0, 0)):
@@ -149,7 +149,7 @@ def test_dimensions_round_and_tapered_rect():
 
 
 def test_starter_model_builds_and_has_both_materials():
-    spec = load_spec(DEFAULT_MODEL_DIR / SPEC_FILE)
+    spec = load_spec(SAMPLE_SPEC)
     model = build_model(spec)
     assert {p["material"] for p in model["parts"]} == {"metal", "brick"}
     assert model["bounds"]["max"][2] == pytest.approx(38100)

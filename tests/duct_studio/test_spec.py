@@ -3,7 +3,8 @@ import copy
 
 import pytest
 
-from duct_studio.server import DEFAULT_MODEL_DIR, SPEC_FILE
+from tests.duct_studio.conftest import SAMPLE_SPEC
+
 from duct_studio.spec import SpecError, load_spec, parse_spec
 
 GOOD = {
@@ -22,8 +23,8 @@ def mutated(**changes):
     return raw
 
 
-def test_starter_spec_loads():
-    spec = load_spec(DEFAULT_MODEL_DIR / SPEC_FILE)
+def test_sample_spec_loads():
+    spec = load_spec(SAMPLE_SPEC)
     assert {p.material for p in spec.parts} == {"metal", "brick"}
     assert spec.part("chimney").length == 38100
 
@@ -72,7 +73,7 @@ def test_duplicate_ids_rejected():
         parse_spec(raw)
 
 
-@pytest.mark.parametrize("raw", [None, [], {"parts": []}, {"parts": "x"}, {"units": "inch", "parts": GOOD["parts"]}])
+@pytest.mark.parametrize("raw", [None, [], {}, {"parts": "x"}, {"units": "inch", "parts": GOOD["parts"]}])
 def test_bad_top_level_rejected(raw):
     with pytest.raises(SpecError):
         parse_spec(raw)

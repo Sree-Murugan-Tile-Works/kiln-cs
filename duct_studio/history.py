@@ -35,8 +35,11 @@ def diff_specs(old, new) -> list[str]:
     if not isinstance(old, dict) or not isinstance(new, dict):
         return ["spec could not be compared (not valid YAML)"]
     lines = []
-    old_parts = {p.get("id"): p for p in old.get("parts") or [] if isinstance(p, dict)}
-    new_parts = {p.get("id"): p for p in new.get("parts") or [] if isinstance(p, dict)}
+    def parts_of(spec):   # a broken spec may hold anything under "parts"
+        parts = spec.get("parts")
+        return {p.get("id"): p for p in parts if isinstance(p, dict)} if isinstance(parts, list) else {}
+
+    old_parts, new_parts = parts_of(old), parts_of(new)
     for pid in new_parts.keys() - old_parts.keys():
         lines.append(f"added part {pid} ({new_parts[pid].get('kind')}, {new_parts[pid].get('material')})")
     for pid in old_parts.keys() - new_parts.keys():

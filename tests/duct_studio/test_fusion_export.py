@@ -9,13 +9,14 @@ import pytest
 from duct_studio.fusion_export import export_data, generate_script, local_frame, parameter_name
 from duct_studio.geometry import build_model, build_part_mesh
 from duct_studio.mesh_export import to_obj
-from duct_studio.server import DEFAULT_MODEL_DIR, SPEC_FILE
+from duct_studio.server import SPEC_FILE
 from duct_studio.spec import AXES, load_spec, parse_spec
+from tests.duct_studio.conftest import SAMPLE_SPEC
 
 
 @pytest.fixture(scope="module")
 def spec():
-    return load_spec(DEFAULT_MODEL_DIR / SPEC_FILE)
+    return load_spec(SAMPLE_SPEC)
 
 
 SKETCH = {"id": "s1", "name": "Door", "face": "flue/outer_-y", "note": "",
@@ -179,7 +180,7 @@ def test_fusion_endpoint_returns_a_downloadable_script(client):
 def test_fusion_endpoint_includes_saved_sketches_and_reports_bad_specs(client, app):
     client.put("/api/sketches", json={"sketches": [SKETCH]})
     assert '"Door"' in client.get("/api/export/fusion").get_data(as_text=True)
-    (app.config["MODEL_DIR"] / SPEC_FILE).write_text("parts: []", encoding="utf-8")
+    (app.config["MODEL_DIR"] / SPEC_FILE).write_text("parts: 5", encoding="utf-8")
     assert client.get("/api/export/fusion").status_code == 422
     assert client.get("/api/export/mesh.obj").status_code == 422
 

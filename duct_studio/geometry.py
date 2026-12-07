@@ -245,8 +245,11 @@ def build_part_mesh(part: Part) -> dict:
 def build_model(spec: Spec) -> dict:
     """Everything the viewer needs: materials, all part meshes, the flow centreline and bounds."""
     parts = [build_part_mesh(p) for p in spec.parts]
-    mins = np.min([p["_bounds"][0] for p in parts], axis=0)
-    maxs = np.max([p["_bounds"][1] for p in parts], axis=0)
+    if parts:
+        mins = np.min([p["_bounds"][0] for p in parts], axis=0)
+        maxs = np.max([p["_bounds"][1] for p in parts], axis=0)
+    else:   # an empty model: a zero-size box at the origin
+        mins = maxs = np.zeros(3)
     for p in parts:
         del p["_bounds"]
     return {
