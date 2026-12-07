@@ -391,6 +391,22 @@ def build_part_mesh(part: Part, openings: tuple[Opening, ...] = (), floor_z: flo
     }
 
 
+def opening_cutter(part: Part, opening: Opening, floor_z: float, margin: float = 10.0) -> dict:
+    """The hole as a prism for CAD, in world mm: a four-sided profile in the plane through the hole's centre
+    (normal `t`, along the wall), to be cut symmetrically `width` mm. The profile runs `margin` mm past both
+    wall faces (and below the bottom end for a notch) so the cut never ends on an existing face."""
+    hole = _Hole(part, opening, floor_z, _Frame(part))
+    r0, r1 = hole.r_in - margin, hole.r_out + margin
+    slope = (hole.z_top_out - hole.z_top_in) / hole.depth
+    top0 = hole.z_top_in + slope * (r0 - hole.r_in)
+    top1 = hole.z_top_in + slope * (r1 - hole.r_in)
+    z_bottom = hole.z_bottom - (margin if hole.notch else 0.0)
+    profile = [hole.p(opening.center, r0, z_bottom), hole.p(opening.center, r1, z_bottom),
+               hole.p(opening.center, r1, top1), hole.p(opening.center, r0, top0)]
+    return {"id": opening.id, "profile_mm": [[round(float(x), 4) for x in q] for q in profile],
+            "t": [float(x) for x in hole.t], "width_mm": opening.width}
+
+
 def _openings_of(spec: Spec, part: Part) -> tuple[Opening, ...]:
     return tuple(o for o in spec.openings if o.part == part.id)
 

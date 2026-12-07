@@ -9,6 +9,8 @@ What it makes
   * user parameters for every dimension (mm), named <part>_length, <part>_od, <part>_wall ...
   * one component per part, built along +Z from the origin and then moved into place
     (straight parts are extrusions, tapered parts are lofts; walls are cuts)
+  * openings (holes through a wall, with the sloping top) as cuts in their part's component; their sizes
+    are drawn from numbers, not linked to parameters, so change them in the Duct Studio model and export again
   * one component per saved sketch, holding the sketch geometry on the face plane
 The extrude lengths, tapers and circle diameters are driven by the user parameters; change a
 parameter and the model follows. Rectangle sizes are linked where Fusion allows it (see warnings).
@@ -133,11 +135,46 @@ def build_solid(component, part, inner):
     return component.features.extrudeFeatures.add(extrude_input)
 
 
+def opening_plane(component, opening):
+    """A construction plane parallel to YZ or XZ through the hole's centre (Fusion's offset sign is checked)."""
+    base = component.yZConstructionPlane if opening["plane"] == "YZ" else component.xZConstructionPlane
+    offset = opening["offset_mm"]
+    if abs(offset) < 1e-9:
+        return base
+    for sign in (1, -1):
+        plane_input = component.constructionPlanes.createInput()
+        plane_input.setByOffset(base, expression(f"{sign * offset} mm"))
+        plane = component.constructionPlanes.add(plane_input)
+        origin = plane.geometry.origin
+        got = origin.x if opening["plane"] == "YZ" else origin.y
+        if abs(got / MM_TO_CM - offset) < 1e-3:
+            return plane
+        plane.deleteMe()
+    raise RuntimeError(f'opening {opening["id"]}: could not place the sketch plane at {offset} mm')
+
+
+def build_opening(component, part, opening):
+    """Cut the hole: its side profile (the draft is the sloped top) extruded symmetrically over the width."""
+    sketch = component.sketches.add(opening_plane(component, opening))
+    sketch.name = f'{part["id"]} opening {opening["id"]}'
+    points = [sketch.modelToSketchSpace(point(*p)) for p in opening["profile_mm"]]
+    for first, second in zip(points, points[1:] + points[:1]):
+        sketch.sketchCurves.sketchLines.addByTwoPoints(first, second)
+    cut = component.features.extrudeFeatures.createInput(sketch.profiles.item(0), adsk.fusion.FeatureOperations.CutFeatureOperation)
+    cut.setSymmetricExtent(expression(f'{opening["width_mm"]} mm'), True)
+    component.features.extrudeFeatures.add(cut)
+
+
 def build_part(root, part):
     component = new_component(root, part["id"], part["frame"])
     feature = build_solid(component, part, inner=False)
     if part["wall"] > 0:
         build_solid(component, part, inner=True)
+    for opening in part.get("openings", []):
+        try:
+            build_opening(component, part, opening)
+        except Exception:   # noqa: BLE001 - the part itself is still built
+            warnings.append(f'{part["id"]}: opening {opening["id"]} failed\n{traceback.format_exc()}')
     try:
         body = feature.bodies.item(0)
         body.name = f'{part["id"]} [{part["material"]}]'

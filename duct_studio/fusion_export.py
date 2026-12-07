@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .geometry import build_part_mesh
+from .geometry import build_part_mesh, opening_cutter
 from .sketches import SKETCHES_FILE, load_sketches
 from .spec import AXES, Part, Spec, load_spec
 
@@ -38,6 +38,23 @@ def local_frame(part: Part) -> dict:
     axis, u, v = (np.array(a, dtype=float) for a in AXES[part.axis])
     y = v if np.dot(np.cross(u, v), axis) > 0 else -v
     return {"origin_mm": [float(x) for x in part.origin], "x": u.tolist(), "y": y.tolist(), "z": axis.tolist()}
+
+
+def _opening_data(spec: Spec, part: Part, frame: dict) -> list[dict]:
+    """Each opening of the part as a cut: its profile in the part's local frame (mm), which of the local
+    planes (YZ or XZ) it lies parallel to, and where along that plane's normal it sits."""
+    rot = np.column_stack([frame["x"], frame["y"], frame["z"]])      # local axes as columns
+    out = []
+    for opening in (o for o in spec.openings if o.part == part.id):
+        cutter = opening_cutter(part, opening, spec.floor_z)
+        local = (np.array(cutter["profile_mm"]) - np.array(frame["origin_mm"])) @ rot
+        normal = rot.T @ np.array(cutter["t"])                        # the hole's direction, in local axes
+        along_x = abs(normal[0]) > 0.5                                # else along local Y
+        out.append({"id": opening.id, "plane": "YZ" if along_x else "XZ",
+                    "offset_mm": round(float(local[0][0 if along_x else 1]), 4),
+                    "profile_mm": [[round(float(x), 4) for x in q] for q in local],
+                    "width_mm": cutter["width_mm"]})
+    return out
 
 
 def _part_data(part: Part, taken: set[str]) -> tuple[dict, list[dict]]:
@@ -98,6 +115,7 @@ def export_data(spec: Spec, sketches: list[dict] | None = None) -> dict:
     parts, parameters, taken = [], [], set()
     for part in spec.parts:
         data, params = _part_data(part, taken)
+        data["openings"] = _opening_data(spec, part, data["frame"])
         parts.append(data)
         parameters += params
     return {"name": spec.name, "units": "mm", "parts": parts, "parameters": parameters,

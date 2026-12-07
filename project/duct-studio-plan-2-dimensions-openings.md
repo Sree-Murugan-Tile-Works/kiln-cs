@@ -42,6 +42,8 @@ inside dimension, I will describe it next. Make the hole for now."
 | D | The owner's opening | the 830 mm opening with the 930 / 950 mm heights added to the model, with its dimensions noted on screen |
 | E | Fusion 360 and mesh export of openings | the Fusion script cuts the opening; OBJ already follows the geometry |
 
+Status 2026-12-07: all five stages done, one commit each.
+
 ## Hardware impact
 
 None. All software, tested on the dev machine. The Fusion script is still only tested against a mock of

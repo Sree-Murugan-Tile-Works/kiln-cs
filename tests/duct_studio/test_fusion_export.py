@@ -208,3 +208,65 @@ def test_obj_endpoint(client):
 def test_export_links_are_in_the_page(page):
     assert page.locator("a[href='/api/export/fusion']").is_visible()
     assert page.locator("a[href='/api/export/mesh.obj']").is_visible()
+
+
+TRACK = {"id": "t", "kind": "rect_tube", "material": "brick", "origin": [0, 0, 0], "axis": "-z",
+         "length": 2442, "inside": [1475, 830], "wall": 150}
+OPENING = {"id": "o1", "part": "t", "wall": "+y", "width": 830, "height_inner": 950, "height_outer": 930}
+
+
+def opening_spec(**opening):
+    return parse_spec({"floor_z": -2442, "parts": [TRACK], "openings": [{**OPENING, **opening}]})
+
+
+@pytest.mark.parametrize("wall", ["+y", "-y", "+x", "-x"])
+def test_opening_profile_in_the_local_frame_lands_on_the_world_profile(wall):
+    from duct_studio.geometry import opening_cutter
+    spec = opening_spec(wall=wall, width=400)
+    exported = export_data(spec)["parts"][0]
+    cutter = opening_cutter(spec.parts[0], spec.openings[0], spec.floor_z)
+    opening = exported["openings"][0]
+    world = np.array(exported["frame"]["origin_mm"]) + np.array(opening["profile_mm"]) @ rotation(exported["frame"]).T
+    assert world == pytest.approx(np.array(cutter["profile_mm"]), abs=1e-3)
+    # every profile point lies in the sketch plane: constant local X (plane YZ) or constant local Y (plane XZ)
+    column = 0 if opening["plane"] == "YZ" else 1
+    assert [p[column] for p in opening["profile_mm"]] == pytest.approx([opening["offset_mm"]] * 4, abs=1e-3)
+    assert opening["width_mm"] == 400
+
+
+def test_opening_cutter_reaches_past_the_wall_faces_and_below_a_notch():
+    from duct_studio.geometry import opening_cutter
+    spec = opening_spec()
+    cutter = opening_cutter(spec.parts[0], spec.openings[0], spec.floor_z)
+    ys = sorted({round(p[1], 3) for p in cutter["profile_mm"]})
+    assert ys == [415 - 10, 565 + 10]                          # inside face at 415, outside at 565, 10 mm margin
+    zs = [p[2] for p in cutter["profile_mm"]]
+    assert min(zs) == -2442 - 10                               # the hole reaches the floor: cut starts below it
+    top_inner_side, top_outer_side = cutter["profile_mm"][3][2], cutter["profile_mm"][2][2]
+    assert top_inner_side - top_outer_side == pytest.approx(20 * 170 / 150, abs=1e-3)    # the 20 mm drop over 150 mm, extended
+
+
+def test_script_cuts_the_opening_with_a_symmetric_extrusion(fusion):
+    run, design, core, fusion_mod = fusion
+    run(generate_script(opening_spec()))
+    comp = design.rootComponent.occurrences.addNewComponent.return_value.component
+    assert comp.features.extrudeFeatures.createInput.call_count == 3        # outer, inner void, opening
+    cut_input = comp.features.extrudeFeatures.createInput.return_value
+    cut_input.setSymmetricExtent.assert_called_once()
+    assert any(c.args == ("830.0 mm",) for c in core.ValueInput.createByString.call_args_list)
+    message = core.Application.get.return_value.userInterface.messageBox.call_args.args[0]
+    assert "failed" not in message
+
+
+def test_a_failing_opening_is_reported_but_the_part_is_still_built(fusion):
+    run, design, core, _ = fusion
+    comp = design.rootComponent.occurrences.addNewComponent.return_value.component
+    comp.features.extrudeFeatures.createInput.return_value.setSymmetricExtent.side_effect = RuntimeError("boom")
+    run(generate_script(opening_spec()))
+    message = core.Application.get.return_value.userInterface.messageBox.call_args.args[0]
+    assert "opening o1 failed" in message and "1 parts" in message
+
+
+def test_obj_export_contains_the_opening_faces():
+    obj = to_obj(build_model(opening_spec()))
+    assert "opening_o1_top" in obj and "opening_o1_left" in obj
