@@ -1,0 +1,37 @@
+/* Screen layout (plan 4): narrower panels, foldable sections, hideable side panels. Loaded after style.css. */
+#app { --left-w: 210px; --right-w: 300px;
+  grid-template-columns: var(--left-w) 1fr var(--right-w); }
+#app.hide-left { --left-w: 0px; }
+#app.hide-right { --right-w: 0px; }
+#app.hide-left #left, #app.hide-right #right { visibility: hidden; padding: 0; border: 0; overflow: hidden; }   /* stays a grid item so the stage keeps its column */
+#banner { left: var(--left-w); right: var(--right-w); }
+@media (max-width: 1400px) { #app { --left-w: 190px; --right-w: 270px; } }
+@media (max-width: 1100px) { #app { --left-w: 170px; --right-w: 240px; } }
+
+#left, #right { overflow-x: hidden; }
+
+/* foldable sections */
+.fold-handle { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 6px; }
+.fold-handle::before { content: "\25BE"; font-size: 10px; width: 10px; transition: transform .12s; }
+.fold-handle.folded::before { transform: rotate(-90deg); }
+.fold-handle:hover, .fold-handle:focus-visible { color: var(--text); outline: none; }
+.fold-body[hidden] { display: none; }
+#left h3.fold-handle, #right h3.fold-handle { margin: 8px 0 3px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+
+/* controls that were clipped at the panel edge */
+.cut { grid-template-columns: 38px minmax(0, 1fr) 52px 34px; }
+.cut label { white-space: nowrap; }
+.cut input[type=number] { width: 52px; }
+.scan-row { flex-wrap: wrap; }
+#scan-panel input[type=number] { width: 64px; }
+#toolbar { gap: 6px; flex-wrap: nowrap; overflow: hidden; }
+#toolbar button, #toolbar a.button { white-space: nowrap; }
+
+/* the top and side views take a smaller share, so the 3D view gets most of the stage */
+#stage { grid-template-columns: 1fr 30%; }
+#stage.single { grid-template-columns: 1fr; }
+
+/* view cube (viewcube.js) */
+.viewcube { position: absolute; z-index: 4; cursor: grab; touch-action: none; }
+.viewcube-buttons { position: absolute; z-index: 4; display: flex; justify-content: space-between; gap: 2px; }
+.viewcube-buttons button { flex: 1; padding: 0; font-size: 11px; line-height: 18px; min-width: 0; }

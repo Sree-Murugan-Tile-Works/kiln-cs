@@ -85,6 +85,10 @@ def browser():
 def open_page(browser, server_app):
     """Open a new browser page on the app and wait until it is ready; returns (context, page, errors)."""
     context = browser.new_context(viewport={"width": 1500, "height": 900})
+    # Panel sections start folded for a new user (layout.js); the tests drive every control, so open them all
+    # unless a test stored its own layout.
+    context.add_init_script("if (!localStorage.getItem('duct-studio-layout')) "
+                            "localStorage.setItem('duct-studio-layout', JSON.stringify({folds: {'*': 'open'}}));")
     pg = context.new_page()
     errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))

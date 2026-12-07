@@ -6,6 +6,7 @@ import { bindDisplayOptions, bindMeasurePanel, bindSelectionPanel, buildPanels, 
 import { ChatPanel, describeView } from './chat.js';
 import { DimensionLayer } from './dims.js';
 import { InsideMode } from './inside.js';
+import { initLayout } from './layout.js';
 import { MeasureTool } from './measure.js';
 import { SectionTool } from './section.js';
 import { Selector } from './select.js';
@@ -22,6 +23,7 @@ const PRESETS = {   // camera direction in SPEC axes (Z up); converted to scene 
 window.addEventListener('error', (e) => { document.body.dataset.error = `${e.message} (${e.filename}:${e.lineno})`; });
 window.addEventListener('unhandledrejection', (e) => { document.body.dataset.error = String(e.reason); });
 
+initLayout();   // fold handles and panel toggles; must run before the views are measured
 const world = new World();
 const viewport = new Viewport(document.getElementById('gl'), world);
 const mainView = viewport.addView({

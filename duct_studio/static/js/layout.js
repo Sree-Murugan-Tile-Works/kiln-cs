@@ -1,0 +1,115 @@
+// Screen layout: foldable panel sections, hide/show of the side panels, remembered in localStorage.
+// Only touches the page structure (no model code), so it can be loaded first.
+
+const STORAGE_KEY = 'duct-studio-layout';
+
+/** Sections that start folded the first time (nothing is stored yet). Everything else starts open. */
+export const FOLDED_BY_DEFAULT = ['Materials', 'Scan (Poly scan)', 'History', 'Display', 'Sketch on face', 'Saved sketches'];
+
+export function loadState() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {}; } catch { return {}; }
+}
+
+export function saveState(state) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* private mode: keep going unsaved */ }
+}
+
+/** Is a section with this heading folded? A stored "*" entry sets the default for headings not stored. */
+export function isFolded(state, title) {
+  const folds = state.folds ?? {};
+  if (title in folds) return folds[title];
+  if ('*' in folds) return folds['*'] === 'folded';
+  return FOLDED_BY_DEFAULT.includes(title);
+}
+
+/**
+ * Make every `h3` heading in the side panels a fold handle: the siblings after it (up to the next h3) go
+ * into a `.fold-body` that is hidden when folded. Headings are found by their text, so the state survives
+ * panels being rebuilt.
+ */
+export function makeFoldable(root, state, onChange) {
+  for (const heading of root.querySelectorAll('h3')) {
+    if (heading.dataset.foldable) continue;
+    heading.dataset.foldable = '1';
+    const title = heading.textContent.trim();
+    const body = document.createElement('div');
+    body.className = 'fold-body';
+    let next = heading.nextSibling;
+    while (next && next.nodeName !== 'H3') {
+      const following = next.nextSibling;
+      body.append(next);
+      next = following;
+    }
+    heading.after(body);
+    heading.classList.add('fold-handle');
+    heading.tabIndex = 0;
+    heading.setAttribute('role', 'button');
+    const apply = (folded) => {
+      heading.classList.toggle('folded', folded);
+      heading.setAttribute('aria-expanded', String(!folded));
+      body.hidden = folded;
+    };
+    apply(isFolded(state, title));
+    const toggle = () => {
+      const folded = !heading.classList.contains('folded');
+      apply(folded);
+      (state.folds ??= {})[title] = folded;
+      onChange();
+    };
+    heading.addEventListener('click', toggle);
+    heading.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  }
+}
+
+/** Fold or unfold every section of both panels (the "fold all" buttons). */
+export function setAllFolded(folded, state, onChange) {
+  for (const heading of document.querySelectorAll('.fold-handle')) {
+    if (heading.classList.contains('folded') !== folded) heading.click();
+  }
+  onChange();
+}
+
+function addToolbarButton(id, label, title, onClick) {
+  const button = Object.assign(document.createElement('button'), { id, textContent: label, title });
+  button.addEventListener('click', onClick);
+  document.getElementById('btn-layout').before(button);
+  return button;
+}
+
+/** Hide or show the left (parts and tools) and right (chat and selection) panels: keys `[` and `]`. */
+function bindPanelToggles(state, onChange) {
+  const app = document.getElementById('app');
+  const set = (side, hidden) => {
+    app.classList.toggle(`hide-${side}`, hidden);
+    document.getElementById(`btn-${side}`)?.classList.toggle('on', !hidden);
+    (state.hidden ??= {})[side] = hidden;
+    onChange();
+    window.dispatchEvent(new Event('resize'));   // the views change size
+  };
+  const buttons = { left: addToolbarButton('btn-left', 'Parts', 'Show or hide the left panel ([)', () => set('left', !app.classList.contains('hide-left'))),
+                    right: addToolbarButton('btn-right', 'Chat', 'Show or hide the right panel (])', () => set('right', !app.classList.contains('hide-right'))) };
+  for (const side of ['left', 'right']) {
+    app.classList.toggle(`hide-${side}`, !!state.hidden?.[side]);
+    buttons[side].classList.toggle('on', !state.hidden?.[side]);
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '[') buttons.left.click();
+    if (e.key === ']') buttons.right.click();
+  });
+}
+
+/** Set up the layout once the panels exist. Returns the state object (for later stages). */
+export function initLayout() {
+  const state = loadState();
+  const save = () => saveState(state);
+  for (const id of ['left', 'right']) makeFoldable(document.getElementById(id), state, save);
+  bindPanelToggles(state, save);
+  addToolbarButton('btn-foldall', 'Fold all', 'Fold every panel section (click again to open them)', (e) => {
+    const folding = e.currentTarget.dataset.mode !== 'open';
+    setAllFolded(folding, state, save);
+    e.currentTarget.dataset.mode = folding ? 'open' : 'fold';
+    e.currentTarget.textContent = folding ? 'Open all' : 'Fold all';
+  });
+  return state;
+}
