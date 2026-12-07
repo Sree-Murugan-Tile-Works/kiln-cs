@@ -7,6 +7,8 @@ and the Fusion export all mean the same face:
 * round_tube: `outer`, `inner` (only if hollow), `end_start`, `end_end`
 * rect_tube:  `outer_+x` ... `outer_-z` (the four sides, named by world direction), `inner_...`
   (only if hollow), `end_start`, `end_end`
+* arch_tube:  `outer_-z` (underside of the floor), `outer_<side>` for the two vertical sides (named by world
+  direction, for example `outer_+x`), `outer_arch`, and the same four `inner_...`, plus `end_start`, `end_end`
 """
 from __future__ import annotations
 
@@ -267,6 +269,103 @@ def _build_rect(part: Part, builder: _MeshBuilder, frame: _Frame, holes: dict[st
             builder.add_polygon(face, outer, normal)
 
 
+class _Arch:
+    """The cross-section of an arch_tube and its mapping to the world.
+
+    Section coordinates: `a` across the tunnel (toward `across`, which is axis x up: to the right when looking
+    along the axis), `z` up, both from the centre of the start face at the inside floor level. The inside is
+    a rectangle `width` wide with a half-circle on top: straight sides up to `spring`, then the arch."""
+    SEGMENTS = 36
+
+    def __init__(self, part: Part, frame: _Frame):
+        self.frame = frame
+        self.up = np.array([0.0, 0.0, 1.0])
+        self.across = np.cross(frame.axis, self.up)
+        self.width, self.height = part.inside_size
+        self.wall, self.length = part.wall, part.length
+        self.spring = self.height - self.width / 2          # height where the sides end and the arch starts
+        self.side_names = (_direction_name(self.across), _direction_name(-self.across))
+
+    def world(self, a: float, z: float, w: float) -> np.ndarray:
+        return self.frame.origin + a * self.across + z * self.up + w * self.frame.axis
+
+    def outline(self, offset: float) -> list[tuple[float, float]]:
+        """The section outline, `offset` mm outside the inside surface (0 = inside, wall = outside), counter-
+        clockwise seen along -axis: bottom left, bottom right, up the right side, over the arch (SEGMENTS + 1
+        points from right to left). The last point is the top of the left side; the left side closes the loop."""
+        half, floor = self.width / 2 + offset, -offset
+        angles = np.linspace(0.0, math.pi, self.SEGMENTS + 1)
+        return [(-half, floor), (half, floor)] + [(half * math.cos(t), self.spring + half * math.sin(t)) for t in angles]
+
+    def normal(self, point: tuple[float, float], offset: float) -> np.ndarray:
+        """Outward unit normal of the arch surface at an outline point (world direction)."""
+        a, z = point
+        radial = np.array([a, z - self.spring])
+        radial = radial / np.linalg.norm(radial)
+        return radial[0] * self.across + radial[1] * self.up
+
+
+def _build_arch(part: Part, builder: _MeshBuilder, frame: _Frame):
+    arch = _Arch(part, frame)
+    outer, inner = arch.outline(arch.wall), arch.outline(0.0)
+    count = len(outer)
+    right, left = arch.side_names
+    for kind, outline, sign, offset in (("outer", outer, 1.0, arch.wall), ("inner", inner, -1.0, 0.0)):
+        flat = [(0, f"{kind}_-z", -sign * arch.up), (1, f"{kind}_{right}", sign * arch.across)]
+        for index, name, normal in flat + [(count - 1, f"{kind}_{left}", -sign * arch.across)]:
+            a0, z0 = outline[index]
+            a1, z1 = outline[(index + 1) % count]
+            builder.add_world_polygon(name, [arch.world(a0, z0, 0), arch.world(a1, z1, 0), arch.world(a1, z1, arch.length), arch.world(a0, z0, arch.length)], normal)
+        # the arch: points 2 .. count-1, each at the start and the end of the part, with radial normals
+        pts, normals = [], []
+        for point in outline[2:]:
+            n = sign * arch.normal(point, offset)
+            for w in (0.0, arch.length):
+                pts.append(frame.to_local(arch.world(*point, w)))
+                normals.append(frame.vector_to_local(n))
+        tris = []
+        for k in range(len(outline[2:]) - 1):
+            a, b = 2 * k, 2 * k + 2
+            tris += [(a, a + 1, b), (a + 1, b + 1, b)]
+        builder.add_surface(f"{kind}_arch", pts, normals, tris)
+    for face, w, normal in (("end_start", 0.0, -frame.axis), ("end_end", arch.length, frame.axis)):
+        for i in range(count):
+            j = (i + 1) % count
+            quad = [arch.world(*outer[i], w), arch.world(*outer[j], w), arch.world(*inner[j], w), arch.world(*inner[i], w)]
+            builder.add_world_polygon(face, quad, normal)
+
+
+def arch_segments(part: Part) -> dict[str, list[dict]]:
+    """The inner and outer outline of an arch_tube's start face as exact segments, in world mm, for CAD export:
+    bottom line, right side, a three-point arc over the top, left side. Keys: "inner", "outer"."""
+    arch = _Arch(part, _Frame(part))
+    out = {}
+    for key, offset in (("inner", 0.0), ("outer", part.wall)):
+        half, floor = arch.width / 2 + offset, -offset
+
+        def p(a, z):
+            return [round(float(x), 4) for x in arch.world(a, z, 0.0)]
+
+        out[key] = [{"type": "line", "p0": p(-half, floor), "p1": p(half, floor)},
+                    {"type": "line", "p0": p(half, floor), "p1": p(half, arch.spring)},
+                    {"type": "arc", "p0": p(half, arch.spring), "mid": p(0.0, arch.spring + half), "p1": p(-half, arch.spring)},
+                    {"type": "line", "p0": p(-half, arch.spring), "p1": p(-half, floor)}]
+    return out
+
+
+def _arch_dimensions(part: Part, frame: _Frame) -> list[dict]:
+    arch = _Arch(part, frame)
+    reach = arch.width / 2 + arch.wall + 150          # the length line stands clear of the right side
+
+    def line(key, label, value, p0, p1):
+        return {"id": f"{part.id}/{key}", "label": label, "value": round(float(value), 2),
+                "p0": [round(float(x), 2) for x in p0], "p1": [round(float(x), 2) for x in p1]}
+
+    return [line("length", "L", part.length, arch.world(reach, 0, 0), arch.world(reach, 0, part.length)),
+            line("width", "W (in)", arch.width, arch.world(-arch.width / 2, 0, 0), arch.world(arch.width / 2, 0, 0)),
+            line("height", "H (in)", arch.height, arch.world(0, 0, 0), arch.world(0, arch.height, 0))]
+
+
 def _build_round(part: Part, builder: _MeshBuilder):
     r0, r1 = part.od / 2, part.od_end / 2
     wall, length = part.wall, part.length
@@ -330,6 +429,8 @@ def part_dimensions(part: Part) -> list[dict]:
     The cross-section sizes are the INSIDE sizes (the clear opening), which is what the owner works
     with; for a solid part the inside is the whole section. The outside sizes are in `dimension_table`."""
     frame = _Frame(part)
+    if part.kind == "arch_tube":
+        return _arch_dimensions(part, frame)
     hollow = part.wall > 0
     if part.kind == "round_tube":
         half_u = half_v = max(part.od, part.od_end) / 2
@@ -366,10 +467,12 @@ def build_part_mesh(part: Part, openings: tuple[Opening, ...] = (), floor_z: flo
     frame = _Frame(part)
     builder = _MeshBuilder(frame)
     holes = [_Hole(part, o, floor_z, frame) for o in openings]
-    if holes and part.kind == "round_tube":
+    if holes and part.kind != "rect_tube":
         raise ValueError("openings are only supported in rect_tube parts")
     if part.kind == "round_tube":
         _build_round(part, builder)
+    elif part.kind == "arch_tube":
+        _build_arch(part, builder, frame)
     else:
         _build_rect(part, builder, frame, {h.opening.wall: h for h in holes})
     positions, normals, indices, tri_face = builder.finish()
@@ -444,6 +547,8 @@ def dimension_table(spec: Spec) -> list[dict]:
             rows.append({"part": p.id, "name": "wall", "value": round(p.wall, 2)})
             if p.kind == "round_tube":
                 outer = [("outer OD", p.od)] + ([("outer OD end", p.od_end)] if p.od_end != p.od else [])
+            elif p.kind == "arch_tube":
+                outer = [("arch R (in)", p.inside_size[0] / 2), ("outer W", p.size[0]), ("outer H", p.size[1])]
             else:
                 outer = [("outer W", p.size[0]), ("outer D", p.size[1])]
                 if p.size_end != p.size:

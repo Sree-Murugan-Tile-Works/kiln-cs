@@ -8,7 +8,8 @@ Open or create an EMPTY design first. Set the modelling orientation to Z up
 What it makes
   * user parameters for every dimension (mm), named <part>_length, <part>_od, <part>_wall ...
   * one component per part, built along +Z from the origin and then moved into place
-    (straight parts are extrusions, tapered parts are lofts; walls are cuts)
+    (straight parts are extrusions, tapered parts are lofts; walls are cuts; an arch_tube is drawn from
+    lines and an arc with its numbers, only its length is a linked parameter)
   * openings (holes through a wall, with the sloping top) as cuts in their part's component; their sizes
     are drawn from numbers, not linked to parameters, so change them in the Duct Studio model and export again
   * one component per saved sketch, holding the sketch geometry on the face plane
@@ -69,10 +70,23 @@ def link(parameter_owner, expr, what):
         warnings.append(f"{what}: could not link to {expr} ({error})")
 
 
+def draw_arch(sketch, outline):
+    """An arch_tube outline: lines and a three-point arc, in the component's local XY (mm)."""
+    lines, arcs = sketch.sketchCurves.sketchLines, sketch.sketchCurves.sketchArcs
+    for segment in outline:
+        if segment["type"] == "line":
+            lines.addByTwoPoints(point(*segment["p0"]), point(*segment["p1"]))
+        else:
+            arcs.addByThreePoints(point(*segment["p0"]), point(*segment["mid"]), point(*segment["p1"]))
+
+
 def draw_section(component, plane, part, end, inner):
     """Sketch one cross-section (outer or inner outline, at the start or the end) and return its profile."""
     sketch = component.sketches.add(plane)
     sketch.name = f'{part["id"]} {"inner" if inner else "outer"} {"end" if end else "start"}'
+    if part["kind"] == "arch_tube":
+        draw_arch(sketch, part["arch"]["inner" if inner else "outer"])
+        return sketch.profiles.item(0)
     names = part["params"]
     suffix = "_end" if end else ""
     wall = names.get("wall")

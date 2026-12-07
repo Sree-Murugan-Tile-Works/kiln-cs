@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-KINDS = ("round_tube", "rect_tube")
+KINDS = ("round_tube", "rect_tube", "arch_tube")
 
 # Axis name -> (unit vector along the part, cross-section axis u, cross-section axis v).
 # (u, v, axis) is a cyclic permutation of (x, y, z), so the local frame is right-handed for a "+" axis.
@@ -134,6 +134,25 @@ def _vec(value, n: int, where: str, positive: bool = False) -> tuple[float, ...]
     return tuple(out)
 
 
+def _parse_arch(raw: dict, where: str, common: dict) -> Part:
+    """A tunnel: straight sides and floor, with a semicircular arch on top. Given by its INSIDE width and
+    total inside height (arch included) and the wall; the floor has the same thickness as the walls.
+    The origin is the centre of the start face at the inside floor level; the part runs horizontally."""
+    if common["axis"] not in ("+x", "-x", "+y", "-y"):
+        raise SpecError(f"{where}.axis: an arch_tube runs horizontally (+x, -x, +y or -y), got {common['axis']!r}")
+    for key in ("size", "size_end", "inside_end", "od", "bore"):
+        if key in raw:
+            raise SpecError(f"{where}.{key}: not used by an arch_tube (give 'inside: [width, height]' and 'wall')")
+    wall = common["wall"]
+    if wall <= 0:
+        raise SpecError(f"{where}.wall: needed (greater than 0) for an arch_tube")
+    width, height = _vec(raw.get("inside"), 2, f"{where}.inside", positive=True)
+    if height < width / 2:
+        raise SpecError(f"{where}.inside: the height {height} must be at least half the width ({width / 2}): the arch is a half circle")
+    size = (width + 2 * wall, height + 2 * wall)
+    return Part(**common, size=size, size_end=size)
+
+
 def _parse_part(raw: dict, index: int, materials: dict) -> Part:
     if not isinstance(raw, dict):
         raise SpecError(f"parts[{index}]: expected a mapping")
@@ -174,6 +193,9 @@ def _parse_part(raw: dict, index: int, materials: dict) -> Part:
         if wall and wall * 2 >= min(od, od_end):
             raise SpecError(f"{where}.wall: {wall} leaves no opening in a {min(od, od_end)} mm diameter")
         return Part(**common, od=od, od_end=od_end)
+
+    if kind == "arch_tube":
+        return _parse_arch(raw, where, common)
 
     if "inside" in raw:                         # inside size given: outside = inside + 2 x wall
         if "size" in raw or "size_end" in raw:

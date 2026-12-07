@@ -36,6 +36,19 @@ Millimetres, Z up. Dimensions shown in the views and the table are the **inside*
 Face ids are `part/face`: `outer`, `inner`, `end_start`, `end_end` for round parts; `outer_+y`, `inner_-z` ...
 for rectangular parts. Edit the file by hand or ask Claude; the open page reloads itself and keeps your view.
 
+**Arched tunnel** (`kind: arch_tube`, runs horizontally: axis `+x`/`-x`/`+y`/`-y`): straight sides and a flat floor with a half-circle on top, given by its INSIDE width and total inside height (the arch included, so the sides are `height - width/2` tall) and the wall, which is also the floor thickness. `origin` is the centre of the start face at the **inside floor level**. Faces: `outer_-z`, `outer_+x`/`outer_-x` (or `+y`/`-y`), `outer_arch`, the same four `inner_...`, `end_start`, `end_end`.
+
+```yaml
+  - id: tunnel
+    kind: arch_tube
+    material: brick
+    origin: [0, 0, 0]
+    axis: "+y"
+    length: 12230
+    inside: [900, 980]     # width, total height (arch radius = width / 2 = 450)
+    wall: 150
+```
+
 **Floor and heights:** `floor_z: <mm>` is the Z of the floor; the table lists each part's `bottom above floor` and `top above floor`, and the grid is drawn at the floor.
 
 **Openings** (a rectangular hole through a vertical wall of a hollow, untapered `rect_tube`; one per wall):

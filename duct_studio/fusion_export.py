@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .geometry import build_part_mesh, opening_cutter
+from .geometry import arch_segments, build_part_mesh, opening_cutter
 from .sketches import SKETCHES_FILE, load_sketches
 from .spec import AXES, Part, Spec, load_spec
 
@@ -68,6 +68,11 @@ def _part_data(part: Part, taken: set[str]) -> tuple[dict, list[dict]]:
             names["od_end"] = f"{base}_od_end"
             values["od_end"] = (part.od_end, f"{part.id}: outer diameter at the end")
         tapered = part.od_end != part.od
+    elif part.kind == "arch_tube":
+        names.update(w=f"{base}_in_w", h=f"{base}_in_h")
+        values["w"] = (part.inside_size[0], f"{part.id}: inside width (the arch is a half circle of this width)")
+        values["h"] = (part.inside_size[1], f"{part.id}: inside height, arch included (drawn from numbers, not linked)")
+        tapered = False
     else:
         names.update(w=f"{base}_w", d=f"{base}_d")
         values["w"] = (part.size[0], f"{part.id}: outer width (spec u)")
@@ -91,7 +96,22 @@ def _part_data(part: Part, taken: set[str]) -> tuple[dict, list[dict]]:
         "od": part.od, "od_end": part.od_end,
         "size": list(part.size) if part.size else None, "size_end": list(part.size_end) if part.size_end else None,
     }
+    if part.kind == "arch_tube":
+        data["arch"] = _arch_local(part, data["frame"])
     return data, parameters
+
+
+def _arch_local(part: Part, frame: dict) -> dict:
+    """The arch outlines from `arch_segments` in the part's local frame (x, y of the component's XY plane)."""
+    origin = np.array(frame["origin_mm"])
+    x, y = np.array(frame["x"]), np.array(frame["y"])
+
+    def local(point):
+        rel = np.array(point) - origin
+        return [round(float(rel @ x), 4), round(float(rel @ y), 4)]
+
+    return {key: [{k: (local(v) if k != "type" else v) for k, v in segment.items()} for segment in segments]
+            for key, segments in arch_segments(part).items()}
 
 
 def _sketch_data(spec: Spec, sketches: list[dict]) -> list[dict]:
