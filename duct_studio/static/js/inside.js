@@ -98,7 +98,10 @@ export class InsideMode {
   }
 
   _key(event) {
-    if (!this.active || ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+    const focused = document.activeElement;
+    const typing = focused && (focused.tagName === 'TEXTAREA' || (focused.tagName === 'INPUT' && focused.type !== 'range'
+      && focused.type !== 'checkbox'));   // keep W/S for the sliders and checkboxes, never steal typed letters
+    if (!this.active || typing) return;
     const step = STEP * (event.shiftKey ? 4 : 1);
     const key = event.key.toLowerCase();   // Shift turns 's' into 'S'
     if (key === 'w' || key === 'arrowup') { this.moveTo(this.distance + step); event.preventDefault(); }
