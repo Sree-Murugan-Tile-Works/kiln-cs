@@ -69,6 +69,65 @@ export function setAllFolded(folded, state, onChange) {
   onChange();
 }
 
+/** Tell the rest of the page that the views changed size (main.js re-fits the top and side views). */
+export function announceLayoutChange() {
+  window.dispatchEvent(new Event('resize'));
+  window.dispatchEvent(new CustomEvent('layout-changed'));
+}
+
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+
+/** Limits and defaults of everything that can be dragged. Sizes in px for the panels, percent for the views. */
+export const LIMITS = {
+  left: { min: 140, max: 520 }, right: { min: 200, max: 640 },
+  orthoW: { min: 15, max: 60, initial: 30 }, topH: { min: 15, max: 85, initial: 50 }, belowH: { min: 15, max: 60, initial: 34 },
+};
+
+/** Apply stored sizes as CSS variables. A missing value keeps the stylesheet default. */
+export function applySizes(state) {
+  const app = document.getElementById('app'), stage = document.getElementById('stage');
+  const sizes = state.sizes ?? {};
+  const set = (element, name, value, unit) => (value == null ? element.style.removeProperty(name) : element.style.setProperty(name, `${value}${unit}`));
+  set(app, '--left-w', sizes.left, 'px');
+  set(app, '--right-w', sizes.right, 'px');
+  set(stage, '--ortho-w', sizes.orthoW, '%');
+  set(stage, '--top-h', sizes.topH, '%');
+  set(stage, '--below-h', sizes.belowH, '%');
+  stage.classList.toggle('views-below', !!state.viewsBelow);
+}
+
+/**
+ * Draggable dividers: between the left panel and the stage, the stage and the right panel, the 3D view and the
+ * top/side views, and between the top and the side view. Double-click a divider to reset it. Sizes are remembered.
+ */
+function bindSplitters(state, onChange) {
+  const app = document.getElementById('app'), stage = document.getElementById('stage');
+  const define = [
+    { id: 'sp-left', parent: app, key: 'left', value: (e) => e.clientX - app.getBoundingClientRect().left, area: 'panel' },
+    { id: 'sp-right', parent: app, key: 'right', value: (e) => app.getBoundingClientRect().right - e.clientX, area: 'panel' },
+    { id: 'sp-ortho-w', parent: stage, key: 'orthoW', value: (e) => { const r = stage.getBoundingClientRect(); return (r.right - e.clientX) / r.width * 100; } },
+    { id: 'sp-ortho-h', parent: stage, key: 'topH', value: (e) => { const r = stage.getBoundingClientRect(); return (e.clientY - r.top) / r.height * 100; } },
+    { id: 'sp-below', parent: stage, key: 'belowH', value: (e) => { const r = stage.getBoundingClientRect(); return (r.bottom - e.clientY) / r.height * 100; } },
+  ];
+  for (const spec of define) {
+    const bar = Object.assign(document.createElement('div'), { id: spec.id, className: 'splitter', title: 'Drag to resize, double-click to reset' });
+    spec.parent.append(bar);
+    const limits = LIMITS[spec.key];
+    let dragging = false;
+    bar.addEventListener('pointerdown', (e) => { dragging = true; bar.setPointerCapture(e.pointerId); bar.classList.add('active'); e.preventDefault(); });
+    bar.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      (state.sizes ??= {})[spec.key] = Math.round(clamp(spec.value(e), limits.min, limits.max) * 10) / 10;
+      applySizes(state);
+      window.dispatchEvent(new Event('resize'));
+    });
+    const end = () => { if (!dragging) return; dragging = false; bar.classList.remove('active'); onChange(); announceLayoutChange(); };
+    bar.addEventListener('pointerup', end);
+    bar.addEventListener('pointercancel', end);
+    bar.addEventListener('dblclick', () => { delete (state.sizes ??= {})[spec.key]; applySizes(state); onChange(); announceLayoutChange(); });
+  }
+}
+
 function addToolbarButton(id, label, title, onClick) {
   const button = Object.assign(document.createElement('button'), { id, textContent: label, title });
   button.addEventListener('click', onClick);
@@ -84,7 +143,7 @@ function bindPanelToggles(state, onChange) {
     document.getElementById(`btn-${side}`)?.classList.toggle('on', !hidden);
     (state.hidden ??= {})[side] = hidden;
     onChange();
-    window.dispatchEvent(new Event('resize'));   // the views change size
+    announceLayoutChange();
   };
   const buttons = { left: addToolbarButton('btn-left', 'Parts', 'Show or hide the left panel ([)', () => set('left', !app.classList.contains('hide-left'))),
                     right: addToolbarButton('btn-right', 'Chat', 'Show or hide the right panel (])', () => set('right', !app.classList.contains('hide-right'))) };
@@ -105,6 +164,16 @@ export function initLayout() {
   const save = () => saveState(state);
   for (const id of ['left', 'right']) makeFoldable(document.getElementById(id), state, save);
   bindPanelToggles(state, save);
+  applySizes(state);
+  bindSplitters(state, save);
+  const below = addToolbarButton('btn-below', 'Views below', 'Put the top and side views under the 3D view instead of beside it', () => {
+    state.viewsBelow = !state.viewsBelow;
+    below.classList.toggle('on', state.viewsBelow);
+    applySizes(state);
+    save();
+    announceLayoutChange();
+  });
+  below.classList.toggle('on', !!state.viewsBelow);
   addToolbarButton('btn-foldall', 'Fold all', 'Fold every panel section (click again to open them)', (e) => {
     const folding = e.currentTarget.dataset.mode !== 'open';
     setAllFolded(folding, state, save);

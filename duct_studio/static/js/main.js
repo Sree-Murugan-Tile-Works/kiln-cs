@@ -42,6 +42,7 @@ const orthoViews = Object.keys(ORTHO).map((id) => viewport.addView({
   id, el: document.getElementById(`view-${id}`), rotate: false, background: 0x10151a,
   camera: new THREE.OrthographicCamera(-5, 5, 5, -5, 0.01, 500),
 }));
+window.addEventListener('layout-changed', () => orthoViews.forEach((v) => frameOrthoView(v)));   // panels or views were resized: re-fit the top and side views
 const dimensions = new DimensionLayer(world, viewport);
 const section = new SectionTool(world, viewport, document.getElementById('cuts'));
 const selector = new Selector(world, viewport);
