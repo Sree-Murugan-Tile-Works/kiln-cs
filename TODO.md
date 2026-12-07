@@ -1,6 +1,7 @@
 # TODO
 
 ## In Progress
+- [ ] Duct Studio (3D duct model tool, `project/duct-studio-plan.md`): stages 0-9, one commit each; stage status tracked in `Claude_log.md` 2026-12-07
 - [ ] Reflash the CM5's built-in storage with Raspberry Pi OS 64-bit (desktop), hostname `KILNpi`, user `admin`: owner ran Imager 2026-12-02, flash **not yet verified**; next: confirm J2 is removed, connect Ethernet, SSH in and run the checks in `project/hardware-overview.md` §11.5.1 "Verifying the flash"
 
 - [ ] Pi Wi-Fi (`LRL-Home`): static 192.168.1.230 on 2.4 GHz works but drops every few minutes (signal about -79 dBm); best-effort only, use Ethernet 192.168.100.20. Findings in `Claude_log.md` 2026-12-04. Optional: better signal (position, antenna, USB adapter) and a router-side reservation for .230

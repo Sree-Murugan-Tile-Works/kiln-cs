@@ -1,0 +1,267 @@
+"""Build triangle meshes, named faces and dimension lines from the spec parts.
+
+Every part is built in a local frame (u, v across the section, w along the part, w = 0 at the start
+face) and mapped to world millimetres. Faces are named so that a click in the viewer, a chat message
+and the Fusion export all mean the same face:
+
+* round_tube: `outer`, `inner` (only if hollow), `end_start`, `end_end`
+* rect_tube:  `outer_+x` ... `outer_-z` (the four sides, named by world direction), `inner_...`
+  (only if hollow), `end_start`, `end_end`
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from .spec import AXES, Part, Spec
+
+ROUND_SEGMENTS = 72
+PLANAR_TOLERANCE = 1e-6
+WORLD_AXIS_NAMES = {(1, 0, 0): "x", (0, 1, 0): "y", (0, 0, 1): "z"}
+
+
+def _unit(v) -> np.ndarray:
+    v = np.asarray(v, dtype=float)
+    n = np.linalg.norm(v)
+    return v / n if n else v
+
+
+def _direction_name(vec) -> str:
+    """'+x', '-z' ... for a unit vector along a world axis."""
+    v = tuple(int(round(c)) for c in vec)
+    sign = "+" if sum(v) > 0 else "-"
+    return sign + WORLD_AXIS_NAMES[tuple(abs(c) for c in v)]
+
+
+class _Frame:
+    """Maps local (u, v, w) points and directions of one part to world coordinates."""
+
+    def __init__(self, part: Part):
+        axis, u, v = (np.array(a, dtype=float) for a in AXES[part.axis])
+        self.origin = np.array(part.origin, dtype=float)
+        self.axis, self.u, self.v = axis, u, v
+
+    def point(self, local) -> np.ndarray:
+        local = np.asarray(local, dtype=float)
+        return self.origin + local[..., 0:1] * self.u + local[..., 1:2] * self.v + local[..., 2:3] * self.axis
+
+    def vector(self, local) -> np.ndarray:
+        local = np.asarray(local, dtype=float)
+        return local[..., 0:1] * self.u + local[..., 1:2] * self.v + local[..., 2:3] * self.axis
+
+
+class _MeshBuilder:
+    """Collects triangles per named face; triangles are wound to face along the expected normal."""
+
+    def __init__(self, frame: _Frame):
+        self.frame = frame
+        self.positions: list[np.ndarray] = []
+        self.normals: list[np.ndarray] = []
+        self.indices: list[list[int]] = []
+        self.tri_face: list[int] = []
+        self.face_names: list[str] = []
+        self._count = 0
+
+    def _face_index(self, name: str) -> int:
+        if name not in self.face_names:
+            self.face_names.append(name)
+        return self.face_names.index(name)
+
+    def add_surface(self, face: str, local_pts, local_normals, triangles):
+        """Add vertices (local coords) with per-vertex normals and triangles (index triples)."""
+        pts = self.frame.point(np.asarray(local_pts, dtype=float))
+        nrm = self.frame.vector(np.asarray(local_normals, dtype=float))
+        nrm = nrm / np.linalg.norm(nrm, axis=1, keepdims=True)
+        base, fidx = self._count, self._face_index(face)
+        for a, b, c in triangles:
+            geometric = np.cross(pts[b] - pts[a], pts[c] - pts[a])
+            if np.dot(geometric, nrm[a] + nrm[b] + nrm[c]) < 0:  # wound the wrong way: flip
+                b, c = c, b
+            self.indices.append([base + a, base + b, base + c])
+            self.tri_face.append(fidx)
+        self.positions.append(pts)
+        self.normals.append(nrm)
+        self._count += len(pts)
+
+    def add_polygon(self, face: str, local_pts, local_normal):
+        """A flat convex polygon: one normal for all its vertices, triangulated as a fan."""
+        n = len(local_pts)
+        normals = [local_normal] * n
+        self.add_surface(face, local_pts, normals, [(0, i, i + 1) for i in range(1, n - 1)])
+
+    def finish(self):
+        positions = np.vstack(self.positions)
+        normals = np.vstack(self.normals)
+        return positions, normals, np.array(self.indices, dtype=int), np.array(self.tri_face, dtype=int)
+
+
+def _rect_corners(a: float, b: float, w: float) -> list[tuple[float, float, float]]:
+    """Corners of a rectangle of full size a x b at depth w, counter-clockwise in (u, v)."""
+    return [(a / 2, -b / 2, w), (a / 2, b / 2, w), (-a / 2, b / 2, w), (-a / 2, -b / 2, w)]
+
+
+def _build_rect(part: Part, builder: _MeshBuilder, frame: _Frame):
+    a0, b0 = part.size
+    a1, b1 = part.size_end
+    wall, length = part.wall, part.length
+    hollow = wall > 0
+    # Side directions in local (u, v), with the world name of each side.
+    sides = [((1, 0), frame.u), ((0, 1), frame.v), ((-1, 0), -frame.u), ((0, -1), -frame.v)]
+    outer0, outer1 = _rect_corners(a0, b0, 0), _rect_corners(a1, b1, length)
+    inner0 = _rect_corners(a0 - 2 * wall, b0 - 2 * wall, 0)
+    inner1 = _rect_corners(a1 - 2 * wall, b1 - 2 * wall, length)
+    # corner i and i+1 bound side i: (+u), (+v), (-u), (-v)
+    for i, ((du, dv), world_dir) in enumerate(sides):
+        name = _direction_name(world_dir)
+        j = (i + 1) % 4
+        builder.add_polygon(f"outer_{name}", [outer0[i], outer0[j], outer1[j], outer1[i]], (du, dv, 0))
+        if hollow:
+            builder.add_polygon(f"inner_{name}", [inner0[i], inner0[j], inner1[j], inner1[i]], (-du, -dv, 0))
+    for face, outer, inner, w, normal in (("end_start", outer0, inner0, 0, (0, 0, -1)),
+                                          ("end_end", outer1, inner1, length, (0, 0, 1))):
+        if hollow:
+            for i in range(4):
+                j = (i + 1) % 4
+                builder.add_polygon(face, [outer[i], outer[j], inner[j], inner[i]], normal)
+        else:
+            builder.add_polygon(face, outer, normal)
+
+
+def _build_round(part: Part, builder: _MeshBuilder):
+    r0, r1 = part.od / 2, part.od_end / 2
+    wall, length = part.wall, part.length
+    hollow = wall > 0
+    angles = np.linspace(0, 2 * math.pi, ROUND_SEGMENTS + 1)
+    cos, sin = np.cos(angles), np.sin(angles)
+    n = len(angles)
+
+    def ring(radius: float, w: float) -> np.ndarray:
+        return np.column_stack([radius * cos, radius * sin, np.full(n, w)])
+
+    def wall_surface(face: str, radius0: float, radius1: float, outward: bool):
+        pts = np.vstack([ring(radius0, 0), ring(radius1, length)])
+        slope = (radius0 - radius1) / length
+        sign = 1 if outward else -1
+        radial = np.column_stack([sign * cos, sign * sin, np.full(n, sign * slope)])
+        tris = []
+        for i in range(n - 1):
+            tris += [(i, i + 1, n + i), (i + 1, n + i + 1, n + i)]
+        builder.add_surface(face, pts, np.vstack([radial, radial]), tris)
+
+    wall_surface("outer", r0, r1, outward=True)
+    if hollow:
+        wall_surface("inner", r0 - wall, r1 - wall, outward=False)
+    for face, radius, w, nz in (("end_start", r0, 0, -1), ("end_end", r1, length, 1)):
+        if hollow:
+            pts = np.vstack([ring(radius, w), ring(radius - wall, w)])
+            tris = []
+            for i in range(n - 1):
+                tris += [(i, i + 1, n + i), (i + 1, n + i + 1, n + i)]
+        else:
+            pts = np.vstack([[(0.0, 0.0, w)], ring(radius, w)])
+            tris = [(0, i + 1, i + 2) for i in range(n - 1)]
+        builder.add_surface(face, pts, np.tile([0, 0, nz], (len(pts), 1)), tris)
+
+
+def _face_info(part_id: str, name: str, positions, indices) -> dict:
+    """Area, centroid, mean normal and (if flat) the sketch plane of one face."""
+    a, b, c = (positions[indices[:, k]] for k in range(3))
+    cross = np.cross(b - a, c - a)
+    areas = np.linalg.norm(cross, axis=1) / 2
+    area = float(areas.sum())
+    centroid = ((a + b + c) / 3 * areas[:, None]).sum(axis=0) / area
+    unit = cross / np.linalg.norm(cross, axis=1, keepdims=True)
+    normal = _unit((unit * areas[:, None]).sum(axis=0))
+    planar = bool(np.all(unit @ normal > 1 - PLANAR_TOLERANCE))
+    info = {"id": f"{part_id}/{name}", "name": name, "area_mm2": round(area, 1),
+            "centroid": [round(float(x), 2) for x in centroid], "planar": planar, "plane": None}
+    if planar:
+        up = np.array([0.0, 0.0, 1.0]) if abs(normal[2]) < 0.9 else np.array([0.0, 1.0, 0.0])
+        v = _unit(up - np.dot(up, normal) * normal)
+        u = _unit(np.cross(v, normal))
+        info["plane"] = {"origin": info["centroid"], "normal": [round(float(x), 6) for x in normal],
+                         "u": [round(float(x), 6) for x in u], "v": [round(float(x), 6) for x in v]}
+    return info
+
+
+def part_dimensions(part: Part) -> list[dict]:
+    """Dimension lines for the viewer: id, label, value (mm) and two world end points."""
+    frame = _Frame(part)
+    if part.kind == "round_tube":
+        half_u = half_v = max(part.od, part.od_end) / 2
+    else:
+        half_u, half_v = max(part.size[0], part.size_end[0]) / 2, max(part.size[1], part.size_end[1]) / 2
+    offset = max(half_u, half_v) * 1.15
+
+    def line(key: str, label: str, value: float, p0, p1) -> dict:
+        return {"id": f"{part.id}/{key}", "label": label, "value": round(value, 2),
+                "p0": [round(float(x), 2) for x in frame.point(p0)],
+                "p1": [round(float(x), 2) for x in frame.point(p1)]}
+
+    dims = [line("length", "L", part.length, (offset, 0, 0), (offset, 0, part.length))]
+    if part.kind == "round_tube":
+        dims.append(line("od", "OD", part.od, (-part.od / 2, 0, 0), (part.od / 2, 0, 0)))
+        if part.od_end != part.od:
+            dims.append(line("od_end", "OD end", part.od_end, (-part.od_end / 2, 0, part.length),
+                             (part.od_end / 2, 0, part.length)))
+    else:
+        (a0, b0), (a1, b1) = part.size, part.size_end
+        dims.append(line("size_u", "W", a0, (-a0 / 2, 0, 0), (a0 / 2, 0, 0)))
+        dims.append(line("size_v", "D", b0, (0, -b0 / 2, 0), (0, b0 / 2, 0)))
+        if (a1, b1) != (a0, b0):
+            dims.append(line("size_u_end", "W end", a1, (-a1 / 2, 0, part.length), (a1 / 2, 0, part.length)))
+            dims.append(line("size_v_end", "D end", b1, (0, -b1 / 2, part.length), (0, b1 / 2, part.length)))
+    return dims
+
+
+def build_part_mesh(part: Part) -> dict:
+    """Mesh, faces and dimension lines of one part, as plain lists ready for JSON."""
+    frame = _Frame(part)
+    builder = _MeshBuilder(frame)
+    if part.kind == "round_tube":
+        _build_round(part, builder)
+    else:
+        _build_rect(part, builder, frame)
+    positions, normals, indices, tri_face = builder.finish()
+    faces = []
+    for fi, name in enumerate(builder.face_names):
+        mask = tri_face == fi
+        faces.append(_face_info(part.id, name, positions, indices[mask]))
+    return {
+        "id": part.id, "label": part.label, "kind": part.kind, "material": part.material,
+        "axis": part.axis, "origin": list(part.origin), "length": part.length, "wall": part.wall,
+        "note": part.note,
+        "positions": np.round(positions, 2).ravel().tolist(),
+        "normals": np.round(normals, 5).ravel().tolist(),
+        "indices": indices.ravel().tolist(),
+        "tri_face": tri_face.tolist(),
+        "faces": faces,
+        "dimensions": part_dimensions(part),
+        "_bounds": (positions.min(axis=0).tolist(), positions.max(axis=0).tolist()),
+    }
+
+
+def build_model(spec: Spec) -> dict:
+    """Everything the viewer needs: materials, all part meshes, the flow centreline and bounds."""
+    parts = [build_part_mesh(p) for p in spec.parts]
+    mins = np.min([p["_bounds"][0] for p in parts], axis=0)
+    maxs = np.max([p["_bounds"][1] for p in parts], axis=0)
+    for p in parts:
+        del p["_bounds"]
+    return {
+        "name": spec.name, "units": spec.units, "materials": spec.materials, "parts": parts,
+        "centerline": [list(pt) for pt in spec.centerline],
+        "bounds": {"min": mins.round(2).tolist(), "max": maxs.round(2).tolist()},
+    }
+
+
+def dimension_table(spec: Spec) -> list[dict]:
+    """Key dimensions as table rows: part, name, value in mm."""
+    rows = []
+    for p in spec.parts:
+        for d in part_dimensions(p):
+            rows.append({"part": p.id, "name": d["label"], "value": d["value"]})
+        if p.wall:
+            rows.append({"part": p.id, "name": "wall", "value": round(p.wall, 2)})
+    return rows

@@ -1,0 +1,171 @@
+"""Load and validate the duct model spec (YAML).
+
+The spec is the single source of truth for the viewer, the face selection and the Fusion 360
+export. Coordinates are millimetres, right-handed, Z up.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+KINDS = ("round_tube", "rect_tube")
+
+# Axis name -> (unit vector along the part, cross-section axis u, cross-section axis v).
+# (u, v, axis) is a cyclic permutation of (x, y, z), so the local frame is right-handed for a "+" axis.
+AXES = {
+    "+x": ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
+    "-x": ((-1, 0, 0), (0, 1, 0), (0, 0, 1)),
+    "+y": ((0, 1, 0), (0, 0, 1), (1, 0, 0)),
+    "-y": ((0, -1, 0), (0, 0, 1), (1, 0, 0)),
+    "+z": ((0, 0, 1), (1, 0, 0), (0, 1, 0)),
+    "-z": ((0, 0, -1), (1, 0, 0), (0, 1, 0)),
+}
+
+DEFAULT_MATERIALS = {
+    "metal": {"label": "Metal (steel)", "color": "#8e9aa7"},
+    "brick": {"label": "Brick", "color": "#b2563a"},
+}
+
+
+class SpecError(ValueError):
+    """The spec file is missing, unreadable or breaks a rule. The message names the part and field."""
+
+
+@dataclass(frozen=True)
+class Part:
+    """One primitive. Sizes are the OUTER size; `wall` 0 means a solid part."""
+    id: str
+    label: str
+    kind: str
+    material: str
+    origin: tuple[float, float, float]   # centre of the start face
+    axis: str                            # direction the part extends, e.g. "+x"
+    length: float
+    wall: float
+    # round_tube: diameters at start and end (equal = cylinder, different = cone)
+    od: float | None = None
+    od_end: float | None = None
+    # rect_tube: (u, v) outer size at start and end (equal = prism, different = frustum)
+    size: tuple[float, float] | None = None
+    size_end: tuple[float, float] | None = None
+    note: str = ""
+
+
+@dataclass(frozen=True)
+class Spec:
+    name: str
+    units: str
+    materials: dict
+    parts: tuple[Part, ...]
+    centerline: tuple[tuple[float, float, float], ...] = ()
+    raw: dict = field(default_factory=dict, compare=False)
+
+    def part(self, part_id: str) -> Part:
+        for p in self.parts:
+            if p.id == part_id:
+                return p
+        raise KeyError(part_id)
+
+
+def _num(value, where: str, positive: bool = True) -> float:
+    """A finite number, positive unless `positive` is False (then zero or more)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise SpecError(f"{where}: expected a number, got {value!r}")
+    if positive and value <= 0:
+        raise SpecError(f"{where}: must be greater than 0, got {value}")
+    if not positive and value < 0:
+        raise SpecError(f"{where}: must not be negative, got {value}")
+    return float(value)
+
+
+def _vec(value, n: int, where: str, positive: bool = False) -> tuple[float, ...]:
+    if not isinstance(value, (list, tuple)) or len(value) != n:
+        raise SpecError(f"{where}: expected a list of {n} numbers, got {value!r}")
+    out = []
+    for i, v in enumerate(value):
+        if positive:
+            out.append(_num(v, f"{where}[{i}]"))
+        elif isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            raise SpecError(f"{where}[{i}]: expected a number, got {v!r}")
+        else:
+            out.append(float(v))
+    return tuple(out)
+
+
+def _parse_part(raw: dict, index: int, materials: dict) -> Part:
+    if not isinstance(raw, dict):
+        raise SpecError(f"parts[{index}]: expected a mapping")
+    pid = raw.get("id")
+    if not isinstance(pid, str) or not pid or "/" in pid or " " in pid:
+        raise SpecError(f"parts[{index}].id: needs a non-empty text without spaces or '/', got {pid!r}")
+    where = f"part '{pid}'"
+    kind = raw.get("kind")
+    if kind not in KINDS:
+        raise SpecError(f"{where}.kind: must be one of {KINDS}, got {kind!r}")
+    material = raw.get("material")
+    if material not in materials:
+        raise SpecError(f"{where}.material: must be one of {sorted(materials)}, got {material!r}")
+    axis = raw.get("axis")
+    if axis not in AXES:
+        raise SpecError(f"{where}.axis: must be one of {sorted(AXES)}, got {axis!r}")
+    origin = _vec(raw.get("origin"), 3, f"{where}.origin")
+    length = _num(raw.get("length"), f"{where}.length")
+    wall = _num(raw.get("wall", 0), f"{where}.wall", positive=False)
+    common = dict(id=pid, label=str(raw.get("label", pid)), kind=kind, material=material,
+                  origin=origin, axis=axis, length=length, wall=wall, note=str(raw.get("note", "")))
+
+    if kind == "round_tube":
+        od = _num(raw.get("od"), f"{where}.od")
+        od_end = _num(raw.get("od_end", od), f"{where}.od_end")
+        if "bore" in raw:  # inner diameter given instead of a wall thickness
+            inner = _num(raw["bore"], f"{where}.bore")
+            wall = (od - inner) / 2
+            if wall <= 0:
+                raise SpecError(f"{where}.bore: inner diameter {inner} must be smaller than od {od}")
+            common["wall"] = wall
+        if wall and wall * 2 >= min(od, od_end):
+            raise SpecError(f"{where}.wall: {wall} leaves no opening in a {min(od, od_end)} mm diameter")
+        return Part(**common, od=od, od_end=od_end)
+
+    size = _vec(raw.get("size"), 2, f"{where}.size", positive=True)
+    size_end = _vec(raw.get("size_end", list(size)), 2, f"{where}.size_end", positive=True)
+    if wall and wall * 2 >= min(size + size_end):
+        raise SpecError(f"{where}.wall: {wall} leaves no opening in a {min(size + size_end)} mm section")
+    return Part(**common, size=size, size_end=size_end)
+
+
+def parse_spec(raw: dict) -> Spec:
+    """Validate a spec mapping (already loaded from YAML) and return a Spec."""
+    if not isinstance(raw, dict):
+        raise SpecError("spec: expected a mapping at the top level")
+    if raw.get("units", "mm") != "mm":
+        raise SpecError(f"units: only 'mm' is supported, got {raw.get('units')!r}")
+    materials = {**DEFAULT_MATERIALS, **(raw.get("materials") or {})}
+    parts_raw = raw.get("parts")
+    if not isinstance(parts_raw, list) or not parts_raw:
+        raise SpecError("parts: needs a non-empty list")
+    parts = tuple(_parse_part(p, i, materials) for i, p in enumerate(parts_raw))
+    ids = [p.id for p in parts]
+    duplicates = sorted({i for i in ids if ids.count(i) > 1})
+    if duplicates:
+        raise SpecError(f"parts: duplicate ids {duplicates}")
+    centerline = tuple(_vec(p, 3, f"centerline[{i}]") for i, p in enumerate(raw.get("centerline") or []))
+    return Spec(name=str(raw.get("name", "Duct")), units="mm", materials=materials, parts=parts,
+                centerline=centerline, raw=raw)
+
+
+def load_spec(path: str | Path) -> Spec:
+    """Read a YAML spec file. Raises SpecError for a missing file, bad YAML or a rule violation."""
+    path = Path(path)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise SpecError(f"cannot read {path}: {exc}") from exc
+    try:
+        raw = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise SpecError(f"{path.name}: invalid YAML: {exc}") from exc
+    return parse_spec(raw)
