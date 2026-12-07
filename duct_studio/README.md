@@ -1,0 +1,52 @@
+# Duct Studio
+
+A local web tool for building the 3D model of the kiln exhaust duct together with Claude.
+Plan and decisions: `project/duct-studio-plan.md`.
+
+## Run
+
+```bash
+# from the project root, virtualenv active
+python -m duct_studio          # http://127.0.0.1:5003
+python -m pytest tests/duct_studio
+```
+
+## What you can do
+
+| Area | How |
+|------|-----|
+| Look around | drag = orbit, right drag / middle = pan, wheel = zoom; view buttons Iso/Front/Back/Left/Right/Top/Bottom |
+| Three views | 3D, top and side (orthographic, zoom and pan each); "3D only" hides the others |
+| See inside | Section cut per axis (slider or typed mm, flip side), "Half section", x-ray per material, **Enter duct** to fly along the flow path (drag to look, W/S or arrows to move) |
+| Select | click a face (shift = add, Alt = the face behind); the right panel shows part, material, area, centre, normal |
+| Sketch on a face | select one flat face, **New sketch**, pick line / polyline / rect / circle, click to place points (snap step in mm), edit numbers in the list; saved to `model/sketches.yaml` |
+| Measure | **Measure**, click two points (they snap to corners), **Save** to keep it as a dimension in `model/annotations.yaml` |
+| Chat | type in the Chat box; faces, sketch, view and a screenshot go along (tick boxes) |
+| History | every change to `model/duct.yaml` is snapshotted with a summary; **restore** puts a version back |
+| Export | **Fusion script** and **OBJ mesh** in the toolbar |
+
+## The model: `model/duct.yaml`
+
+Millimetres, Z up. Parts are `round_tube` or `rect_tube` with `origin` (centre of the start face), `axis`
+(`+x` ... `-z`), `length`, outer size (`od` / `size`, plus `od_end` / `size_end` for tapers), `wall`
+(0 = solid; `bore` instead of `wall` for a plate) and `material` (`metal` / `brick`).
+Face ids are `part/face`: `outer`, `inner`, `end_start`, `end_end` for round parts; `outer_+y`, `inner_-z` ...
+for rectangular parts. Edit the file by hand or ask Claude; the open page reloads itself and keeps your view.
+
+## Talking to Claude
+
+The chat box writes to `state/chat.jsonl`. In Claude Code, run the watcher so messages arrive:
+
+```bash
+python -m duct_studio.chat watch          # prints each new message with its selection, sketch, view, screenshot path
+python -m duct_studio.chat reply "text"   # appears in the chat panel
+python -m duct_studio.chat unread         # messages without an answer yet
+```
+
+## Fusion 360
+
+1. Download the script (toolbar **Fusion script**, or `python -m duct_studio.fusion_export --out duct_fusion360.py`).
+2. In Fusion: Utilities > Add-Ins > Scripts and Add-Ins > **+** > Create script, replace the file's text, open an empty design (modelling orientation Z up), run it.
+3. It creates user parameters (`chimney_length`, `duct_1_od`, ...), one component per part (extrude, or loft for tapers, wall as a cut) and the saved sketches. Warnings come up in the final message box.
+
+The script is tested here against a mock of the Fusion API, not against Fusion itself. First run in Fusion is the real test: report any message it shows.

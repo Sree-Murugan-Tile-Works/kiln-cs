@@ -1,0 +1,198 @@
+"""Duct Studio export for Autodesk Fusion 360.
+
+HOW TO RUN: in Fusion choose Utilities > Add-Ins > Scripts and Add-Ins, press the green + next to
+"My Scripts", pick "Create script" (Python), and replace the generated .py file with this one.
+Open or create an EMPTY design first. Set the modelling orientation to Z up
+(Preferences > General > Default modeling orientation) so the model stands the right way.
+
+What it makes
+  * user parameters for every dimension (mm), named <part>_length, <part>_od, <part>_wall ...
+  * one component per part, built along +Z from the origin and then moved into place
+    (straight parts are extrusions, tapered parts are lofts; walls are cuts)
+  * one component per saved sketch, holding the sketch geometry on the face plane
+The extrude lengths, tapers and circle diameters are driven by the user parameters; change a
+parameter and the model follows. Rectangle sizes are linked where Fusion allows it (see warnings).
+"""
+import json
+import traceback
+
+import adsk.core
+import adsk.fusion
+
+DATA = json.loads(r'''@@DATA@@''')
+
+MM_TO_CM = 0.1          # the Fusion API works in centimetres
+warnings = []
+
+
+def point(x, y, z=0.0):
+    return adsk.core.Point3D.create(x * MM_TO_CM, y * MM_TO_CM, z * MM_TO_CM)
+
+
+def expression(text):
+    return adsk.core.ValueInput.createByString(text)
+
+
+def add_parameters(design):
+    for item in DATA["parameters"]:
+        existing = design.userParameters.itemByName(item["name"])
+        value = f'{item["value_mm"]} mm'
+        if existing:
+            existing.expression = value
+        else:
+            design.userParameters.add(item["name"], expression(value), "mm", item["comment"])
+
+
+def place(occurrence, frame):
+    """Move a component so that its local X, Y, Z axes become the given world axes at the given origin."""
+    matrix = adsk.core.Matrix3D.create()
+    origin = frame["origin_mm"]
+    matrix.setWithCoordinateSystem(point(*origin), adsk.core.Vector3D.create(*frame["x"]),
+                                   adsk.core.Vector3D.create(*frame["y"]), adsk.core.Vector3D.create(*frame["z"]))
+    occurrence.transform2 = matrix
+
+
+def new_component(root, name, frame):
+    occurrence = root.occurrences.addNewComponent(adsk.core.Matrix3D.create())
+    occurrence.component.name = name
+    place(occurrence, frame)
+    return occurrence.component
+
+
+def link(parameter_owner, expr, what):
+    """Drive a sketch dimension from a user parameter; Fusion refusing is reported, not fatal."""
+    try:
+        parameter_owner.parameter.expression = expr
+    except Exception as error:   # noqa: BLE001 - the Fusion API raises plain RuntimeError
+        warnings.append(f"{what}: could not link to {expr} ({error})")
+
+
+def draw_section(component, plane, part, end, inner):
+    """Sketch one cross-section (outer or inner outline, at the start or the end) and return its profile."""
+    sketch = component.sketches.add(plane)
+    sketch.name = f'{part["id"]} {"inner" if inner else "outer"} {"end" if end else "start"}'
+    names = part["params"]
+    suffix = "_end" if end else ""
+    wall = names.get("wall")
+    if part["kind"] == "round_tube":
+        diameter = part["od_end"] if end else part["od"]
+        if inner:
+            diameter -= 2 * part["wall"]
+        circle = sketch.sketchCurves.sketchCircles.addByCenterRadius(point(0, 0), diameter / 2 * MM_TO_CM)
+        base = names.get("od_end" if end and "od_end" in names else "od")
+        expr = f"{base} - 2 * {wall}" if inner else base
+        try:
+            dim = sketch.sketchDimensions.addDiameterDimension(circle, point(diameter, diameter))
+            link(dim, expr, f'{part["id"]} diameter')
+        except Exception as error:   # noqa: BLE001
+            warnings.append(f'{part["id"]}: no diameter dimension ({error})')
+    else:
+        width, depth = part["size_end"] if end else part["size"]
+        if inner:
+            width, depth = width - 2 * part["wall"], depth - 2 * part["wall"]
+        lines = sketch.sketchCurves.sketchLines.addCenterPointRectangle(point(0, 0), point(width / 2, depth / 2))
+        w_name = names.get("w_end" if end and "w_end" in names else "w")
+        d_name = names.get("d_end" if end and "d_end" in names else "d")
+        w_expr = f"{w_name} - 2 * {wall}" if inner else w_name
+        d_expr = f"{d_name} - 2 * {wall}" if inner else d_name
+        try:
+            horizontal = sketch.sketchDimensions.addDistanceDimension(
+                lines.item(0).startSketchPoint, lines.item(0).endSketchPoint,
+                adsk.fusion.DimensionOrientations.HorizontalDimensionOrientation, point(0, -depth))
+            link(horizontal, w_expr, f'{part["id"]} width')
+            vertical = sketch.sketchDimensions.addDistanceDimension(
+                lines.item(1).startSketchPoint, lines.item(1).endSketchPoint,
+                adsk.fusion.DimensionOrientations.VerticalDimensionOrientation, point(width, 0))
+            link(vertical, d_expr, f'{part["id"]} depth')
+        except Exception as error:   # noqa: BLE001
+            warnings.append(f'{part["id"]}: no rectangle dimensions ({error})')
+    return sketch.profiles.item(0)
+
+
+def offset_plane(component, length_param):
+    plane_input = component.constructionPlanes.createInput()
+    plane_input.setByOffset(component.xYConstructionPlane, expression(length_param))
+    return component.constructionPlanes.add(plane_input)
+
+
+def build_solid(component, part, inner):
+    """The outer solid (new body) or the inner void (cut), as an extrusion or a loft."""
+    operation = (adsk.fusion.FeatureOperations.CutFeatureOperation if inner
+                 else adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
+    length_name = part["params"]["length"]
+    start = draw_section(component, component.xYConstructionPlane, part, end=False, inner=inner)
+    if part["tapered"]:
+        end = draw_section(component, offset_plane(component, length_name), part, end=True, inner=inner)
+        loft_input = component.features.loftFeatures.createInput(operation)
+        loft_input.loftSections.add(start)
+        loft_input.loftSections.add(end)
+        loft_input.isSolid = True
+        return component.features.loftFeatures.add(loft_input)
+    extrude_input = component.features.extrudeFeatures.createInput(start, operation)
+    extrude_input.setDistanceExtent(False, expression(length_name))
+    return component.features.extrudeFeatures.add(extrude_input)
+
+
+def build_part(root, part):
+    component = new_component(root, part["id"], part["frame"])
+    feature = build_solid(component, part, inner=False)
+    if part["wall"] > 0:
+        build_solid(component, part, inner=True)
+    try:
+        body = feature.bodies.item(0)
+        body.name = f'{part["id"]} [{part["material"]}]'
+    except Exception as error:   # noqa: BLE001
+        warnings.append(f'{part["id"]}: could not name the body ({error})')
+    return component
+
+
+def draw_shape(sketch, shape):
+    lines, circles = sketch.sketchCurves.sketchLines, sketch.sketchCurves.sketchCircles
+    kind = shape["type"]
+    if kind == "line":
+        lines.addByTwoPoints(point(shape["a1"], shape["b1"]), point(shape["a2"], shape["b2"]))
+    elif kind == "rect":
+        lines.addTwoPointRectangle(point(shape["a"], shape["b"]), point(shape["a"] + shape["w"], shape["b"] + shape["h"]))
+    elif kind == "circle":
+        circles.addByCenterRadius(point(shape["a"], shape["b"]), shape["r"] * MM_TO_CM)
+    elif kind == "polyline":
+        pts = shape["points"]
+        for first, second in zip(pts, pts[1:]):
+            lines.addByTwoPoints(point(*first), point(*second))
+
+
+def build_sketch(root, item):
+    component = new_component(root, f'sketch {item["name"]}', item["frame"])
+    sketch = component.sketches.add(component.xYConstructionPlane)
+    sketch.name = item["name"]
+    for shape in item["shapes"]:
+        draw_shape(sketch, shape)
+    return component
+
+
+def run(context):
+    app = adsk.core.Application.get()
+    ui = app.userInterface
+    try:
+        design = adsk.fusion.Design.cast(app.activeProduct)
+        if design is None:
+            ui.messageBox("Open a design first.")
+            return
+        root = design.rootComponent
+        add_parameters(design)
+        for part in DATA["parts"]:
+            try:
+                build_part(root, part)
+            except Exception:   # noqa: BLE001 - keep going so one bad part does not stop the rest
+                warnings.append(f'{part["id"]}: failed\n{traceback.format_exc()}')
+        for item in DATA["sketches"]:
+            try:
+                build_sketch(root, item)
+            except Exception:   # noqa: BLE001
+                warnings.append(f'sketch {item["name"]}: failed\n{traceback.format_exc()}')
+        summary = f'Duct Studio: {len(DATA["parts"])} parts, {len(DATA["sketches"])} sketches, {len(DATA["parameters"])} parameters.'
+        if warnings:
+            summary += "\n\nWarnings:\n" + "\n".join(warnings[:15])
+        ui.messageBox(summary)
+    except Exception:   # noqa: BLE001
+        ui.messageBox("Duct Studio export failed:\n" + traceback.format_exc())

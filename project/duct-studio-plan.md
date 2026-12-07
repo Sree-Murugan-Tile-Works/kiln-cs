@@ -16,8 +16,8 @@ end the model moves to Fusion 360. Written 2026-12-07.
 3. **Stable face ids** `part_id/face`, for example `chimney/outer_+x`, `duct_1/inner`, `plate/end_start`.
    Rectangular parts name side faces by world axis; round parts have `outer`, `inner`; every part has
    `end_start` and `end_end`.
-4. **Chat bridge by file.** The chat box posts to the server, which appends to
-   `duct_studio/state/inbox.jsonl` (text, selected faces, sketch, camera, screenshot path). Claude
+4. **Chat bridge by file.** The chat box posts to the server, which appends to one log,
+   `duct_studio/state/chat.jsonl` (text, selected faces, sketch, camera, screenshot path). Claude
    watches it (`python -m duct_studio.chat watch`) and replies with
    `python -m duct_studio.chat reply "..."`, which lands in the chat panel. Claude then edits the spec
    and the viewer reloads itself. Option left for later: have the server call the Claude API directly.
@@ -40,12 +40,16 @@ end the model moves to Fusion 360. Written 2026-12-07.
 | 4 | Selection | hover and click faces, multi-select, face info panel |
 | 5 | Sketch on face | 2D sketch overlay on a planar face, saved to `sketches.yaml` |
 | 6 | Chat | chat panel, inbox/outbox bridge, selection, sketch and screenshot attached |
-| 7 | Live reload and history | reload on spec change, spec version list through git |
+| 7 | Live reload and history | reload on spec change (SSE), snapshot of every spec version with a change summary and restore (not git: works on uncommitted edits) |
 | 8 | Dimensions | measure tool, saved annotations, key-dimension table |
-| 9 | Fusion 360 export | generated Fusion Python script with named parameters |
+| 9 | Fusion 360 export | generated Fusion Python script with named parameters; OBJ mesh as fallback (STEP needs a CAD kernel, not available) |
 
 ## Dev machine versus hardware
 
 Everything here is software and is tested on the dev machine (pytest for Python, `node --check` for JS
 syntax, headless browser screenshots for the viewer). Only stage 9 needs a real application:
 Fusion 360. Claude cannot run it, so the owner runs the generated script once and reports errors.
+
+## Status
+
+All ten stages built and committed 2026-12-07 (one commit each, tests run at each stage). See `duct_studio/README.md`. The Fusion script is tested against a mock of the Fusion API only; the first run inside Fusion is still to be done by the owner.

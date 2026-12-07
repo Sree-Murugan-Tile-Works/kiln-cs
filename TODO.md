@@ -1,13 +1,14 @@
 # TODO
 
 ## In Progress
-- [ ] Duct Studio (3D duct model tool, `project/duct-studio-plan.md`): stages 0-9, one commit each; stage status tracked in `Claude_log.md` 2026-12-07
+- [ ] Duct Studio: run the generated Fusion 360 script once in real Fusion and report what it says (`duct_studio/README.md`); replace the placeholder dimensions in `duct_studio/model/duct.yaml` (flue, fan, duct lengths, wall thicknesses) with real ones
 - [ ] Reflash the CM5's built-in storage with Raspberry Pi OS 64-bit (desktop), hostname `KILNpi`, user `admin`: owner ran Imager 2026-12-02, flash **not yet verified**; next: confirm J2 is removed, connect Ethernet, SSH in and run the checks in `project/hardware-overview.md` §11.5.1 "Verifying the flash"
 
 - [ ] Pi Wi-Fi (`LRL-Home`): static 192.168.1.230 on 2.4 GHz works but drops every few minutes (signal about -79 dBm); best-effort only, use Ethernet 192.168.100.20. Findings in `Claude_log.md` 2026-12-04. Optional: better signal (position, antenna, USB adapter) and a router-side reservation for .230
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
+- [x] Duct Studio 3D duct tool, stages 0-9 (viewer, top/side views, see-inside, selection, sketch, chat bridge, live reload and history, measure, Fusion export) — 2026-12-07, commits e137552 to this stage, 210 tests in `tests/duct_studio`
 - [x] `calc_pv` changed to the legacy LabVIEW form (absolute pressure = gauge + 101325 Pa, T = °C + 273, `* 1000` outside the root) with golden tests from 12 real logged rows (`tests/fan_ctrl/golden_flow_points.csv`) in `tests/fan_ctrl/test_calculation.py`; `sim/instruments.py` now feeds °C; sim tests, `sim/report.py` prose, `simulation-report.md`, `pid-fan-report.md` (§3.5: the non-monotonic value and runaway were artefacts of the old code) and figures regenerated; full suite 744 passed (2026-12-06)
 - [x] Old control-system data analysed (2026-12-06): `tools/kiln_logs.py` (loaders), `clean_logs.py` (abnormal-data flags), `legacy_flow.py` + `compare_legacy_flow.py` (legacy formula fitted: gauge pressure + 101325 Pa, `* 1000` outside the root, 0.18 % rms over 2021-07 to 2026-11), `weather_vs_kiln.py` (hourly join with `data/weather.db`, `project/weather-vs-kiln.png`), 51 tests in `tests/tools/`; full suite 712 passed; data format, units, stops (incl. the Nov 2026 kiln stop) and weather findings in `project/kiln-log-data.md`. Found that today's `calc_pv` is 2.2 times off the legacy formula when fed gauge pressures
 - [x] Weather overview picture `tools/plot_weather.py` -> `project/weather-overview.png` (7 time-series panels incl. wind speed/gusts at 10 and 100 m, wind rose, wind by month and hour), 14 tests in `tests/tools/test_plot_weather.py`; data source and grid cells documented in `project/weather-data.md`; fixed the `fetch_weather.py` docstring about ERA5-Land; full suite 661 passed (2026-12-05)

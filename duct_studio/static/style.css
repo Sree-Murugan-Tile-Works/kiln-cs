@@ -92,3 +92,6 @@ li .del { margin-left:auto; padding:0 6px; }
 #dim-table td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
 #dim-table tr.group td { color:var(--muted); font-size:11px; padding-top:6px; border:0; }
 #measure-result { min-height:2.6em; }
+
+a.button { background:#27303a; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:3px 9px; text-decoration:none; }
+a.button:hover { background:#31404e; }

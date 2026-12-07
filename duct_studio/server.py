@@ -9,8 +9,10 @@ from .annotations import (ANNOTATIONS_FILE, AnnotationError, load_annotations, s
                           validate_annotations)
 from .chat import ChatError, append_message, read_messages
 from .events import sse_stream
+from .fusion_export import generate_script
 from .geometry import build_model, dimension_table
 from .history import content_hash, list_snapshots, restore, snapshot_if_changed
+from .mesh_export import to_obj
 from .sketches import SKETCHES_FILE, SketchError, load_sketches, save_sketches, validate_sketches
 from .spec import SpecError, load_spec
 
@@ -120,6 +122,24 @@ def create_app(model_dir: Path | str = DEFAULT_MODEL_DIR, state_dir: Path | str 
             return jsonify({"error": str(exc)}), 400
         save_annotations(app.config["MODEL_DIR"] / ANNOTATIONS_FILE, annotations)
         return jsonify({"annotations": annotations})
+
+    @app.get("/api/export/fusion")
+    def api_export_fusion():
+        """A Fusion 360 script that rebuilds the model from its dimensions."""
+        try:
+            script = generate_script(load_spec(spec_path()), load_sketches(app.config["MODEL_DIR"] / SKETCHES_FILE))
+        except (SpecError, SketchError, ValueError) as exc:
+            return jsonify({"error": str(exc)}), 422
+        return Response(script, mimetype="text/x-python",
+                        headers={"Content-Disposition": "attachment; filename=duct_fusion360.py"})
+
+    @app.get("/api/export/mesh.obj")
+    def api_export_obj():
+        try:
+            obj = to_obj(build_model(load_spec(spec_path())))
+        except SpecError as exc:
+            return jsonify({"error": str(exc)}), 422
+        return Response(obj, mimetype="text/plain", headers={"Content-Disposition": "attachment; filename=duct.obj"})
 
     @app.get("/api/events")
     def api_events():
