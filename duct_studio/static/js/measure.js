@@ -109,6 +109,16 @@ export class MeasureTool {
     return true;
   }
 
+  /** Save the length of a straight edge as a measurement; returns false for arcs and circles. */
+  async noteEdge(edge) {
+    if (edge.kind !== 'line') return false;
+    let n = this.annotations.length + 1;
+    while (this.annotations.some((a) => a.id === `m${n}`)) n++;
+    this.annotations.push({ id: `m${n}`, label: `Edge ${n}`, p0: edge.p0, p1: edge.p1, note: '' });
+    await this._save();
+    return true;
+  }
+
   async remove(id) {
     this.annotations = this.annotations.filter((a) => a.id !== id);
     await this._save();

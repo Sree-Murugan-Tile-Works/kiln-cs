@@ -90,7 +90,7 @@ export function formatMm2(value) {
 }
 
 /** Right-hand selection panel: one card per selected face with its size, orientation and position. */
-export function bindSelectionPanel(world, selector, { onFocus }) {
+export function bindSelectionPanel(world, selector, { onFocus, onNote }) {
   const list = document.getElementById('sel-list');
   const empty = document.getElementById('sel-empty');
   empty.textContent = 'Click a face or an edge. Shift-click adds more, Alt-click picks the face behind.';
@@ -118,6 +118,11 @@ export function bindSelectionPanel(world, selector, { onFocus }) {
         <tr><td>Between</td><td>${edge.faces.join(' and ')}</td></tr>
         <tr><td>From (mm)</td><td>${edge.p0.map((v) => fmt(v, 0)).join(', ')}</td></tr>
         <tr><td>To (mm)</td><td>${edge.p1.map((v) => fmt(v, 0)).join(', ')}</td></tr></table>`;
+        if (edge.kind === 'line' && onNote) {
+          const button = Object.assign(document.createElement('button'), { textContent: 'Note this length', className: 'note-edge' });
+          button.addEventListener('click', () => onNote(edge));
+          li.append(button);
+        }
         list.append(li);
         continue;
       }

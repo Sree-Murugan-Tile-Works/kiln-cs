@@ -62,7 +62,15 @@ export class DimensionLayer {
     this.dims.forEach((d, i) => { if (this.lines.children[i]) this.lines.children[i].visible = this.groups[groupOf(d)]; });
   }
 
-  setDimensions(dims) {
+  /** Short-lived lengths, e.g. the selected edge; they are drawn with the others and replaced on every call. */
+  setTransient(dims) {
+    this.transient = dims;
+    this.setDimensions(this.base ?? []);
+  }
+
+  setDimensions(base) {
+    this.base = base;
+    const dims = [...base, ...(this.transient ?? [])];
     this.dims = dims;
     for (const child of [...this.lines.children]) { this.lines.remove(child); child.geometry.dispose(); }
     for (const d of dims) {

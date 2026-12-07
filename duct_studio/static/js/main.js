@@ -1,6 +1,7 @@
 // Bootstrap: load the model, build the scene, wire the views and panels together.
 import * as THREE from 'three';
 import { dirToScene } from './coords.js';
+import { on } from './bus.js';
 import { connectEvents } from './events.js';
 import { bindDisplayOptions, bindMeasurePanel, bindSelectionPanel, buildPanels, refreshHistory, showBanner, showToast } from './panels.js';
 import { ChatPanel, describeView } from './chat.js';
@@ -186,7 +187,9 @@ const chat = new ChatPanel(document.getElementById('chat-panel'), (use) => {
   if (use.screenshot) context.screenshot = viewport.screenshot();
   return context;
 });
-bindSelectionPanel(world, selector, { onFocus: focusPart });
+bindSelectionPanel(world, selector, { onFocus: focusPart, onNote: (edge) => measure.noteEdge(edge) });
+on('selection', (items) => dimensions.setTransient(items.filter((s) => s.kind === 'edge' && s.edge.kind === 'line')
+  .map((s) => ({ id: `edge:${s.id}`, label: 'edge', value: s.edge.length_mm, p0: s.edge.p0, p1: s.edge.p1, kind: 'note' }))));
 sketch.bindPanel();
 renderMeasurePanel = bindMeasurePanel(measure, sketch, () => [...modelTable, ...measure.annotations.map((a) => ({ part: 'annotations', name: a.label, value: a.value_mm }))]);
 renderMeasurePanel();

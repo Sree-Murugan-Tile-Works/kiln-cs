@@ -31,7 +31,9 @@ click on edges as well, like surfaces. Build it and commit it in each stage."
 |---|-------|----------|
 | E1 | Edge model | `edges.py`: edges with ids, faces, length, kind, end points; in the model API; unit tests (counts, lengths, circles, ids unique and stable) |
 | E2 | Pick and select edges | hover highlight, click, shift-click, Faces/Edges/Both filter, edge cards, edges in the chat context, tests in a real browser |
-| E3 | Edge dimensions | selected edge length drawn in mm, "Note this length" saves it as a dimension, measure tool snaps to edge end points and midpoints |
+| E3 | Edge dimensions | selected edge length drawn in mm, "Note this length" saves it as a dimension, measure tool snaps to edge end points (already: they are vertices; midpoint snapping dropped, not needed) |
+
+Status: E1, E2, E3 done (2026-12-08).
 
 ## Hardware impact
 
