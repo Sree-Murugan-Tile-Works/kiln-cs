@@ -218,3 +218,34 @@ def test_report_names_the_tap_that_is_missing_or_off_the_scan(solid):
     off = taps_report(load_scan(solid), {"p1": TOP_CENTRE, "p2": [0, 5000, 0]}, "x")
     assert "not on the scan" in off["taps"]["p2"]["error"]
     assert "not marked yet" in report_csv(report)
+
+
+# ---- quick repeated moves (the page fires one request per click, and the server is threaded) ----
+
+def test_many_moves_at_once_all_count(solid):
+    import threading
+    errors = []
+
+    def nudge():
+        try:
+            move_scan(solid, [10, 0, 0])
+        except Exception as exc:   # collected: a thread's exception would otherwise vanish
+            errors.append(exc)
+
+    threads = [threading.Thread(target=nudge) for _ in range(12)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert errors == []
+    assert load_scan(solid).config["offset_mm"] == pytest.approx([120, 0, 0])      # none overwrote another
+
+
+def test_moving_does_not_copy_the_texture(tmp_path):
+    box = trimesh.creation.box(extents=(2.0, 0.5, 0.3))
+    image = np.full((64, 64, 3), 120, np.uint8)
+    from PIL import Image
+    box.visual = trimesh.visual.TextureVisuals(uv=np.zeros((len(box.vertices), 2)), image=Image.fromarray(image))
+    folder = write_scan(tmp_path / "textured", mesh=box)
+    scan = load_scan(folder)
+    moved = move_scan(folder, [5, 0, 0])
+    assert moved.meshes[0].visual is moved.base_meshes[0].visual                    # shared, not copied per move
+    assert moved.base_meshes is scan.base_meshes                                    # the file is not read again

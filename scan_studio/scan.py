@@ -26,6 +26,7 @@ import hashlib
 import io
 import os
 import tempfile
+import threading
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
@@ -197,6 +198,7 @@ def placement_matrix(config: dict) -> np.ndarray:
 
 # ---------------------------------------------------------------- loading
 
+_lock = threading.RLock()   # the server is threaded and every cache below is shared: one load, move or save at a time
 _base_cache: dict = {}    # the file as loaded, in base millimetres (placing the scan does not reload it)
 _scan_cache: dict = {}    # the last Scan built, keyed by file, modification time and config
 
@@ -220,9 +222,20 @@ def _load_base(path: Path, config: dict):
     return key, meshes
 
 
+def _moved_mesh(mesh: trimesh.Trimesh, matrix: np.ndarray) -> trimesh.Trimesh:
+    """The mesh with every vertex moved by `matrix`. The texture is shared, not copied: a scan texture is several MB
+    and a copy per move ran the server out of memory."""
+    return trimesh.Trimesh(vertices=trimesh.transform_points(mesh.vertices, matrix), faces=mesh.faces,
+                           visual=mesh.visual, process=False)
+
+
 def load_scan(scan_dir: Path | str) -> Scan | None:
     """The scan in model space, or None when the folder holds no mesh file."""
-    scan_dir = Path(scan_dir)
+    with _lock:
+        return _load_scan_locked(Path(scan_dir))
+
+
+def _load_scan_locked(scan_dir: Path) -> Scan | None:
     config = load_scan_config(scan_dir)
     path = _find_mesh_file(scan_dir, config)
     if path is None:
@@ -232,11 +245,7 @@ def load_scan(scan_dir: Path | str) -> Scan | None:
         return _scan_cache["scan"]
     base_key, base_meshes = _load_base(path, config)
     placement = placement_matrix(config)
-    placed = []
-    for mesh in base_meshes:
-        copy = mesh.copy()
-        copy.apply_transform(placement)
-        placed.append(copy)
+    placed = [_moved_mesh(mesh, placement) for mesh in base_meshes]
     geometry = trimesh.util.concatenate([trimesh.Trimesh(m.vertices, m.faces, process=False) for m in placed])
     scan = Scan(name=path.stem, path=path, base_meshes=base_meshes, meshes=placed, geometry=geometry,
                 config=config, placement=placement, base_key=base_key)
@@ -265,33 +274,36 @@ def composed_config(config: dict, centre_mm, shift_mm, turn_deg: float) -> dict:
 
 def move_scan(scan_dir: Path | str, shift_mm, turn_deg: float = 0.0) -> Scan:
     """Move the scan by a shift and a turn (about the vertical through its own centre), save, and reload it."""
-    scan = load_scan(scan_dir)
-    if scan is None:
-        raise ScanError("no scan file in the scan folder")
-    save_scan_config(scan_dir, composed_config(scan.config, scan.centre_mm, shift_mm, turn_deg))
-    return load_scan(scan_dir)
+    with _lock:   # read, change and write as one step, or two quick clicks would overwrite each other
+        scan = load_scan(scan_dir)
+        if scan is None:
+            raise ScanError("no scan file in the scan folder")
+        save_scan_config(scan_dir, composed_config(scan.config, scan.centre_mm, shift_mm, turn_deg))
+        return load_scan(scan_dir)
 
 
 def set_placement(scan_dir: Path | str, offset_mm, rotate_deg: float) -> Scan:
     """Set the placement outright (offset in model mm, turn in degrees), save, and reload."""
-    scan = load_scan(scan_dir)
-    if scan is None:
-        raise ScanError("no scan file in the scan folder")
-    config = dict(scan.config, offset_mm=list(offset_mm), rotate_deg=rotate_deg)
-    if len(config["offset_mm"]) != 3 or not all(_is_number(v) for v in [*config["offset_mm"], rotate_deg]):
-        raise ScanError("placement needs offset_mm [x, y, z] and rotate_deg, all finite numbers")
-    save_scan_config(scan_dir, config)
-    return load_scan(scan_dir)
+    with _lock:
+        scan = load_scan(scan_dir)
+        if scan is None:
+            raise ScanError("no scan file in the scan folder")
+        config = dict(scan.config, offset_mm=list(offset_mm), rotate_deg=rotate_deg)
+        if len(config["offset_mm"]) != 3 or not all(_is_number(v) for v in [*config["offset_mm"], rotate_deg]):
+            raise ScanError("placement needs offset_mm [x, y, z] and rotate_deg, all finite numbers")
+        save_scan_config(scan_dir, config)
+        return load_scan(scan_dir)
 
 
 def set_wall(scan_dir: Path | str, wall_mm: float) -> Scan:
-    scan = load_scan(scan_dir)
-    if scan is None:
-        raise ScanError("no scan file in the scan folder")
-    if not _is_number(wall_mm) or wall_mm < 0:
-        raise ScanError("wall_mm must be a number of zero or more")
-    save_scan_config(scan_dir, dict(scan.config, wall_mm=float(wall_mm)))
-    return load_scan(scan_dir)
+    with _lock:
+        scan = load_scan(scan_dir)
+        if scan is None:
+            raise ScanError("no scan file in the scan folder")
+        if not _is_number(wall_mm) or wall_mm < 0:
+            raise ScanError("wall_mm must be a number of zero or more")
+        save_scan_config(scan_dir, dict(scan.config, wall_mm=float(wall_mm)))
+        return load_scan(scan_dir)
 
 
 # ---------------------------------------------------------------- taps
@@ -462,11 +474,12 @@ _cloud_cache: dict = {}   # the sampled cloud of the last scan, so the two taps 
 
 def _slab_cloud(scan: Scan) -> np.ndarray:
     key = (scan.base_key, repr(scan.config))
-    if _cloud_cache.get("key") != key:
-        points, _normals, _colors = sample_points(scan.meshes, SLAB_CLOUD_POINTS, seed=0, use_color=False)
-        _cloud_cache.clear()
-        _cloud_cache.update(key=key, points=points)
-    return _cloud_cache["points"]
+    with _lock:
+        if _cloud_cache.get("key") != key:
+            points, _normals, _colors = sample_points(scan.meshes, SLAB_CLOUD_POINTS, seed=0, use_color=False)
+            _cloud_cache.clear()
+            _cloud_cache.update(key=key, points=points)
+        return _cloud_cache["points"]
 
 
 def _slab_hull(scan: Scan, point: np.ndarray, normal: np.ndarray):
@@ -619,17 +632,16 @@ def to_glb(scan: Scan) -> bytes:
 
     The page applies the placement matrix itself, so moving the scan never rebuilds or re-downloads this (big) file.
     """
-    if _glb_cache.get("key") == scan.base_key:
-        return _glb_cache["data"]
-    exported = trimesh.Scene()
-    for index, mesh in enumerate(scan.base_meshes):
-        copy = mesh.copy()
-        copy.apply_scale(0.001)
-        exported.add_geometry(copy, geom_name=f"scan_{index}")
-    data = exported.export(file_type="glb")
-    _glb_cache.clear()
-    _glb_cache.update(key=scan.base_key, data=data)
-    return data
+    with _lock:
+        if _glb_cache.get("key") == scan.base_key:
+            return _glb_cache["data"]
+        exported = trimesh.Scene()
+        for index, mesh in enumerate(scan.base_meshes):
+            exported.add_geometry(_moved_mesh(mesh, np.diag([0.001, 0.001, 0.001, 1.0])), geom_name=f"scan_{index}")
+        data = exported.export(file_type="glb")
+        _glb_cache.clear()
+        _glb_cache.update(key=scan.base_key, data=data)
+        return data
 
 
 def version(scan: Scan) -> str:
