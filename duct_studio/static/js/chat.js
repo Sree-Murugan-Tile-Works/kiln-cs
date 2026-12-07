@@ -55,7 +55,8 @@ export class ChatPanel {
   }
 
   add(message) {
-    this.last = Math.max(this.last, message.seq);
+    if (message.seq <= this.last) return;   // two polls can fetch the same message at once
+    this.last = message.seq;
     const el = document.createElement('div');
     el.className = `msg ${message.role}`;
     el.dataset.seq = message.seq;

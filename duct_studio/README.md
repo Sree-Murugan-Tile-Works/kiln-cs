@@ -29,8 +29,8 @@ python -m pytest tests/duct_studio
 
 It starts **empty**. Describe parts in the chat, or add them to the file. (`tests/duct_studio/data/sample_duct.yaml` is a made-up duct used only by the tests.)
 
-Millimetres, Z up. Parts are `round_tube` or `rect_tube` with `origin` (centre of the start face), `axis`
-(`+x` ... `-z`), `length`, outer size (`od` / `size`, plus `od_end` / `size_end` for tapers), `wall`
+Millimetres, Z up. Dimensions shown in the views and the table are the **inside** sizes. Parts are `round_tube` or `rect_tube` with `origin` (centre of the start face), `axis`
+(`+x` ... `-z`), `length`, size: inside (`inside: [w, d]`, or `bore` for round) or outside (`size` / `od`), plus `inside_end` / `size_end` / `od_end` for tapers, `wall`
 (0 = solid; `bore` instead of `wall` for a plate) and `material` (`metal` / `brick`).
 Face ids are `part/face`: `outer`, `inner`, `end_start`, `end_end` for round parts; `outer_+y`, `inner_-z` ...
 for rectangular parts. Edit the file by hand or ask Claude; the open page reloads itself and keeps your view.

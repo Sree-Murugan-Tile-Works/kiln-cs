@@ -86,3 +86,12 @@ def test_html_in_messages_is_shown_as_text(page, live_server):
     page.wait_for_timeout(200)
     assert page.evaluate("document.body.dataset.pwned") is None
     assert "<img" in page.locator("#chat-log .msg.claude").inner_text()
+
+
+def test_a_message_fetched_twice_is_shown_once(page, live_server):
+    append_message(live_server.config["STATE_DIR"], "claude", "only once")
+    page.wait_for_selector("#chat-log .msg.claude", timeout=5000)
+    page.evaluate("""(async () => { const c = window.duct.chat;
+        const data = await (await fetch('/api/chat?after=0')).json();
+        data.messages.forEach((m) => c.add(m)); data.messages.forEach((m) => c.add(m)); })()""")
+    assert page.locator("#chat-log .msg").count() == 1

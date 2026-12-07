@@ -53,6 +53,23 @@ class Part:
     size_end: tuple[float, float] | None = None
     note: str = ""
 
+    # Inside sizes: what the owner measures and cares about. Equal to the outside size for a solid part.
+    @property
+    def inside_od(self) -> float | None:
+        return None if self.od is None else self.od - 2 * self.wall
+
+    @property
+    def inside_od_end(self) -> float | None:
+        return None if self.od_end is None else self.od_end - 2 * self.wall
+
+    @property
+    def inside_size(self) -> tuple[float, float] | None:
+        return None if self.size is None else (self.size[0] - 2 * self.wall, self.size[1] - 2 * self.wall)
+
+    @property
+    def inside_size_end(self) -> tuple[float, float] | None:
+        return None if self.size_end is None else (self.size_end[0] - 2 * self.wall, self.size_end[1] - 2 * self.wall)
+
 
 @dataclass(frozen=True)
 class Spec:
@@ -118,6 +135,12 @@ def _parse_part(raw: dict, index: int, materials: dict) -> Part:
                   origin=origin, axis=axis, length=length, wall=wall, note=str(raw.get("note", "")))
 
     if kind == "round_tube":
+        if "od" not in raw and "bore" in raw:   # the owner gave the inside diameter and the wall: outside follows
+            wall = _num(raw.get("wall"), f"{where}.wall")
+            common["wall"] = wall
+            bore = _num(raw["bore"], f"{where}.bore")
+            bore_end = _num(raw.get("bore_end", bore), f"{where}.bore_end")
+            return Part(**common, od=bore + 2 * wall, od_end=bore_end + 2 * wall)
         od = _num(raw.get("od"), f"{where}.od")
         od_end = _num(raw.get("od_end", od), f"{where}.od_end")
         if "bore" in raw:  # inner diameter given instead of a wall thickness
@@ -130,8 +153,18 @@ def _parse_part(raw: dict, index: int, materials: dict) -> Part:
             raise SpecError(f"{where}.wall: {wall} leaves no opening in a {min(od, od_end)} mm diameter")
         return Part(**common, od=od, od_end=od_end)
 
-    size = _vec(raw.get("size"), 2, f"{where}.size", positive=True)
-    size_end = _vec(raw.get("size_end", list(size)), 2, f"{where}.size_end", positive=True)
+    if "inside" in raw:                         # inside size given: outside = inside + 2 x wall
+        if "size" in raw or "size_end" in raw:
+            raise SpecError(f"{where}: give either 'inside' or 'size' (outside), not both")
+        if wall <= 0:
+            raise SpecError(f"{where}.wall: needed (greater than 0) when the size is given as 'inside'")
+        inside = _vec(raw["inside"], 2, f"{where}.inside", positive=True)
+        inside_end = _vec(raw.get("inside_end", list(inside)), 2, f"{where}.inside_end", positive=True)
+        size = tuple(v + 2 * wall for v in inside)
+        size_end = tuple(v + 2 * wall for v in inside_end)
+    else:
+        size = _vec(raw.get("size"), 2, f"{where}.size", positive=True)
+        size_end = _vec(raw.get("size_end", list(size)), 2, f"{where}.size_end", positive=True)
     if wall and wall * 2 >= min(size + size_end):
         raise SpecError(f"{where}.wall: {wall} leaves no opening in a {min(size + size_end)} mm section")
     return Part(**common, size=size, size_end=size_end)

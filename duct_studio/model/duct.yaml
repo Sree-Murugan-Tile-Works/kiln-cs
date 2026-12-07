@@ -13,7 +13,9 @@
 #     od: 1250                    # round: outer diameter (od_end for a cone)
 #     wall: 5                     # 0 = solid
 #
-#   rect_tube uses  size: [width, depth]  (and size_end for a taper) instead of od.
+#   rect_tube uses  inside: [width, depth]  (and inside_end for a taper) instead of od; the drawing and
+#   the table show these INSIDE sizes. round_tube can use  bore: <inside diameter>  with wall instead of od.
+#   (size: [w, d] / od give the OUTSIDE size instead.)
 name: Kiln exhaust duct
 units: mm
 
@@ -29,9 +31,8 @@ parts:
     origin: [0, 0, 0]             # centre of the top opening; origin is temporary, owner will redefine it
     axis: "-z"                    # runs straight down
     length: 2442                  # height from the top opening down to the floor
-    size: [1935, 1290]            # OUTSIDE: x (left-right) 1475 + 2 x 230, y (front-back) 830 + 2 x 230
-    wall: 230                     # ASSUMED one brick; owner has no value and says it does not matter
-    note: Inside size is 1475 (left-right, x) by 830 (front-back, y), as given by the owner.
+    inside: [1475, 830]           # INSIDE size as given by the owner: x (left-right) by y (front-back)
+    wall: 230                     # ASSUMED one brick; owner has no value and says it does not matter (only the outside depends on it)
 
 # Flow path for the fly-through camera: a list of [x, y, z] points, for example
 # centerline:

@@ -18,12 +18,17 @@ SOFTWARE_GL = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]  # WebG
 SAMPLE_SPEC = Path(__file__).parent / "data" / "sample_duct.yaml"   # a made-up kiln duct for the tests
 
 
+EMPTY_SPEC = "name: Empty" + chr(10) + "units: mm" + chr(10) + "parts: []" + chr(10) + "centerline: []" + chr(10)   # the owner's model never enters the tests
+
+
 def make_app(tmp_path, sample: bool):
-    """An app on a copy of the (empty) shipped model; `sample` swaps in the test duct."""
+    """An app on a fresh model folder holding either the test duct or an empty model."""
     model_dir = tmp_path / "model"
-    shutil.copytree(DEFAULT_MODEL_DIR, model_dir)
+    model_dir.mkdir()
     if sample:
         shutil.copyfile(SAMPLE_SPEC, model_dir / SPEC_FILE)
+    else:
+        (model_dir / SPEC_FILE).write_text(EMPTY_SPEC, encoding="utf-8")
     return create_app(model_dir=model_dir, state_dir=tmp_path / "state")
 
 

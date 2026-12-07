@@ -14,9 +14,8 @@ from duct_studio.spec import load_spec, parse_spec
 from tests.duct_studio.conftest import SAMPLE_SPEC
 
 
-def test_the_shipped_model_is_empty():
-    spec = load_spec(DEFAULT_MODEL_DIR / SPEC_FILE)
-    assert spec.parts == () and spec.centerline == ()
+def test_the_shipped_model_loads():
+    spec = load_spec(DEFAULT_MODEL_DIR / SPEC_FILE)       # the owner's own data: only check that it is valid
     assert set(spec.materials) >= {"metal", "brick"}
 
 

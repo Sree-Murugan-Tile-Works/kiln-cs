@@ -36,6 +36,42 @@ def test_good_spec_parses_with_default_materials():
     assert spec.part("a").od_end == 500.0  # defaults to a straight cylinder
 
 
+def test_inside_size_gives_the_outside_size():
+    raw = copy.deepcopy(GOOD)
+    raw["parts"][1].pop("size"); raw["parts"][1].pop("size_end")
+    raw["parts"][1].update(inside=[1475, 830], wall=230)
+    part = parse_spec(raw).part("b")
+    assert part.size == (1935, 1290) and part.size_end == (1935, 1290)
+    assert part.inside_size == (1475, 830)
+    raw["parts"][1]["inside_end"] = [900, 500]
+    assert parse_spec(raw).part("b").size_end == (1360, 960)
+
+
+@pytest.mark.parametrize("changes, text", [
+    ({"size": [900, 700]}, "either"),
+    ({"wall": 0}, "wall"),
+    ({"inside": [0, 5]}, "inside"),
+    ({"inside": [1, 2, 3]}, "inside"),
+])
+def test_bad_inside_size_is_rejected(changes, text):
+    raw = copy.deepcopy(GOOD)
+    raw["parts"][1].pop("size"); raw["parts"][1].pop("size_end")
+    raw["parts"][1].update(inside=[1475, 830], wall=230)
+    raw["parts"][1].update(changes)
+    with pytest.raises(SpecError, match=text):
+        parse_spec(raw)
+
+
+def test_round_part_from_inside_diameter_and_wall():
+    raw = {"parts": [{"id": "r", "kind": "round_tube", "material": "metal", "origin": [0, 0, 0], "axis": "+x",
+                      "length": 10, "bore": 1240, "wall": 5, "bore_end": 900}]}
+    part = parse_spec(raw).part("r")
+    assert (part.od, part.od_end, part.inside_od, part.inside_od_end) == (1250, 910, 1240, 900)
+    raw["parts"][0].pop("wall")
+    with pytest.raises(SpecError, match="wall"):
+        parse_spec(raw)
+
+
 def test_bore_sets_wall_and_must_be_smaller_than_od():
     raw = mutated()
     raw["parts"][0].pop("wall")

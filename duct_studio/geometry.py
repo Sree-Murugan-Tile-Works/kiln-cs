@@ -186,13 +186,18 @@ def _face_info(part_id: str, name: str, positions, indices) -> dict:
 
 
 def part_dimensions(part: Part) -> list[dict]:
-    """Dimension lines for the viewer: id, label, value (mm) and two world end points."""
+    """Dimension lines for the viewer: id, label, value (mm) and two world end points.
+
+    The cross-section sizes are the INSIDE sizes (the clear opening), which is what the owner works
+    with; for a solid part the inside is the whole section. The outside sizes are in `dimension_table`."""
     frame = _Frame(part)
+    hollow = part.wall > 0
     if part.kind == "round_tube":
         half_u = half_v = max(part.od, part.od_end) / 2
     else:
         half_u, half_v = max(part.size[0], part.size_end[0]) / 2, max(part.size[1], part.size_end[1]) / 2
     offset = max(half_u, half_v) * 1.15
+    suffix = " (in)" if hollow else ""
 
     def line(key: str, label: str, value: float, p0, p1) -> dict:
         return {"id": f"{part.id}/{key}", "label": label, "value": round(value, 2),
@@ -201,17 +206,18 @@ def part_dimensions(part: Part) -> list[dict]:
 
     dims = [line("length", "L", part.length, (offset, 0, 0), (offset, 0, part.length))]
     if part.kind == "round_tube":
-        dims.append(line("od", "OD", part.od, (-part.od / 2, 0, 0), (part.od / 2, 0, 0)))
+        name = "ID" if hollow else "OD"
+        d0, d1 = part.inside_od, part.inside_od_end
+        dims.append(line("diameter", name, d0, (-d0 / 2, 0, 0), (d0 / 2, 0, 0)))
         if part.od_end != part.od:
-            dims.append(line("od_end", "OD end", part.od_end, (-part.od_end / 2, 0, part.length),
-                             (part.od_end / 2, 0, part.length)))
+            dims.append(line("diameter_end", f"{name} end", d1, (-d1 / 2, 0, part.length), (d1 / 2, 0, part.length)))
     else:
-        (a0, b0), (a1, b1) = part.size, part.size_end
-        dims.append(line("size_u", "W", a0, (-a0 / 2, 0, 0), (a0 / 2, 0, 0)))
-        dims.append(line("size_v", "D", b0, (0, -b0 / 2, 0), (0, b0 / 2, 0)))
+        (a0, b0), (a1, b1) = part.inside_size, part.inside_size_end
+        dims.append(line("width", f"W{suffix}", a0, (-a0 / 2, 0, 0), (a0 / 2, 0, 0)))
+        dims.append(line("depth", f"D{suffix}", b0, (0, -b0 / 2, 0), (0, b0 / 2, 0)))
         if (a1, b1) != (a0, b0):
-            dims.append(line("size_u_end", "W end", a1, (-a1 / 2, 0, part.length), (a1 / 2, 0, part.length)))
-            dims.append(line("size_v_end", "D end", b1, (0, -b1 / 2, part.length), (0, b1 / 2, part.length)))
+            dims.append(line("width_end", f"W{suffix} end", a1, (-a1 / 2, 0, part.length), (a1 / 2, 0, part.length)))
+            dims.append(line("depth_end", f"D{suffix} end", b1, (0, -b1 / 2, part.length), (0, b1 / 2, part.length)))
     return dims
 
 
@@ -260,11 +266,19 @@ def build_model(spec: Spec) -> dict:
 
 
 def dimension_table(spec: Spec) -> list[dict]:
-    """Key dimensions as table rows: part, name, value in mm."""
+    """Key dimensions as table rows (part, name, value in mm): the inside sizes first, then the wall and,
+    for hollow parts, the outside sizes as reference."""
     rows = []
     for p in spec.parts:
         for d in part_dimensions(p):
             rows.append({"part": p.id, "name": d["label"], "value": d["value"]})
         if p.wall:
             rows.append({"part": p.id, "name": "wall", "value": round(p.wall, 2)})
+            if p.kind == "round_tube":
+                outer = [("outer OD", p.od)] + ([("outer OD end", p.od_end)] if p.od_end != p.od else [])
+            else:
+                outer = [("outer W", p.size[0]), ("outer D", p.size[1])]
+                if p.size_end != p.size:
+                    outer += [("outer W end", p.size_end[0]), ("outer D end", p.size_end[1])]
+            rows += [{"part": p.id, "name": name, "value": round(value, 2)} for name, value in outer]
     return rows

@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from duct_studio.geometry import ROUND_SEGMENTS, build_model, build_part_mesh, dimension_table, part_dimensions
-from duct_studio.spec import AXES, Part, load_spec
+from duct_studio.spec import AXES, Part, load_spec, parse_spec
 from tests.duct_studio.conftest import SAMPLE_SPEC
 
 
@@ -138,14 +138,31 @@ def test_tri_face_covers_every_triangle_and_ids_are_unique():
 
 
 def test_dimensions_round_and_tapered_rect():
-    dims = {d["id"]: d for d in part_dimensions(round_part(od=500, od_end=400, length=1000))}
-    assert dims["r/length"]["value"] == 1000 and dims["r/od"]["value"] == 500 and dims["r/od_end"]["value"] == 400
+    dims = {d["id"]: d for d in part_dimensions(round_part(od=500, od_end=400, wall=10, length=1000))}
+    assert dims["r/length"]["value"] == 1000 and dims["r/diameter"]["label"] == "ID"
+    assert dims["r/diameter"]["value"] == 480 and dims["r/diameter_end"]["value"] == 380      # inside, not outside
     p0, p1 = np.array(dims["r/length"]["p0"]), np.array(dims["r/length"]["p1"])
     assert np.linalg.norm(p1 - p0) == pytest.approx(1000)
-    dims = {d["id"]: d for d in part_dimensions(rect_part(size=(800, 600), size_end=(500, 400)))}
-    assert {"q/size_u", "q/size_v", "q/size_u_end", "q/size_v_end"} <= set(dims)
+    dims = {d["id"]: d for d in part_dimensions(rect_part(size=(800, 600), size_end=(500, 400), wall=100))}
+    assert {"q/width", "q/depth", "q/width_end", "q/depth_end"} <= set(dims)
+    assert (dims["q/width"]["value"], dims["q/depth"]["value"]) == (600, 400)                  # inside = outside - 2 x wall
+    assert (dims["q/width_end"]["value"], dims["q/depth_end"]["value"]) == (300, 200)
+    assert dims["q/width"]["label"] == "W (in)"
     plain = {d["id"] for d in part_dimensions(rect_part())}
-    assert "q/size_u_end" not in plain
+    assert "q/width_end" not in plain
+
+
+def test_solid_parts_show_their_whole_section_and_round_solids_show_od():
+    solid = {d["id"]: d for d in part_dimensions(rect_part(size=(800, 600), wall=0))}
+    assert solid["q/width"]["value"] == 800 and solid["q/width"]["label"] == "W"
+    assert {d["id"]: d for d in part_dimensions(round_part(od=300, wall=0))}["r/diameter"]["label"] == "OD"
+
+
+def test_table_lists_inside_first_then_wall_and_outside_for_reference():
+    spec = parse_spec({"parts": [{"id": "t", "kind": "rect_tube", "material": "brick", "origin": [0, 0, 0], "axis": "-z",
+                                  "length": 2442, "inside": [1475, 830], "wall": 230}]})
+    rows = [(r["name"], r["value"]) for r in dimension_table(spec)]
+    assert rows == [("L", 2442), ("W (in)", 1475), ("D (in)", 830), ("wall", 230), ("outer W", 1935), ("outer D", 1290)]
 
 
 def test_starter_model_builds_and_has_both_materials():

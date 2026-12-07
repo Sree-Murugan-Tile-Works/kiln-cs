@@ -49,7 +49,7 @@ def test_dimension_labels_show_values_from_the_spec(page):
     page.wait_for_timeout(500)
     label = page.locator("#view-side .dim-label[data-dim='chimney/length']")
     assert label.is_visible() and label.inner_text() == "L 38100"
-    assert page.locator("#view-top .dim-label[data-dim='flue/size_u']").inner_text() == "W 1800"
+    assert page.locator("#view-top .dim-label[data-dim='flue/width']").inner_text() == "W (in) 1340"   # 1800 outside - 2 x 230
 
 
 def test_dimension_labels_can_be_switched_off(page):
