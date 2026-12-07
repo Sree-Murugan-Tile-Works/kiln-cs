@@ -1,21 +1,5 @@
 """Flask API and the static page."""
-import shutil
-
-import pytest
-
-from duct_studio.server import DEFAULT_MODEL_DIR, SPEC_FILE, create_app
-
-
-@pytest.fixture
-def app(tmp_path):
-    model_dir = tmp_path / "model"
-    shutil.copytree(DEFAULT_MODEL_DIR, model_dir)
-    return create_app(model_dir=model_dir, state_dir=tmp_path / "state")
-
-
-@pytest.fixture
-def client(app):
-    return app.test_client()
+from duct_studio.server import SPEC_FILE
 
 
 def test_index_page_is_served(client):

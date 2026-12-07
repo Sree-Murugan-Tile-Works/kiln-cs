@@ -1,0 +1,29 @@
+:root { --bg:#14181d; --panel:#1c2229; --line:#2c353f; --text:#d7dde4; --muted:#8a96a3; --accent:#4aa3ff; }
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
+  font:13px/1.4 system-ui, "Segoe UI", sans-serif; overflow:hidden; }
+#app { display:grid; height:100vh; grid-template-columns:230px 1fr; grid-template-rows:42px 1fr; }
+#toolbar { grid-column:1 / -1; display:flex; align-items:center; gap:8px; padding:0 12px;
+  background:var(--panel); border-bottom:1px solid var(--line); }
+.brand { letter-spacing:.03em; }
+.spacer { flex:1; }
+.muted { color:var(--muted); }
+button { background:#27303a; color:var(--text); border:1px solid var(--line); border-radius:4px;
+  padding:3px 9px; cursor:pointer; font:inherit; }
+button:hover { background:#31404e; }
+button.on { background:var(--accent); color:#06121f; border-color:var(--accent); }
+#banner { position:absolute; top:42px; left:230px; right:0; z-index:20; padding:8px 14px;
+  background:#5a1d1d; color:#ffd9d9; border-bottom:1px solid #a33; white-space:pre-wrap; }
+#left { background:var(--panel); border-right:1px solid var(--line); overflow:auto; padding:6px 10px; }
+#left h3 { margin:12px 0 4px; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+#left ul { list-style:none; margin:0; padding:0; }
+#left li { display:flex; align-items:center; gap:6px; padding:2px 0; }
+#left label { display:block; padding:1px 0; }
+.swatch { width:12px; height:12px; border-radius:2px; border:1px solid #0006; flex:none; }
+.part-name { flex:1; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.part-name:hover { color:var(--accent); }
+#stage { position:relative; min-width:0; min-height:0; display:grid; gap:2px; background:var(--line); }
+#gl { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.view { position:relative; z-index:1; min-width:0; min-height:0; outline:1px solid var(--line); }
+.view-label { position:absolute; top:4px; left:6px; font-size:11px; color:var(--muted); pointer-events:none;
+  text-transform:uppercase; letter-spacing:.08em; }

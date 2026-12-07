@@ -1,3 +1,50 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Duct Studio</title></head>
-<body><h1>Duct Studio</h1><p>Viewer arrives in stage 1.</p></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Duct Studio</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="importmap">
+    {"imports": {"three": "/static/vendor/three/three.module.js",
+                 "three/addons/": "/static/vendor/three/controls/"}}
+  </script>
+</head>
+<body>
+<div id="app">
+  <header id="toolbar">
+    <strong class="brand">Duct Studio</strong>
+    <span id="model-name" class="muted"></span>
+    <span class="spacer"></span>
+    <span class="muted">View</span>
+    <span id="view-buttons"></span>
+    <button id="btn-fit" title="Fit the whole model">Fit all</button>
+  </header>
+  <div id="banner" hidden></div>
+
+  <aside id="left">
+    <section>
+      <h3>Parts</h3>
+      <ul id="parts-list"></ul>
+    </section>
+    <section>
+      <h3>Materials</h3>
+      <ul id="legend"></ul>
+    </section>
+    <section>
+      <h3>Display</h3>
+      <label><input type="checkbox" id="opt-edges" checked> Edges</label>
+      <label><input type="checkbox" id="opt-wire"> Wireframe</label>
+      <label><input type="checkbox" id="opt-grid" checked> Ground grid</label>
+      <label><input type="checkbox" id="opt-axes" checked> Axes (X red, Y green, Z blue)</label>
+    </section>
+  </aside>
+
+  <main id="stage">
+    <canvas id="gl"></canvas>
+    <div class="view" id="view-main"><span class="view-label">3D</span></div>
+  </main>
+</div>
+<script type="module" src="/static/js/main.js"></script>
+</body>
+</html>

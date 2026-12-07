@@ -28,6 +28,10 @@ def create_app(model_dir: Path | str = DEFAULT_MODEL_DIR, state_dir: Path | str 
     def index():
         return send_from_directory(app.static_folder, "index.html")
 
+    @app.get("/favicon.ico")
+    def favicon():
+        return "", 204
+
     @app.get("/api/model")
     def api_model():
         """The meshes and metadata for the viewer, or the spec error so the page can show it."""
