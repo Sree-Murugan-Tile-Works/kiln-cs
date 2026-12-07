@@ -289,12 +289,14 @@ class _Arch:
     def world(self, a: float, z: float, w: float) -> np.ndarray:
         return self.frame.origin + a * self.across + z * self.up + w * self.frame.axis
 
-    def outline(self, offset: float) -> list[tuple[float, float]]:
+    def outline(self, offset: float, angles=None) -> list[tuple[float, float]]:
         """The section outline, `offset` mm outside the inside surface (0 = inside, wall = outside), counter-
-        clockwise seen along -axis: bottom left, bottom right, up the right side, over the arch (SEGMENTS + 1
-        points from right to left). The last point is the top of the left side; the left side closes the loop."""
+        clockwise seen along -axis: bottom left, bottom right, up the right side, over the arch (one point per
+        angle, right to left; SEGMENTS + 1 evenly spaced angles unless `angles` is given). The last point is the
+        top of the left side; the left side closes the loop."""
         half, floor = self.width / 2 + offset, -offset
-        angles = np.linspace(0.0, math.pi, self.SEGMENTS + 1)
+        if angles is None:
+            angles = np.linspace(0.0, math.pi, self.SEGMENTS + 1)
         return [(-half, floor), (half, floor)] + [(half * math.cos(t), self.spring + half * math.sin(t)) for t in angles]
 
     def normal(self, point: tuple[float, float], offset: float) -> np.ndarray:
@@ -305,34 +307,198 @@ class _Arch:
         return radial[0] * self.across + radial[1] * self.up
 
 
-def _build_arch(part: Part, builder: _MeshBuilder, frame: _Frame):
+class _ArchHole:
+    """A rectangular hole through one side of an arch_tube, cut straight through the wall (and, when it is
+    taller than the straight side, through the arch above it) from the centre plane outward.
+
+    Section coordinates as in `_Arch`: `r` is the distance from the centre line toward the hole's side, `z`
+    the height above the inside floor; `w` is the distance from the start face along the tunnel."""
+
+    def __init__(self, part: Part, opening: Opening, floor_z: float, frame: _Frame):
+        self.opening, self.arch = opening, _Arch(part, frame)
+        arch = self.arch
+        self.side = 1 if opening.wall == arch.side_names[0] else -1
+        self.w0 = opening.center - opening.width / 2
+        self.w1 = opening.center + opening.width / 2
+        self.z_bottom = floor_z + opening.bottom - frame.origin[2]
+        self.z_top = floor_z + opening.height_inner - frame.origin[2]
+        if opening.wall not in arch.side_names:
+            raise ValueError(f"opening '{opening.id}': '{part.id}' has no {opening.wall} side")
+        if not (0 <= self.z_bottom < arch.spring) or not (self.z_bottom < self.z_top < arch.height):
+            raise ValueError(f"opening '{opening.id}': from {self.z_bottom} to {self.z_top} mm above the inside floor must lie in the "
+                             f"straight side (below {arch.spring}) and end below the top of the arch ({arch.height})")
+        if not (0 < self.w0 and self.w1 < arch.length):
+            raise ValueError(f"opening '{opening.id}': the hole (from {self.w0} to {self.w1} mm) must lie inside the {arch.length} mm length")
+
+    @property
+    def half(self) -> float:
+        return self.arch.width / 2
+
+    @property
+    def depth(self) -> float:
+        return self.arch.wall
+
+    def radius_at(self, offset: float, z: float) -> float:
+        """Distance from the centre line of the inner (offset 0) or outer (offset = wall) surface at height z."""
+        radius = self.half + offset
+        return radius if z <= self.arch.spring else math.sqrt(max(radius ** 2 - (z - self.arch.spring) ** 2, 0.0))
+
+    def arch_angle(self, offset: float) -> float | None:
+        """Angle (from the hole's side, up toward the crown) where the hole's top meets that arch surface, or
+        None when the hole stays within the straight side."""
+        if self.z_top <= self.arch.spring + 1e-9:
+            return None
+        return math.asin((self.z_top - self.arch.spring) / (self.half + offset))
+
+    def _boundary(self, offset: float) -> list[tuple[float, float]]:
+        """(r, z) points of one surface of the removed wall, from the hole's bottom up to its top."""
+        arch, radius = self.arch, self.half + offset
+        pts = [(radius, self.z_bottom)]
+        if self.z_top <= arch.spring:
+            return pts + [(radius, self.z_top)]
+        phi_top = self.arch_angle(offset)
+        pts.append((radius, arch.spring))
+        angles = [t if self.side == 1 else math.pi - t for t in _merge_angles(arch, [self])]
+        for phi in sorted(set(round(a, 9) for a in angles)):
+            if 1e-9 < phi < phi_top - 1e-9:
+                pts.append((radius * math.cos(phi), arch.spring + radius * math.sin(phi)))
+        return pts + [(radius * math.cos(phi_top), arch.spring + radius * math.sin(phi_top))]
+
+    def world(self, r: float, z: float, w: float) -> np.ndarray:
+        return self.arch.world(self.side * r, z, w)
+
+    def add_faces(self, builder: _MeshBuilder):
+        arch, oid = self.arch, self.opening.id
+        outer, inner = self._boundary(arch.wall), self._boundary(0.0)
+        for name, w, normal in ((f"opening_{oid}_left", self.w0, arch.frame.axis), (f"opening_{oid}_right", self.w1, -arch.frame.axis)):
+            pts = [self.world(r, z, w) for r, z in outer + inner]
+            tris, i, j = [], 0, 0
+            while i < len(outer) - 1 or j < len(inner) - 1:
+                advance_outer = j == len(inner) - 1 or (i < len(outer) - 1 and outer[i + 1][1] <= inner[j + 1][1])
+                if advance_outer:
+                    tris.append((i, i + 1, len(outer) + j))
+                    i += 1
+                else:
+                    tris.append((len(outer) + j, len(outer) + j + 1, i))
+                    j += 1
+            local = builder.frame.to_local(np.array(pts))
+            builder.add_surface(name, local, np.tile(builder.frame.vector_to_local(normal), (len(pts), 1)), tris)
+        for name, z, normal in ((f"opening_{oid}_top", self.z_top, -arch.up), (f"opening_{oid}_bottom", self.z_bottom, arch.up)):
+            r_in, r_out = self.radius_at(0.0, z), self.radius_at(arch.wall, z)
+            builder.add_world_polygon(name, [self.world(r_in, z, self.w0), self.world(r_out, z, self.w0),
+                                             self.world(r_out, z, self.w1), self.world(r_in, z, self.w1)], normal)
+
+    def dimension_lines(self) -> list[dict]:
+        o, arch = self.opening, self.arch
+        reach = self.half + arch.wall + 15.0       # the lines stand just outside the tunnel
+        mid = o.center
+        specs = [("width", "opening W", o.width, self.world(reach, self.z_top, self.w0), self.world(reach, self.z_top, self.w1)),
+                 ("height", "opening H", self.z_top - self.z_bottom, self.world(reach, self.z_bottom, mid), self.world(reach, self.z_top, mid)),
+                 ("from_start", "opening from start", self.w0, self.world(reach, self.z_bottom, 0.0), self.world(reach, self.z_bottom, self.w0))]
+        return [{"id": f"{o.part}/{o.id}_{key}", "label": label, "value": round(float(value), 2),
+                 "p0": [round(float(x), 2) for x in a], "p1": [round(float(x), 2) for x in b]}
+                for key, label, value, a, b in specs]
+
+    def table_rows(self) -> list[tuple[str, float]]:
+        o = self.opening
+        return [(f"opening {o.id} W", o.width), (f"opening {o.id} H", round(self.z_top - self.z_bottom, 2)),
+                (f"opening {o.id} from start", round(self.w0, 2)), (f"opening {o.id} depth", float(round(self.depth, 2)))]
+
+    def summary(self) -> dict:
+        o = self.opening
+        return {"id": o.id, "wall": o.wall, "width": o.width, "center": o.center, "bottom": o.bottom,
+                "height_inner": o.height_inner, "height_outer": o.height_outer,
+                "depth": float(round(self.depth, 2)), "draft_deg": 0.0, "note": o.note}
+
+    def cutter(self) -> dict:
+        """The hole as a prism for CAD: a rectangle in the plane across the tunnel through the hole's centre,
+        from the centre line out past the outside surface, cut symmetrically `width` along the tunnel."""
+        r_far = self.half + self.arch.wall + 10.0
+        profile = [self.world(0.0, self.z_bottom, self.opening.center), self.world(r_far, self.z_bottom, self.opening.center),
+                   self.world(r_far, self.z_top, self.opening.center), self.world(0.0, self.z_top, self.opening.center)]
+        return {"id": self.opening.id, "profile_mm": [[round(float(x), 4) for x in q] for q in profile],
+                "t": [float(x) for x in self.arch.frame.axis], "width_mm": self.opening.width}
+
+
+def _make_hole(part: Part, opening: Opening, floor_z: float, frame: _Frame):
+    """The geometry of one opening: a wall hole in a rect_tube, a side hole in an arch_tube."""
+    if part.kind == "arch_tube":
+        return _ArchHole(part, opening, floor_z, frame)
+    return _Hole(part, opening, floor_z, frame)
+
+
+def _merge_angles(arch: "_Arch", holes: list["_ArchHole"]) -> list[float]:
+    """The arch's angles (0 = right side, pi = left side): evenly spaced, plus the angle where each hole's top
+    meets the inner and the outer arch surface (and their mirrors), so every cut ends on a vertex. The inner
+    and outer surfaces share the list, so the end faces can join them point by point."""
+    angles = list(np.linspace(0.0, math.pi, arch.SEGMENTS + 1))
+    for hole in holes:
+        for offset in (0.0, arch.wall):
+            phi = hole.arch_angle(offset)
+            if phi is not None:
+                angles += [phi, math.pi - phi]
+    merged: list[float] = []
+    for t in sorted(angles):
+        if not merged or t - merged[-1] > 1e-9:
+            merged.append(t)
+    return merged
+
+
+def _build_arch(part: Part, builder: _MeshBuilder, frame: _Frame, holes: list["_ArchHole"] | None = None):
+    holes = holes or []
     arch = _Arch(part, frame)
-    outer, inner = arch.outline(arch.wall), arch.outline(0.0)
-    count = len(outer)
     right, left = arch.side_names
-    for kind, outline, sign, offset in (("outer", outer, 1.0, arch.wall), ("inner", inner, -1.0, 0.0)):
-        flat = [(0, f"{kind}_-z", -sign * arch.up), (1, f"{kind}_{right}", sign * arch.across)]
-        for index, name, normal in flat + [(count - 1, f"{kind}_{left}", -sign * arch.across)]:
-            a0, z0 = outline[index]
-            a1, z1 = outline[(index + 1) % count]
-            builder.add_world_polygon(name, [arch.world(a0, z0, 0), arch.world(a1, z1, 0), arch.world(a1, z1, arch.length), arch.world(a0, z0, arch.length)], normal)
-        # the arch: points 2 .. count-1, each at the start and the end of the part, with radial normals
-        pts, normals = [], []
-        for point in outline[2:]:
-            n = sign * arch.normal(point, offset)
-            for w in (0.0, arch.length):
-                pts.append(frame.to_local(arch.world(*point, w)))
-                normals.append(frame.vector_to_local(n))
-        tris = []
-        for k in range(len(outline[2:]) - 1):
-            a, b = 2 * k, 2 * k + 2
-            tris += [(a, a + 1, b), (a + 1, b + 1, b)]
-        builder.add_surface(f"{kind}_arch", pts, normals, tris)
+    breaks = sorted({0.0, arch.length, *(w for h in holes for w in (h.w0, h.w1))})
+    angles = _merge_angles(arch, holes)
+    for kind, sign, offset in (("outer", 1.0, arch.wall), ("inner", -1.0, 0.0)):
+        outline = arch.outline(offset, angles)
+        half, floor = arch.width / 2 + offset, -offset
+        a0, z0 = outline[0]
+        a1, z1 = outline[1]
+        builder.add_world_polygon(f"{kind}_-z", [arch.world(a0, z0, 0), arch.world(a1, z1, 0), arch.world(a1, z1, arch.length), arch.world(a0, z0, arch.length)], -sign * arch.up)
+        for wa, wb in zip(breaks, breaks[1:]):
+            covering = {h.side: h for h in holes if h.w0 <= wa + 1e-9 and wb <= h.w1 + 1e-9}
+            for side_sign, name, normal in ((1, f"{kind}_{right}", sign * arch.across), (-1, f"{kind}_{left}", -sign * arch.across)):
+                z_low, z_high = floor, arch.spring
+                pieces = [(z_low, z_high)]
+                hole = covering.get(side_sign)
+                if hole is not None:
+                    pieces = [(z_low, max(z_low, hole.z_bottom)), (min(z_high, hole.z_top), z_high)]
+                for za, zb in pieces:
+                    if zb - za > 1e-9:
+                        a = side_sign * half
+                        builder.add_world_polygon(name, [arch.world(a, za, wa), arch.world(a, zb, wa), arch.world(a, zb, wb), arch.world(a, za, wb)], normal)
+            # the arch surface: all angles, or those above a hole that reaches into the arch
+            first, last = 0, len(angles) - 1
+            for side_sign, hole in covering.items():
+                phi = hole.arch_angle(offset)
+                if phi is None:
+                    continue
+                if side_sign == 1:
+                    first = max(first, min(range(len(angles)), key=lambda i: abs(angles[i] - phi)))
+                else:
+                    last = min(last, min(range(len(angles)), key=lambda i: abs(angles[i] - (math.pi - phi))))
+            pts, normals = [], []
+            for point in outline[2 + first: 2 + last + 1]:
+                n = sign * arch.normal(point, offset)
+                for w in (wa, wb):
+                    pts.append(frame.to_local(arch.world(*point, w)))
+                    normals.append(frame.vector_to_local(n))
+            tris = []
+            for k in range(last - first):
+                a, b = 2 * k, 2 * k + 2
+                tris += [(a, a + 1, b), (a + 1, b + 1, b)]
+            if tris:
+                builder.add_surface(f"{kind}_arch", pts, normals, tris)
+    outer, inner = arch.outline(arch.wall, angles), arch.outline(0.0, angles)
+    count = len(outer)
     for face, w, normal in (("end_start", 0.0, -frame.axis), ("end_end", arch.length, frame.axis)):
         for i in range(count):
             j = (i + 1) % count
             quad = [arch.world(*outer[i], w), arch.world(*outer[j], w), arch.world(*inner[j], w), arch.world(*inner[i], w)]
             builder.add_world_polygon(face, quad, normal)
+    for hole in holes:
+        hole.add_faces(builder)
 
 
 def arch_segments(part: Part) -> dict[str, list[dict]]:
@@ -466,13 +632,13 @@ def build_part_mesh(part: Part, openings: tuple[Opening, ...] = (), floor_z: flo
     `openings` are the holes through this part's walls (each is made as faces of its own)."""
     frame = _Frame(part)
     builder = _MeshBuilder(frame)
-    holes = [_Hole(part, o, floor_z, frame) for o in openings]
-    if holes and part.kind != "rect_tube":
-        raise ValueError("openings are only supported in rect_tube parts")
+    holes = [_make_hole(part, o, floor_z, frame) for o in openings]
+    if holes and part.kind == "round_tube":
+        raise ValueError("openings are only supported in rect_tube and arch_tube parts")
     if part.kind == "round_tube":
         _build_round(part, builder)
     elif part.kind == "arch_tube":
-        _build_arch(part, builder, frame)
+        _build_arch(part, builder, frame, holes)
     else:
         _build_rect(part, builder, frame, {h.opening.wall: h for h in holes})
     positions, normals, indices, tri_face = builder.finish()
@@ -500,6 +666,8 @@ def opening_cutter(part: Part, opening: Opening, floor_z: float, margin: float =
     """The hole as a prism for CAD, in world mm: a four-sided profile in the plane through the hole's centre
     (normal `t`, along the wall), to be cut symmetrically `width` mm. The profile runs `margin` mm past both
     wall faces (and below the bottom end for a notch) so the cut never ends on an existing face."""
+    if part.kind == "arch_tube":
+        return _ArchHole(part, opening, floor_z, _Frame(part)).cutter()
     hole = _Hole(part, opening, floor_z, _Frame(part))
     r0, r1 = hole.r_in - margin, hole.r_out + margin
     slope = (hole.z_top_out - hole.z_top_in) / hole.depth
@@ -556,6 +724,6 @@ def dimension_table(spec: Spec) -> list[dict]:
             rows += [{"part": p.id, "name": name, "value": round(value, 2)} for name, value in outer]
         frame = _Frame(p)
         for opening in _openings_of(spec, p):
-            for name, value in _Hole(p, opening, spec.floor_z, frame).table_rows():
+            for name, value in _make_hole(p, opening, spec.floor_z, frame).table_rows():
                 rows.append({"part": p.id, "name": name, "value": value})
     return rows

@@ -97,9 +97,10 @@ def test_dimensions_and_table_use_the_inside_sizes_in_mm():
     assert rows["W (in)"] == 900 and rows["H (in)"] == 980 and rows["arch R (in)"] == 450 and rows["outer H"] == 1280
 
 
-def test_openings_are_not_supported_in_an_arch_tube():
-    with pytest.raises(SpecError, match="rect_tube"):
-        parse_spec({"floor_z": 0, "parts": [TUNNEL], "openings": [{"id": "o", "part": "tun", "wall": "+x", "width": 300, "height_inner": 400}]})
+def test_openings_are_not_supported_in_a_round_tube():
+    round_tube = {"id": "r", "kind": "round_tube", "material": "metal", "origin": [0, 0, 0], "axis": "+x", "length": 1000, "od": 500, "wall": 5}
+    with pytest.raises(SpecError, match="rect_tube or an arch_tube"):
+        parse_spec({"floor_z": 0, "parts": [round_tube], "openings": [{"id": "o", "part": "r", "wall": "+y", "width": 300, "height_inner": 400}]})
 
 
 def test_fusion_data_has_exact_arcs_in_the_local_frame_and_inside_parameters():

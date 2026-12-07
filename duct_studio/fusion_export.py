@@ -42,16 +42,16 @@ def local_frame(part: Part) -> dict:
 
 def _opening_data(spec: Spec, part: Part, frame: dict) -> list[dict]:
     """Each opening of the part as a cut: its profile in the part's local frame (mm), which of the local
-    planes (YZ or XZ) it lies parallel to, and where along that plane's normal it sits."""
+    planes (YZ, XZ or XY) it lies parallel to, and where along that plane's normal it sits."""
     rot = np.column_stack([frame["x"], frame["y"], frame["z"]])      # local axes as columns
     out = []
     for opening in (o for o in spec.openings if o.part == part.id):
         cutter = opening_cutter(part, opening, spec.floor_z)
         local = (np.array(cutter["profile_mm"]) - np.array(frame["origin_mm"])) @ rot
         normal = rot.T @ np.array(cutter["t"])                        # the hole's direction, in local axes
-        along_x = abs(normal[0]) > 0.5                                # else along local Y
-        out.append({"id": opening.id, "plane": "YZ" if along_x else "XZ",
-                    "offset_mm": round(float(local[0][0 if along_x else 1]), 4),
+        column = int(np.argmax(np.abs(normal)))                       # local X, Y or Z: the sketch plane's normal
+        out.append({"id": opening.id, "plane": ("YZ", "XZ", "XY")[column],
+                    "offset_mm": round(float(local[0][column]), 4),
                     "profile_mm": [[round(float(x), 4) for x in q] for q in local],
                     "width_mm": cutter["width_mm"]})
     return out

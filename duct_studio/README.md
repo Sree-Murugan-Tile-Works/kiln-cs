@@ -70,6 +70,8 @@ openings:
 
 The hole has faces of its own: `opening_<id>_left`, `_right`, `_top` (and `_bottom` when `bottom` is above the floor), and its width, heights and depth are drawn and listed in mm (the draft angle appears in the table only).
 
+A hole can also be cut through the side of an `arch_tube` (a branch joining the tunnel): `part` is the tunnel, `wall` is one of its two sides (`+x`/`-x` for a tunnel along y), `width` runs along the tunnel, `center` is measured from the tunnel's start face, `bottom` is above the floor, and `height_inner` is the one height (the hole is cut straight through, so `height_outer` must be equal or left out). It may be taller than the straight side and then cuts into the arch; it must end below the top of the arch. Its faces are `opening_<id>_left`, `_right` (along the tunnel), `_top` and `_bottom`.
+
 ## The scan
 
 The Poly scan of the duct lives in its own tool, **Scan Studio** (`python -m scan_studio`, port 5004; see `scan_studio/README.md`):

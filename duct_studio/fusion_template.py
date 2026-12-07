@@ -150,8 +150,8 @@ def build_solid(component, part, inner):
 
 
 def opening_plane(component, opening):
-    """A construction plane parallel to YZ or XZ through the hole's centre (Fusion's offset sign is checked)."""
-    base = component.yZConstructionPlane if opening["plane"] == "YZ" else component.xZConstructionPlane
+    """A construction plane parallel to YZ, XZ or XY through the hole's centre (Fusion's offset sign is checked)."""
+    base = {"YZ": component.yZConstructionPlane, "XZ": component.xZConstructionPlane, "XY": component.xYConstructionPlane}[opening["plane"]]
     offset = opening["offset_mm"]
     if abs(offset) < 1e-9:
         return base
@@ -160,7 +160,7 @@ def opening_plane(component, opening):
         plane_input.setByOffset(base, expression(f"{sign * offset} mm"))
         plane = component.constructionPlanes.add(plane_input)
         origin = plane.geometry.origin
-        got = origin.x if opening["plane"] == "YZ" else origin.y
+        got = {"YZ": origin.x, "XZ": origin.y, "XY": origin.z}[opening["plane"]]
         if abs(got / MM_TO_CM - offset) < 1e-3:
             return plane
         plane.deleteMe()

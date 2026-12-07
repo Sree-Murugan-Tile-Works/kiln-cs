@@ -76,7 +76,8 @@ WALL_DIRECTIONS = ("+x", "-x", "+y", "-y")
 
 @dataclass(frozen=True)
 class Opening:
-    """A rectangular hole through one vertical wall of a rect_tube, with an optional sloping top (draft).
+    """A rectangular hole through one vertical wall of a rect_tube, with an optional sloping top (draft),
+    or through one side of an arch_tube (straight through; `center` is then measured from the start face).
 
     Heights are measured up from the floor (`Spec.floor_z`), in mm. `center` is the position of the hole
     along the wall, measured from the part's centre line toward +x (walls +y/-y) or +y (walls +x/-x)."""
@@ -224,11 +225,14 @@ def _parse_opening(raw: dict, index: int, parts: dict[str, Part]) -> Opening:
     part = parts.get(raw.get("part"))
     if part is None:
         raise SpecError(f"{where}.part: must be one of {sorted(parts)}, got {raw.get('part')!r}")
-    if part.kind != "rect_tube" or part.wall <= 0 or part.axis not in ("+z", "-z") or part.size != part.size_end:
-        raise SpecError(f"{where}: openings need a hollow, vertical, untapered rect_tube; '{part.id}' is not")
+    arch = part.kind == "arch_tube"
+    if not arch and (part.kind != "rect_tube" or part.wall <= 0 or part.axis not in ("+z", "-z") or part.size != part.size_end):
+        raise SpecError(f"{where}: openings need a hollow, vertical, untapered rect_tube or an arch_tube; '{part.id}' is not")
     wall = raw.get("wall")
     if wall not in WALL_DIRECTIONS:
         raise SpecError(f"{where}.wall: must be one of {WALL_DIRECTIONS}, got {wall!r}")
+    if arch and wall[1] == part.axis[1]:
+        raise SpecError(f"{where}.wall: '{part.id}' runs along {part.axis[1]}, so its sides face the other horizontal direction, not {wall}")
     width = _num(raw.get("width"), f"{where}.width")
     center = _vec([raw.get("center", 0)], 1, f"{where}.center")[0]
     bottom = _num(raw.get("bottom", 0), f"{where}.bottom", positive=False)
@@ -236,9 +240,16 @@ def _parse_opening(raw: dict, index: int, parts: dict[str, Part]) -> Opening:
     height_outer = _num(raw.get("height_outer", height_inner), f"{where}.height_outer")
     if min(height_inner, height_outer) <= bottom:
         raise SpecError(f"{where}: the heights ({height_inner}, {height_outer}) must be above the bottom ({bottom})")
-    along_inside = part.inside_size[0] if wall in ("+y", "-y") else part.inside_size[1]
-    if abs(center) + width / 2 >= along_inside / 2:
-        raise SpecError(f"{where}: the hole ({width} wide at {center}) must lie inside the {along_inside} mm wall face")
+    if arch:
+        if height_inner != height_outer:
+            raise SpecError(f"{where}: a hole in an arch_tube is cut straight through; give one height (height_inner) or equal heights")
+        if center - width / 2 <= 0 or center + width / 2 >= part.length:
+            raise SpecError(f"{where}: the hole ({width} wide at {center}) must lie inside the {part.length} mm length; "
+                            f"'center' is measured from the start face")
+    else:
+        along_inside = part.inside_size[0] if wall in ("+y", "-y") else part.inside_size[1]
+        if abs(center) + width / 2 >= along_inside / 2:
+            raise SpecError(f"{where}: the hole ({width} wide at {center}) must lie inside the {along_inside} mm wall face")
     return Opening(id=oid, part=part.id, wall=wall, width=width, center=center, bottom=bottom,
                    height_inner=height_inner, height_outer=height_outer, note=str(raw.get("note", "")))
 
@@ -280,6 +291,8 @@ def parse_spec(raw: dict) -> Spec:
 
 def _check_opening_height(opening: Opening, part: Part, floor_z: float) -> None:
     """The hole must stay below the part's top end (it may start on the bottom end: a notch)."""
+    if part.kind == "arch_tube":
+        return    # the geometry checks the hole against the straight side and the arch
     z_ends = sorted((part.origin[2], part.origin[2] + (part.length if part.axis == "+z" else -part.length)))
     top = floor_z + max(opening.height_inner, opening.height_outer)
     if top >= z_ends[1] - 1e-6:
