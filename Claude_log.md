@@ -531,3 +531,10 @@
 ## 2026-12-07 — Replaced the Duct Studio scan with 07_12_2026.glb
 - Unstaged the GLB, moved it to `duct_studio/scan/` (git-ignored), pointed `scan.yaml` at it; old `10_11_2026.glb` left in place, unused.
 - Cut it across y: 0.54-1.20 m2; findings in `project/duct-studio-scan-plan.md`. Scale, inside/outside and offset still open.
+
+## 2026-12-08 - Duct Studio: edges, screen layout, view cube, orbit, arched tunnel
+- Plan 3 (edges): edges come from the mesh (`edges.py`: ids `part/edge:faceA~faceB`, length, circle/arc/line, end points); clicking an edge selects it (Pick: both / faces / edges, hidden and cut-away edges ignored, edge ids go to the chat). E3 (edge length labels, noting a length, measure snapping) is not done.
+- Plan 4 (`project/duct-studio-plan-4-layout-viewcube.md`), commits b38f2a9 (L1 fold/hide panels), c876fb5 (L2 dividers, views below), fd8f151 (L3 labels), 923ab28 (L4 orbit, double-click focus), d32d4cd (L5 view cube). New files `layout.js`/`layout.css`, `viewcube.js`, `orbit.js`; tests `test_layout.py`, `test_labels.py`, `test_viewcube.py`, `test_orbit.py`, `test_edge_picking.py`, `test_edges.py`. Full suite 384 passed.
+- Owner chat #12/#14: brick tunnel 900 x 980 inside (half-circle arch radius 450, sides 530), starts 180 mm behind the opening, 12230 long; origin moved to the floor at the centre of its start face. New part kind `arch_tube` (bbad140; mesh, edges, dimensions, Fusion export with real arcs, 11 tests); data in a0f790f. Assumed: tunnel wall and floor 150 mm.
+- Another Claude session works on the scan feature in the same tree; we committed with explicit paths and, for files with both our hunks, a commit built from HEAD plus only our edits (`git update-index --cacheinfo`), so neither side's half-done work was swept in.
+- Lessons: the dev server does not reload Python, so restart it after code changes (the owner's old GUI was this); tests need every panel section open (conftest stores a layout); a pointer test must not grab a divider where two dividers cross.

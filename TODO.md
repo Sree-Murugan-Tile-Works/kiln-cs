@@ -10,6 +10,7 @@
 
 ## Done
 - [x] Duct Studio: Poly scan of the orifice-plate duct section (2026-12-07): GLB mesh and point cloud in the viewer, cut anywhere for the cross-section area, cloud download as LAS/PLY/PTS/XYZ; `duct_studio/scan.py`, `pointcloud.py`, `scan/scan.yaml`, 39 tests in `tests/duct_studio/test_scan.py`; decisions and findings in `project/duct-studio-scan-plan.md`. Not committed yet (shares files with the plan 3 work)
+- [x] Duct Studio plan 4 (fold/hide panels, dividers, label declutter, orbit, view cube) and the arch_tube tunnel with the owner's 12230 mm brick tunnel — 2026-12-08, commits b38f2a9 to fd8f151, bbad140, a0f790f; 384 tests
 - [x] Duct Studio plan 2 (mm only, floor reference, openings with draft, Fusion cut) — 2026-12-07, stages A-E, commits b632cf9, b8a8467, 706e5f0, 3e5a755 and the stage E commit
 - [x] Duct Studio 3D duct tool, stages 0-9 (viewer, top/side views, see-inside, selection, sketch, chat bridge, live reload and history, measure, Fusion export) — 2026-12-07, commits e137552 to this stage, 210 tests in `tests/duct_studio`
 - [x] `calc_pv` changed to the legacy LabVIEW form (absolute pressure = gauge + 101325 Pa, T = °C + 273, `* 1000` outside the root) with golden tests from 12 real logged rows (`tests/fan_ctrl/golden_flow_points.csv`) in `tests/fan_ctrl/test_calculation.py`; `sim/instruments.py` now feeds °C; sim tests, `sim/report.py` prose, `simulation-report.md`, `pid-fan-report.md` (§3.5: the non-monotonic value and runaway were artefacts of the old code) and figures regenerated; full suite 744 passed (2026-12-06)

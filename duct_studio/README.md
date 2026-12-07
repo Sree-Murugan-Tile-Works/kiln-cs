@@ -15,14 +15,18 @@ python -m pytest tests/duct_studio
 
 | Area | How |
 |------|-----|
-| Look around | drag = orbit, right drag / middle = pan, wheel = zoom; view buttons Iso/Front/Back/Left/Right/Top/Bottom |
+| Look around | drag = orbit, right drag / middle = pan, wheel = zoom, double-click = centre on that point; view buttons Iso/Front/Back/Left/Right/Top/Bottom |
+| View cube | the cube in the corner of the 3D view follows the camera: click a face, edge or corner to look from there, drag it to orbit, arrows turn 45 degrees, the house button returns to Iso |
+| Orbit | **Orbit** (key `O`) turns the model slowly around the vertical axis; the slider sets the speed; touching the view stops it |
+| Screen layout | click a panel title to fold it (remembered); **Parts** / **Chat** (keys `[` and `]`) hide the side panels; drag the dividers to resize (double-click resets); **Views below** puts the top and side views under the 3D view; **Fold all** |
 | Three views | 3D, top and side (orthographic, zoom and pan each); "3D only" hides the others |
 | See inside | Section cut per axis (slider or typed mm, flip side), "Half section", x-ray per material, **Enter duct** to fly along the flow path (drag to look, W/S or arrows to move) |
-| Select | click a face (shift = add, Alt = the face behind); the right panel shows part, material, area, centre, normal |
+| Select | click a face or an edge (shift = add, Alt = the face behind); **Pick: both / faces / edges** limits it; the right panel shows part, material, area, centre, normal (edges: length, the two faces, end points) |
 | Sketch on a face | select one flat face, **New sketch**, pick line / polyline / rect / circle, click to place points (snap step in mm), edit numbers in the list; saved to `model/sketches.yaml` |
 | Measure | **Measure**, click two points (they snap to corners), **Save** to keep it as a dimension in `model/annotations.yaml` |
 | Chat | type in the Chat box; faces, sketch, view and a screenshot go along (tick boxes) |
 | History | every change to `model/duct.yaml` is snapshotted with a summary; **restore** puts a version back |
+| Labels | Display panel: switch dimension labels for part sizes, openings and measurements on and off; labels that would overlap are moved apart |
 | Export | **Fusion script** and **OBJ mesh** in the toolbar |
 | Scan | the **Scan** panel shows the Poly scan of the duct section (mesh and point cloud), cuts it anywhere and reports the cross-section area; see below |
 
