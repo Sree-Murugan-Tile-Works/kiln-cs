@@ -260,7 +260,7 @@ def build_model(spec: Spec) -> dict:
         del p["_bounds"]
     return {
         "name": spec.name, "units": spec.units, "materials": spec.materials, "parts": parts,
-        "centerline": [list(pt) for pt in spec.centerline],
+        "centerline": [list(pt) for pt in spec.centerline], "floor_z": spec.floor_z,
         "bounds": {"min": mins.round(2).tolist(), "max": maxs.round(2).tolist()},
     }
 
@@ -272,6 +272,9 @@ def dimension_table(spec: Spec) -> list[dict]:
     for p in spec.parts:
         for d in part_dimensions(p):
             rows.append({"part": p.id, "name": d["label"], "value": d["value"]})
+        low, high = build_part_mesh(p)["_bounds"]
+        rows.append({"part": p.id, "name": "bottom above floor", "value": round(low[2] - spec.floor_z, 2)})
+        rows.append({"part": p.id, "name": "top above floor", "value": round(high[2] - spec.floor_z, 2)})
         if p.wall:
             rows.append({"part": p.id, "name": "wall", "value": round(p.wall, 2)})
             if p.kind == "round_tube":

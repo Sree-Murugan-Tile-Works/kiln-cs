@@ -11,13 +11,20 @@ back wall (with its draft angle). One commit per stage, tests at each stage.
 > opens at height of 950 and there is a draft angle there. make this opening.
 > (selected face: `brick_track/inner_+y`)
 
-## How this is read (ASSUMPTION, to be confirmed by the owner)
+## How this is read (updated after the owner's message #8; the first reading was wrong)
 
-- The opening is in the back wall (+y) of the brick track, **830 mm wide**, centred on the wall.
-- On the **inside face** it runs from the **floor** up to **930 mm above the floor**.
-- On the **outside face** (the far side of the 230 mm wall, towards the other tunnel) the top edge is at
-  **950 mm above the floor**. That 20 mm rise over the wall thickness is the **draft** (about 2.5 degrees).
-- Everything is a number in the spec, so a different reading is a one-line change.
+Owner: "930 is from the bottom (the face I call bottom, `brick_track/end_end`). I am talking about the
+height of the opening: first the opening is 950 high, but as it goes in the actual opening is only 930, so
+it is like a triangle. The horizontal length between both heights is 150 mm. On the other side I have the
+inside dimension, I will describe it next. Make the hole for now."
+
+- The opening is in the back wall (+y) of the brick track, **830 mm wide**, centred.
+- Heights are measured **up from the floor** (the bottom face). On the face the owner selected
+  (`inner_+y`) the opening is **950 mm** high; **150 mm further in** it is only **930 mm** high. The top
+  edge slopes down 20 mm over 150 mm (about 7.6 degrees): the "triangle" the owner describes.
+- The hole is therefore **150 mm deep**. Wall thickness is still unknown, so the wall is assumed to be
+  150 mm (one hole depth) until the owner gives the other side's dimensions. Only the outside size depends on it.
+- Floor reference: `floor_z` in the spec (-2442 for the owner's track).
 
 ## Rules for this work
 

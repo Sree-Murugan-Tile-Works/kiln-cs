@@ -18,6 +18,7 @@
 #   (size: [w, d] / od give the OUTSIDE size instead.)
 name: Kiln exhaust duct
 units: mm
+floor_z: -2442                  # Z of the floor (bottom end of the brick track); heights above the floor count from here
 
 materials:
   metal: {label: "Metal (steel)", color: "#8e9aa7"}
@@ -32,7 +33,7 @@ parts:
     axis: "-z"                    # runs straight down
     length: 2442                  # height from the top opening down to the floor
     inside: [1475, 830]           # INSIDE size as given by the owner: x (left-right) by y (front-back)
-    wall: 230                     # ASSUMED one brick; owner has no value and says it does not matter (only the outside depends on it)
+    wall: 150                     # ASSUMED (= depth of the opening, 150 mm); owner has not given it and says it does not matter
 
 # Flow path for the fly-through camera: a list of [x, y, z] points, for example
 # centerline:

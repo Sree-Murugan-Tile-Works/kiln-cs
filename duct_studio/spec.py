@@ -78,6 +78,7 @@ class Spec:
     materials: dict
     parts: tuple[Part, ...]
     centerline: tuple[tuple[float, float, float], ...] = ()
+    floor_z: float = 0.0     # Z of the floor, mm: heights "above the floor" are measured from here
     raw: dict = field(default_factory=dict, compare=False)
 
     def part(self, part_id: str) -> Part:
@@ -186,8 +187,9 @@ def parse_spec(raw: dict) -> Spec:
     if duplicates:
         raise SpecError(f"parts: duplicate ids {duplicates}")
     centerline = tuple(_vec(p, 3, f"centerline[{i}]") for i, p in enumerate(raw.get("centerline") or []))
+    floor_z = _vec([raw.get("floor_z", 0)], 1, "floor_z")[0]
     return Spec(name=str(raw.get("name", "Duct")), units="mm", materials=materials, parts=parts,
-                centerline=centerline, raw=raw)
+                centerline=centerline, floor_z=floor_z, raw=raw)
 
 
 def load_spec(path: str | Path) -> Spec:

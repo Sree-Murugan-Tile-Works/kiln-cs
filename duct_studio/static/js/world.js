@@ -40,12 +40,12 @@ export class World {
     this.group.add(this.axes);
   }
 
-  _rebuildGrid(bounds) {
+  _rebuildGrid(bounds, floorZ = 0) {
     if (this.grid) { this.scene.remove(this.grid); this.grid.geometry.dispose(); }
     const span = Math.max(bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1], 10000) * MM;
     const size = Math.ceil(span * 1.6 / 10) * 10;
-    this.grid = new THREE.GridHelper(size, size, 0x4a5766, 0x2a323c); // 1 m cells, on the Z = 0 plane
-    this.grid.position.copy(toScene([(bounds.min[0] + bounds.max[0]) / 2, (bounds.min[1] + bounds.max[1]) / 2, 0]));
+    this.grid = new THREE.GridHelper(size, size, 0x4a5766, 0x2a323c); // 1 m cells, on the floor plane (Z = floor_z)
+    this.grid.position.copy(toScene([(bounds.min[0] + bounds.max[0]) / 2, (bounds.min[1] + bounds.max[1]) / 2, floorZ]));
     this.grid.position.y -= 0.002;
     this.scene.add(this.grid);
   }
@@ -62,7 +62,7 @@ export class World {
     this.model = model;
     for (const [key, info] of Object.entries(model.materials)) this.materials.set(key, makeMaterial(key, info));
     for (const data of model.parts) this._addPart(data);
-    this._rebuildGrid(model.bounds);
+    this._rebuildGrid(model.bounds, model.floor_z ?? 0);
   }
 
   _addPart(data) {

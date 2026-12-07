@@ -162,7 +162,7 @@ def test_table_lists_inside_first_then_wall_and_outside_for_reference():
     spec = parse_spec({"parts": [{"id": "t", "kind": "rect_tube", "material": "brick", "origin": [0, 0, 0], "axis": "-z",
                                   "length": 2442, "inside": [1475, 830], "wall": 230}]})
     rows = [(r["name"], r["value"]) for r in dimension_table(spec)]
-    assert rows == [("L", 2442), ("W (in)", 1475), ("D (in)", 830), ("wall", 230), ("outer W", 1935), ("outer D", 1290)]
+    assert rows == [("L", 2442), ("W (in)", 1475), ("D (in)", 830), ("bottom above floor", -2442), ("top above floor", 0), ("wall", 230), ("outer W", 1935), ("outer D", 1290)]
 
 
 def test_starter_model_builds_and_has_both_materials():
@@ -175,3 +175,21 @@ def test_starter_model_builds_and_has_both_materials():
     rows = dimension_table(spec)
     assert any(r["part"] == "chimney" and r["name"] == "L" and r["value"] == 38100 for r in rows)
     assert any(r["name"] == "wall" for r in rows)
+
+
+TRACK = {"id": "t", "kind": "rect_tube", "material": "brick", "origin": [0, 0, 0], "axis": "-z",
+         "length": 2442, "inside": [1475, 830], "wall": 230}
+
+
+def test_floor_z_defaults_to_zero_and_heights_count_from_it():
+    assert parse_spec({"parts": []}).floor_z == 0
+    spec = parse_spec({"floor_z": -2442, "parts": [TRACK]})
+    assert build_model(spec)["floor_z"] == -2442
+    rows = {r["name"]: r["value"] for r in dimension_table(spec)}
+    assert rows["bottom above floor"] == 0 and rows["top above floor"] == 2442
+
+
+def test_floor_z_must_be_a_number():
+    from duct_studio.spec import SpecError
+    with pytest.raises(SpecError):
+        parse_spec({"floor_z": "low", "parts": []})
