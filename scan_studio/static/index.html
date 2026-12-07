@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scan Studio</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="importmap">
+    {"imports": {"three": "/static/vendor/three/three.module.js",
+                 "three/addons/": "/static/vendor/three/controls/"}}
+  </script>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <h1>Scan Studio</h1>
+    <div id="status" class="muted">Looking for a scan...</div>
+    <div id="controls" hidden>
+      <section>
+        <h3>View</h3>
+        <label><input type="checkbox" id="show-mesh" checked> Scan mesh</label>
+        <input type="range" id="opacity" min="0.05" max="1" step="0.05" value="0.5" title="Mesh opacity">
+        <label><input type="checkbox" id="show-points"> Point cloud</label>
+        <div class="row">
+          <button id="focus">Focus scan</button>
+          <button id="view-top">Top</button><button id="view-front">Front</button><button id="view-side">Side</button><button id="view-iso">Iso</button>
+        </div>
+      </section>
+      <section>
+        <h3>Place the scan</h3>
+        <div class="row">
+          <button id="move-mode" title="Drag the scan with the mouse. Shift-drag moves it up and down.">Drag to move</button>
+          <select id="step" title="Size of one nudge"><option>1</option><option selected>10</option><option>100</option></select> mm
+        </div>
+        <div class="row nudge">
+          <button data-nudge="-1,0,0">&minus;X</button><button data-nudge="1,0,0">+X</button>
+          <button data-nudge="0,-1,0">&minus;Y</button><button data-nudge="0,1,0">+Y</button>
+          <button data-nudge="0,0,-1">&minus;Z</button><button data-nudge="0,0,1">+Z</button>
+        </div>
+        <div class="row">
+          <button id="turn-left" title="Turn counter-clockwise seen from above">&#8630; turn</button>
+          <input type="number" id="turn-deg" value="1" step="0.5" min="0" max="90"> deg
+          <button id="turn-right" title="Turn clockwise seen from above">turn &#8631;</button>
+        </div>
+        <div id="placement" class="muted"></div>
+        <button id="reset-placement">Reset placement</button>
+      </section>
+      <section>
+        <h3>Pressure taps</h3>
+        <div class="row">
+          <button id="mark-p1" class="p1">Mark P1</button><button id="mark-p2" class="p2">Mark P2</button>
+          <button id="clear-taps">Clear</button>
+        </div>
+        <div class="muted">Press Mark, then click the scan where the tap is.</div>
+        <div class="row">
+          cut across <select id="tap-axis" title="Direction of the duct: the cut is square to it">
+            <option value="y">Y (duct axis)</option><option value="x">X</option><option value="z">Z</option>
+            <option value="fit">fitted duct axis</option></select>
+        </div>
+        <div class="row">wall <input type="number" id="wall" min="0" step="0.5" value="5"> mm
+          <button id="set-wall" title="Save the wall thickness of the metal duct">Set</button></div>
+        <div id="tap-result" class="result muted">Mark P1 and P2 to measure their cross-section.</div>
+        <a class="button" id="report-csv" href="#" download>Download report (CSV)</a>
+      </section>
+      <section>
+        <h3>Single cut</h3>
+        <div class="row">
+          <select id="cut-axis"><option>x</option><option selected>y</option><option>z</option></select>
+          <input type="number" id="cut-pos" step="10"><button id="cut">Cut</button><button id="cut-clear">Clear</button>
+        </div>
+        <input type="range" id="cut-slider" step="1">
+        <div id="cut-result" class="result muted"></div>
+      </section>
+      <section>
+        <h3>Extracted model</h3>
+        <div class="row">every <input type="number" id="step-mm" value="100" min="1" step="10"> mm
+          <button id="extract">Extract model</button></div>
+        <label><input type="checkbox" id="show-model" checked> Show model</label>
+        <div id="model-result" class="result muted">Fits a clean duct to the scan: size and flow area at each station.</div>
+        <a class="button" id="model-json" href="/api/scan/model.json?download=1" download>Download scan_model.json</a>
+      </section>
+      <section>
+        <h3>Point cloud file</h3>
+        <div class="row">
+          <label class="muted">points <input type="number" id="cloud-count" value="200000" min="1000" max="2000000" step="50000"></label>
+          <select id="cloud-format"><option>las</option><option>ply</option><option>pts</option><option>xyz</option></select>
+          <a class="button" id="cloud-download" href="#" download>Download</a>
+        </div>
+      </section>
+    </div>
+  </aside>
+  <main id="view"><div id="hint"></div></main>
+</div>
+<script type="module" src="/static/js/main.js"></script>
+</body>
+</html>

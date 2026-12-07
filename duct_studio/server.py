@@ -13,8 +13,6 @@ from .fusion_export import generate_script
 from .geometry import build_model, dimension_table
 from .history import content_hash, list_snapshots, restore, snapshot_if_changed
 from .mesh_export import to_obj
-from .pointcloud import CLOUD_FORMATS, MAX_POINTS, cloud_bytes, sample_points
-from .scan import ScanError, info as scan_info, load_scan, section as scan_section, to_glb, version as scan_version
 from .sketches import SKETCHES_FILE, SketchError, load_sketches, save_sketches, validate_sketches
 from .spec import SpecError, load_spec
 
@@ -23,19 +21,14 @@ EVENT_POLL_SECONDS = 0.5
 PACKAGE_DIR = Path(__file__).resolve().parent
 DEFAULT_MODEL_DIR = PACKAGE_DIR / "model"
 DEFAULT_STATE_DIR = PACKAGE_DIR / "state"
-DEFAULT_SCAN_DIR = PACKAGE_DIR / "scan"
-DEFAULT_CLOUD_POINTS = 200_000
 SPEC_FILE = "duct.yaml"
 
 
-def create_app(model_dir: Path | str = DEFAULT_MODEL_DIR, state_dir: Path | str = DEFAULT_STATE_DIR,
-               scan_dir: Path | str = DEFAULT_SCAN_DIR) -> Flask:
-    """Build the app. `model_dir` holds the spec and saved sketches; `state_dir` holds chat and screenshots;
-    `scan_dir` holds the scanned duct section (a mesh file and an optional scan.yaml)."""
+def create_app(model_dir: Path | str = DEFAULT_MODEL_DIR, state_dir: Path | str = DEFAULT_STATE_DIR) -> Flask:
+    """Build the app. `model_dir` holds the spec and saved sketches; `state_dir` holds chat and screenshots."""
     app = Flask(__name__, static_folder=str(PACKAGE_DIR / "static"), static_url_path="/static")
     app.config["MODEL_DIR"] = Path(model_dir)
     app.config["STATE_DIR"] = Path(state_dir)
-    app.config["SCAN_DIR"] = Path(scan_dir)
     app.config["STATE_DIR"].mkdir(parents=True, exist_ok=True)
 
     def history_dir() -> Path:
@@ -147,64 +140,6 @@ def create_app(model_dir: Path | str = DEFAULT_MODEL_DIR, state_dir: Path | str 
         except SpecError as exc:
             return jsonify({"error": str(exc)}), 422
         return Response(obj, mimetype="text/plain", headers={"Content-Disposition": "attachment; filename=duct.obj"})
-
-    @app.get("/api/scan")
-    def api_scan_info():
-        """Size and placement of the scan, or {"available": false} when the scan folder has no mesh."""
-        try:
-            return jsonify(scan_info(load_scan(app.config["SCAN_DIR"])))
-        except ScanError as exc:
-            return jsonify({"available": False, "error": str(exc)}), 422
-
-    def loaded_scan():
-        """The scan, or a (response, status) pair to return when there is none or it is broken."""
-        try:
-            scan = load_scan(app.config["SCAN_DIR"])
-        except ScanError as exc:
-            return None, (jsonify({"error": str(exc)}), 422)
-        if scan is None:
-            return None, (jsonify({"error": "no scan file in the scan folder"}), 404)
-        return scan, None
-
-    @app.get("/api/scan/mesh.glb")
-    def api_scan_mesh():
-        """The scan as a GLB in Duct Studio axes (Z up), in metres."""
-        scan, failure = loaded_scan()
-        if failure:
-            return failure
-        response = Response(to_glb(scan), mimetype="model/gltf-binary")
-        response.set_etag(scan_version(scan))
-        return response.make_conditional(request)   # 304 when the browser already has this scan
-
-    @app.get("/api/scan/points.<fmt>")
-    def api_scan_points(fmt):
-        """Sampled surface points of the scan as ply / las / pts / xyz, in Duct Studio millimetres."""
-        if fmt not in CLOUD_FORMATS:
-            return jsonify({"error": f"format must be one of {list(CLOUD_FORMATS)}"}), 404
-        scan, failure = loaded_scan()
-        if failure:
-            return failure
-        count = request.args.get("n", DEFAULT_CLOUD_POINTS, type=int)
-        seed = request.args.get("seed", 0, type=int)
-        if not 1 <= count <= MAX_POINTS:
-            return jsonify({"error": f"n must be between 1 and {MAX_POINTS}"}), 400
-        points, _normals, colors = sample_points(scan.meshes, count, seed)
-        headers = {"Content-Disposition": f"attachment; filename={scan.name}_cloud.{fmt}"} if request.args.get("download") else {}
-        return Response(cloud_bytes(fmt, points, colors), mimetype="application/octet-stream", headers=headers)
-
-    @app.get("/api/scan/section")
-    def api_scan_section():
-        """Cross-section of the scan at `axis` (x, y or z) = `at` millimetres: area, outlines, open gaps."""
-        scan, failure = loaded_scan()
-        if failure:
-            return failure
-        at = request.args.get("at", type=float)
-        if at is None:
-            return jsonify({"error": "give the position as ?at=<mm>"}), 400
-        try:
-            return jsonify(scan_section(scan, request.args.get("axis", "x"), at))
-        except ScanError as exc:
-            return jsonify({"error": str(exc)}), 400
 
     @app.get("/api/events")
     def api_events():

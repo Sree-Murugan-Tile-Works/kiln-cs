@@ -100,11 +100,3 @@ a.button:hover { background:#31404e; }
   color:var(--muted); font-size:14px; pointer-events:none; }
 #empty-hint code { color:var(--text); }
 #left button:disabled { opacity:.45; cursor:not-allowed; }
-
-/* scan panel */
-.scan-row { display:flex; gap:4px; align-items:center; margin:3px 0; }
-#scan-panel input[type=number], #scan-panel select { background:#10151a; color:var(--text); border:1px solid var(--line); border-radius:3px; padding:1px 3px; font:inherit; }
-#scan-panel input[type=number] { width:72px; }
-#scan-panel input[type=range] { width:100%; }
-#scan-result { white-space:pre-line; margin:4px 0; }
-#scan-status.error { color:#ff8a8a; }

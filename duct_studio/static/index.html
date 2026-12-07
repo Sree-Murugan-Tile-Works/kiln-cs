@@ -41,30 +41,6 @@
       <button id="btn-halfsection" title="Cut lengthwise through the middle (Y = 0)">Half section</button>
       <button id="btn-clearcuts">Clear cuts</button>
     </section>
-    <section id="scan-panel">
-      <h3>Scan (Poly scan)</h3>
-      <div id="scan-status" class="muted">Looking for a scan...</div>
-      <div id="scan-controls" hidden>
-        <label><input type="checkbox" id="scan-show" checked> Mesh</label>
-        <input type="range" id="scan-opacity" min="0.05" max="1" step="0.05" value="0.5" title="Mesh opacity">
-        <label><input type="checkbox" id="scan-points"> Point cloud</label>
-        <label class="scan-row">points <input type="number" id="scan-count" value="200000" min="1000" max="2000000" step="50000"></label>
-        <div class="scan-row">
-          <select id="scan-axis"><option>x</option><option>y</option><option>z</option></select>
-          <input type="number" id="scan-pos" step="10" title="Cut position, mm">
-          <button id="scan-cut" title="Measure the cross-section area here">Cut</button>
-          <button id="scan-pick" title="Click the scan in the 3D view to cut there">Pick</button>
-          <button id="scan-clear">Clear</button>
-        </div>
-        <input type="range" id="scan-slider" step="1">
-        <div id="scan-result" class="muted">Pick a position and press Cut.</div>
-        <div class="scan-row">
-          <select id="scan-format"><option>las</option><option>ply</option><option>pts</option><option>xyz</option></select>
-          <a class="button" id="scan-download" href="#" download title="Download the sampled point cloud (millimetres, Z up)">Download cloud</a>
-        </div>
-        <button id="scan-focus">Focus scan</button>
-      </div>
-    </section>
     <section>
       <h3>Inside view (mm along the path)</h3>
       <button id="btn-inside">Enter duct</button>

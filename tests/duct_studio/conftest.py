@@ -29,7 +29,7 @@ def make_app(tmp_path, sample: bool):
         shutil.copyfile(SAMPLE_SPEC, model_dir / SPEC_FILE)
     else:
         (model_dir / SPEC_FILE).write_text(EMPTY_SPEC, encoding="utf-8")
-    return create_app(model_dir=model_dir, state_dir=tmp_path / "state", scan_dir=tmp_path / "scan")   # empty scan folder: the owner's real scan never enters the tests
+    return create_app(model_dir=model_dir, state_dir=tmp_path / "state")
 
 
 @pytest.fixture

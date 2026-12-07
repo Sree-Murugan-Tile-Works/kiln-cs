@@ -4,7 +4,7 @@
 const STORAGE_KEY = 'duct-studio-layout';
 
 /** Sections that start folded the first time (nothing is stored yet). Everything else starts open. */
-export const FOLDED_BY_DEFAULT = ['Materials', 'Scan (Poly scan)', 'History', 'Display', 'Sketch on face', 'Saved sketches'];
+export const FOLDED_BY_DEFAULT = ['Materials', 'History', 'Display', 'Sketch on face', 'Saved sketches'];
 
 export function loadState() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {}; } catch { return {}; }

@@ -1,7 +1,7 @@
 """Point clouds from the scan: sample points on its surface and write them as PLY, LAS, PTS or XYZ.
 
 Adapted from `scarn_process/mesh2pcd_gui.py` (without the Qt window). The points are on the scan's surface
-(area-weighted, so the density is even), in the units of the meshes given (Duct Studio millimetres).
+(area-weighted, so the density is even), in the units of the meshes given (model millimetres).
 """
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ def to_las_bytes(points: np.ndarray, colors: np.ndarray | None = None) -> bytes:
     header = struct.pack(
         "<4sHHIHH8sBB32s32sHHHIIBHI5I3d3d6d",
         b"LASF", 0, 0, 0, 0, 0, b"\0" * 8, 1, 2,
-        b"duct_studio".ljust(32, b"\0"), b"scan".ljust(32, b"\0"),
+        b"scan_studio".ljust(32, b"\0"), b"scan".ljust(32, b"\0"),
         1, 2026, LAS_HEADER_SIZE, LAS_HEADER_SIZE, 0, record_format, record_length,
         len(points), len(points), 0, 0, 0, 0,
         LAS_SCALE, LAS_SCALE, LAS_SCALE, low[0], low[1], low[2],

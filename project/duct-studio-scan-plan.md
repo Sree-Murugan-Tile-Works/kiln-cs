@@ -1,5 +1,7 @@
 # Duct Studio: the Poly scan (plan and decisions)
 
+> **2026-12-08:** the scan work moved out of Duct Studio into its own tool, `scan_studio/` (port 5004), with placement, P1 / P2 markers and tap areas. See `project/duct-studio-scan-taps-plan.md` and `scan_studio/README.md`. This file stays as the record of the first stage.
+
 Date: 2026-12-07. Owner scanned the duct section that holds the orifice plate (Poly scan) and wants it to
 (1) help build the flue in three.js, (2) give the cross-section area at any point, to understand the P1 and P2
 readings, and (3) become a point cloud. Earlier related work: `scarn_process` (mesh to point cloud, PLY to AutoCAD).

@@ -1,0 +1,8 @@
+# The scanned duct section (Poly scan). See scan_studio/scan.py for the keys.
+# Scan Studio rewrites this file when you move the scan or set the wall (comments are not kept).
+file: 07_12_2026.glb
+units: m        # the GLB is in metres
+up: y           # glTF is Y up
+offset_mm: [0, 0, 0]   # placement: shift in model space, to line the scan up with duct_studio/model/duct.yaml
+rotate_deg: 0          # placement: turn about the vertical
+wall_mm: 5             # wall thickness of the metal duct (placeholder: the scan shows the outside surface)

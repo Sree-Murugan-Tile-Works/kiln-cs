@@ -59,6 +59,12 @@ Tests: `pytest` from the project root (`tests/fan_ctrl`, `tests/dashboard`, `tes
 
 ---
 
+## Scan Studio (duct scan tool)
+
+`scan_studio/` is a separate local tool (not part of the control system, and separate from Duct Studio) for the Poly scan of the metal duct: view and place the scan, mark the P1 / P2 pressure taps, measure the cross-section (outer area and flow area, wall 5 mm placeholder) at each tap, and extract a clean duct model (`scan_model.json` plus `static/js/scan_model.js`) to add to Duct Studio later. Run `python -m scan_studio` (port 5004); docs in `scan_studio/README.md`, plans in `project/duct-studio-scan-plan.md` and `project/duct-studio-scan-taps-plan.md`, tests in `tests/scan_studio` (real Chrome through Playwright). The scan files are git-ignored (`scan_studio/scan/`). It only reports areas; using one in `calc_pv` is the owner's decision.
+
+---
+
 ## Architecture
 
 | File | Role |

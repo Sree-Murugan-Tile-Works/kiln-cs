@@ -148,3 +148,8 @@
 - [ ] Re-check hunting below 2.7 m3/s with sensor noise on (not covered in the PID-fan campaign)
 
 - [ ] Check the 07_12_2026 scan scale and inside/outside against a known dimension, then set `offset_mm` in `duct_studio/scan/scan.yaml`
+
+- [x] Scan Studio (2026-12-08): placement, P1/P2 markers, tap areas and extracted model, built as its own tool `scan_studio/`; the scan was removed from Duct Studio
+
+- [ ] Scan Studio: owner to mark the real P1 and P2 on the scan, measure the wall thickness (5 mm is a placeholder), and check the scan's scale against a known dimension
+- [ ] Scan Studio: add the extracted duct model (`scan_model.json` + `scan_model.js`) to Duct Studio (the owner said later)
