@@ -14,6 +14,7 @@ import math
 
 import numpy as np
 
+from .edges import build_edges
 from .spec import AXES, Opening, Part, Spec
 
 ROUND_SEGMENTS = 72
@@ -385,6 +386,7 @@ def build_part_mesh(part: Part, openings: tuple[Opening, ...] = (), floor_z: flo
         "indices": indices.ravel().tolist(),
         "tri_face": tri_face.tolist(),
         "faces": faces,
+        "edges": build_edges(part.id, positions, indices, tri_face, builder.face_names),
         "dimensions": part_dimensions(part) + [d for h in holes for d in h.dimension_lines()],
         "openings": [h.summary() for h in holes],
         "_bounds": (positions.min(axis=0).tolist(), positions.max(axis=0).tolist()),
