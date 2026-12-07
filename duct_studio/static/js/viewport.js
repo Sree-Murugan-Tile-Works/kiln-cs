@@ -77,6 +77,27 @@ export class Viewport {
   screenshot() { return this.canvas.toDataURL('image/png'); }
 }
 
+/** Frame an orthographic view on `box`, looking along -`dir` with `up` as screen-up. */
+export function frameOrtho(viewport, view, box, dir, up) {
+  if (box.isEmpty()) return;
+  const centre = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const radius = Math.max(size.length() / 2, 0.01);
+  const cam = view.camera;
+  const rect = viewport.rect(view);
+  const aspect = Math.max(rect.w, 1) / Math.max(rect.h, 1);
+  // extent of the box along the screen axes
+  const right = new THREE.Vector3().crossVectors(up, dir).normalize();
+  const extent = (axis) => Math.abs(axis.x) * size.x + Math.abs(axis.y) * size.y + Math.abs(axis.z) * size.z;
+  view.halfHeight = Math.max(extent(up) / 2, extent(right) / 2 / aspect, 0.05) * 1.15;
+  cam.zoom = 1;
+  cam.up.copy(up);
+  cam.position.copy(centre).addScaledVector(dir.clone().normalize(), radius * 3 + 1);
+  cam.near = 0.01; cam.far = radius * 8 + 10;
+  view.controls.target.copy(centre);
+  view.controls.update();
+}
+
 /** Move a perspective view to look at `box` from direction `dir` (scene space) so it just fits. */
 export function frameBox(view, box, dir, up = new THREE.Vector3(0, 1, 0)) {
   if (box.isEmpty()) return;

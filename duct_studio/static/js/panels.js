@@ -26,7 +26,7 @@ export function buildPanels(world, { onFocus }) {
   }
 }
 
-export function bindDisplayOptions(world) {
+export function bindDisplayOptions(world, dimensions) {
   const bind = (id, fn) => {
     const el = document.getElementById(id);
     el.addEventListener('change', () => fn(el.checked));
@@ -36,6 +36,7 @@ export function bindDisplayOptions(world) {
   bind('opt-wire', (v) => world.setWireframe(v));
   bind('opt-grid', (v) => world.setGrid(v));
   bind('opt-axes', (v) => world.setAxes(v));
+  bind('opt-dims', (v) => dimensions.setEnabled(v));
 }
 
 export function showBanner(text) {

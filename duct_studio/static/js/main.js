@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { dirToScene } from './coords.js';
 import { bindDisplayOptions, buildPanels, showBanner } from './panels.js';
-import { frameBox, Viewport } from './viewport.js';
+import { DimensionLayer } from './dims.js';
+import { frameBox, frameOrtho, Viewport } from './viewport.js';
 import { World } from './world.js';
 
 const PRESETS = {   // camera direction in SPEC axes (Z up); converted to scene space when used
@@ -20,6 +21,26 @@ const mainView = viewport.addView({
   camera: new THREE.PerspectiveCamera(40, 1, 0.05, 500),
 });
 
+const ORTHO = {   // orthographic views: camera direction and screen-up, in spec axes
+  top: { dir: [0, 0, 1], up: [0, 1, 0] },
+  side: { dir: [0, -1, 0], up: [0, 0, 1] },
+};
+const orthoViews = Object.keys(ORTHO).map((id) => viewport.addView({
+  id, el: document.getElementById(`view-${id}`), rotate: false, background: 0x10151a,
+  camera: new THREE.OrthographicCamera(-5, 5, 5, -5, 0.01, 500),
+}));
+const dimensions = new DimensionLayer(world, viewport);
+
+function frameOrthoView(view, box = world.box()) {
+  const { dir, up } = ORTHO[view.id];
+  frameOrtho(viewport, view, box, dirToScene(dir), dirToScene(up));
+}
+
+function fitAll() {
+  setPreset('Iso');
+  orthoViews.forEach((v) => frameOrthoView(v));
+}
+
 function setPreset(name) {
   const dir = dirToScene(PRESETS[name]);
   if (name === 'Top') dir.z += 1e-4;        // keep OrbitControls away from its pole
@@ -31,6 +52,7 @@ function setPreset(name) {
 function focusPart(id) {
   const dir = mainView.camera.position.clone().sub(mainView.controls.target);
   frameBox(mainView, world.box(id), dir.lengthSq() ? dir : dirToScene(PRESETS.Iso));
+  orthoViews.forEach((v) => frameOrthoView(v, world.box(id)));
 }
 
 async function loadModel() {
@@ -41,7 +63,8 @@ async function loadModel() {
   world.setModel(model);
   document.getElementById('model-name').textContent = model.name;
   buildPanels(world, { onFocus: focusPart });
-  bindDisplayOptions(world);
+  bindDisplayOptions(world, dimensions);
+  dimensions.setDimensions(model.parts.flatMap((part) => part.dimensions));
   return true;
 }
 
@@ -52,10 +75,21 @@ function buildToolbar() {
     button.addEventListener('click', () => setPreset(name));
     holder.append(button);
   }
-  document.getElementById('btn-fit').addEventListener('click', () => setPreset('Iso'));
+  document.getElementById('btn-fit').addEventListener('click', fitAll);
+  // OrbitControls captures the pointer on pointer-down, which would swallow clicks on buttons inside a view.
+  document.querySelectorAll('.view button').forEach((b) => b.addEventListener('pointerdown', (e) => e.stopPropagation()));
+  for (const view of orthoViews) {
+    view.el.querySelector('.view-fit').addEventListener('click', () => frameOrthoView(view));
+  }
+  const stage = document.getElementById('stage');
+  const layoutButton = document.getElementById('btn-layout');
+  layoutButton.addEventListener('click', () => {
+    const single = stage.classList.toggle('single');
+    layoutButton.textContent = single ? 'All views' : '3D only';
+  });
 }
 
 buildToolbar();
-if (await loadModel()) setPreset('Iso');
-window.duct = { world, viewport, mainView, setPreset, focusPart };  // handy in the browser console
+if (await loadModel()) { await new Promise(requestAnimationFrame); fitAll(); }
+window.duct = { world, viewport, mainView, orthoViews, dimensions, setPreset, focusPart, fitAll };  // handy in the browser console
 document.body.dataset.ready = 'yes';  // lets the browser smoke test know the page loaded

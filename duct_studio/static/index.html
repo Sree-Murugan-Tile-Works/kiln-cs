@@ -18,7 +18,8 @@
     <span class="spacer"></span>
     <span class="muted">View</span>
     <span id="view-buttons"></span>
-    <button id="btn-fit" title="Fit the whole model">Fit all</button>
+    <button id="btn-fit" title="Fit the whole model in every view">Fit all</button>
+    <button id="btn-layout" title="Show or hide the top and side views">3D only</button>
   </header>
   <div id="banner" hidden></div>
 
@@ -37,12 +38,15 @@
       <label><input type="checkbox" id="opt-wire"> Wireframe</label>
       <label><input type="checkbox" id="opt-grid" checked> Ground grid</label>
       <label><input type="checkbox" id="opt-axes" checked> Axes (X red, Y green, Z blue)</label>
+      <label><input type="checkbox" id="opt-dims" checked> Dimensions</label>
     </section>
   </aside>
 
   <main id="stage">
     <canvas id="gl"></canvas>
     <div class="view" id="view-main"><span class="view-label">3D</span></div>
+    <div class="view ortho" id="view-top"><span class="view-label">Top (X right, Y up)</span><button class="view-fit" title="Fit this view">fit</button></div>
+    <div class="view ortho" id="view-side"><span class="view-label">Side (X right, Z up)</span><button class="view-fit" title="Fit this view">fit</button></div>
   </main>
 </div>
 <script type="module" src="/static/js/main.js"></script>

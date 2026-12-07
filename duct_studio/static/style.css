@@ -27,3 +27,13 @@ button.on { background:var(--accent); color:#06121f; border-color:var(--accent);
 .view { position:relative; z-index:1; min-width:0; min-height:0; outline:1px solid var(--line); }
 .view-label { position:absolute; top:4px; left:6px; font-size:11px; color:var(--muted); pointer-events:none;
   text-transform:uppercase; letter-spacing:.08em; }
+
+#stage { grid-template-columns:1fr 36%; grid-template-rows:1fr 1fr; }
+#stage.single { grid-template-columns:1fr; grid-template-rows:1fr; }
+#stage.single .ortho { display:none; }
+#view-main { grid-row:1 / 3; }
+#stage.single #view-main { grid-row:1; }
+.view-fit { position:absolute; top:3px; right:5px; z-index:3; padding:0 6px; font-size:11px; }
+.labels { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:2; }
+.dim-label { position:absolute; left:0; top:0; padding:0 4px; font-size:11px; white-space:nowrap;
+  color:#ffc857; background:#14181dcc; border:1px solid #ffc85766; border-radius:3px; }
