@@ -1,10 +1,12 @@
 // Bootstrap: load the model, build the scene, wire the views and panels together.
 import * as THREE from 'three';
 import { dirToScene } from './coords.js';
-import { bindDisplayOptions, buildPanels, showBanner } from './panels.js';
+import { bindDisplayOptions, bindSelectionPanel, buildPanels, showBanner } from './panels.js';
 import { DimensionLayer } from './dims.js';
 import { InsideMode } from './inside.js';
 import { SectionTool } from './section.js';
+import { Selector } from './select.js';
+import { toScene } from './coords.js';
 import { frameBox, frameOrtho, Viewport } from './viewport.js';
 import { World } from './world.js';
 
@@ -33,6 +35,8 @@ const orthoViews = Object.keys(ORTHO).map((id) => viewport.addView({
 }));
 const dimensions = new DimensionLayer(world, viewport);
 const section = new SectionTool(world, viewport, document.getElementById('cuts'));
+const selector = new Selector(world, viewport);
+[mainView, ...orthoViews].forEach((v) => selector.attach(v));
 const insideInfo = document.getElementById('inside-info');
 const insideSlider = document.getElementById('inside-pos');
 const inside = new InsideMode(world, mainView, {
@@ -82,6 +86,7 @@ async function loadModel() {
   dimensions.setDimensions(model.parts.flatMap((part) => part.dimensions));
   section.setBounds(model.bounds);
   inside.setPath(model.centerline);
+  selector.refresh();
   return true;
 }
 
@@ -110,7 +115,16 @@ function buildToolbar() {
   });
 }
 
+/** Client (page) coordinates of a spec-space point in a view; used by tests and by sketch tools. */
+function screenPoint(viewId, specPoint) {
+  const view = viewport.view(viewId);
+  const box = view.el.getBoundingClientRect();
+  const p = toScene(specPoint).project(view.camera);
+  return { x: box.left + (p.x + 1) / 2 * box.width, y: box.top + (1 - p.y) / 2 * box.height };
+}
+
 buildToolbar();
+bindSelectionPanel(world, selector, { onFocus: focusPart });
 if (await loadModel()) { await new Promise(requestAnimationFrame); fitAll(); }
-window.duct = { world, viewport, mainView, orthoViews, dimensions, section, inside, setPreset, focusPart, fitAll };  // handy in the browser console
+window.duct = { world, viewport, mainView, orthoViews, dimensions, section, inside, selector, screenPoint, setPreset, focusPart, fitAll };  // handy in the browser console
 document.body.dataset.ready = 'yes';  // lets the browser smoke test know the page loaded
