@@ -81,6 +81,11 @@ export function showBanner(text) {
 
 function fmt(n, digits = 2) { return Number(n).toFixed(digits); }
 
+/** An area in square millimetres with digit grouping, e.g. `2 450 000 mm²`. */
+export function formatMm2(value) {
+  return `${Math.round(value).toLocaleString('en').replaceAll(',', ' ')} mm²`;
+}
+
 /** Right-hand selection panel: one card per selected face with its size, orientation and position. */
 export function bindSelectionPanel(world, selector, { onFocus }) {
   const list = document.getElementById('sel-list');
@@ -98,7 +103,7 @@ export function bindSelectionPanel(world, selector, { onFocus }) {
       li.innerHTML = `<b>${id}</b><table>
         <tr><td>Part</td><td>${part.label}</td></tr>
         <tr><td>Material</td><td>${material}</td></tr>
-        <tr><td>Area</td><td>${fmt(face.area_mm2 / 1e6, 3)} m²</td></tr>
+        <tr><td>Area</td><td>${formatMm2(face.area_mm2)}</td></tr>
         <tr><td>Centre (mm)</td><td>${face.centroid.map((v) => fmt(v, 0)).join(', ')}</td></tr>
         <tr><td>Normal</td><td>${normal}</td></tr></table>`;
       list.append(li);

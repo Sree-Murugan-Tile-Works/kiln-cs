@@ -1,6 +1,7 @@
 // Face picking: hover and click in any view, shift-click for several faces, highlight overlays.
 import * as THREE from 'three';
 import { emit } from './bus.js';
+import { formatMm2 } from './panels.js';
 
 const DRAG_PIXELS = 4;   // a press that moves more than this is a camera drag, not a click
 
@@ -102,7 +103,7 @@ export class Selector {
     }
     this.tooltip.hidden = !hit;
     if (hit && event) {
-      this.tooltip.textContent = `${hit.id}  (${(hit.face.area_mm2 / 1e6).toFixed(2)} m²)`;
+      this.tooltip.textContent = `${hit.id}  (${formatMm2(hit.face.area_mm2)})`;
       this.tooltip.style.left = `${event.clientX + 14}px`;
       this.tooltip.style.top = `${event.clientY + 14}px`;
     }

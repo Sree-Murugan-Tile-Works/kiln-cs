@@ -31,7 +31,7 @@ def test_click_selects_the_face_under_the_pointer(page, view):
     card = page.locator("#sel-list li[data-face='chimney/outer_-y']")
     assert card.is_visible()
     text = card.inner_text()
-    assert "Brick chimney" in text and "m²" in text and "Brick" in text
+    assert "Brick chimney" in text and "mm²" in text and "Brick" in text
     assert page.locator("#sel-empty").is_hidden()
 
 

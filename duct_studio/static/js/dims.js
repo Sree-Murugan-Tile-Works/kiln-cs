@@ -5,8 +5,9 @@ import { toScene } from './coords.js';
 const COLORS = { spec: 0xffc857, note: 0x4dd0e1 };
 const MIN_PIXELS = 36;   // hide a label when its line is shorter than this on screen
 
-function format(value) {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+/** A length in millimetres, always with its unit: `1475 mm`, `6324.6 mm`. */
+export function formatMm(value) {
+  return `${Number.isInteger(value) ? value : Number(value).toFixed(1)} mm`;
 }
 
 export class DimensionLayer {
@@ -58,7 +59,7 @@ export class DimensionLayer {
     for (const d of this.dims) {
       let el = set.elements.get(d.id);
       if (!el) {
-        el = Object.assign(document.createElement('div'), { className: `dim-label ${d.kind ?? 'spec'}`, textContent: `${d.label} ${format(d.value)}` });
+        el = Object.assign(document.createElement('div'), { className: `dim-label ${d.kind ?? 'spec'}`, textContent: `${d.label} ${formatMm(d.value)}` });
         el.dataset.dim = d.id;
         set.holder.append(el);
         set.elements.set(d.id, el);

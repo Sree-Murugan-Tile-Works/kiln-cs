@@ -70,7 +70,7 @@ def test_save_draws_a_label_lists_it_and_stores_it(page, live_server):
     assert "Flue diagonal" in page.locator("#note-list li").inner_text()
     page.wait_for_timeout(400)
     label = page.locator("#view-side .dim-label.note[data-dim='note:m1']")
-    assert label.is_visible() and label.inner_text() == "Flue diagonal 6324.6"
+    assert label.is_visible() and label.inner_text() == "Flue diagonal 6324.6 mm"
     saved = yaml.safe_load((live_server.config["MODEL_DIR"] / ANNOTATIONS_FILE).read_text(encoding="utf-8"))
     assert saved["annotations"][0]["value_mm"] == 6324.56 and saved["annotations"][0]["p1"] == [6000, -900, 2500]
     assert "Flue diagonal" in page.locator("#dim-table").inner_text()

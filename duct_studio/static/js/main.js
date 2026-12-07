@@ -55,8 +55,8 @@ const insideInfo = document.getElementById('inside-info');
 const insideSlider = document.getElementById('inside-pos');
 const inside = new InsideMode(world, mainView, {
   onChange: () => {
-    const metres = inside.distance.toFixed(1);
-    insideInfo.textContent = inside.active ? `${metres} m of ${inside.total.toFixed(1)} m along the flow path`
+    insideInfo.textContent = inside.active
+      ? `${Math.round(inside.distance * 1000)} mm of ${Math.round(inside.total * 1000)} mm along the flow path`
       : 'Drag to look, W/S or arrows to move';
     insideSlider.value = inside.total ? inside.distance / inside.total : 0;
     document.getElementById('btn-inside').textContent = inside.active ? 'Leave duct' : 'Enter duct';
