@@ -193,3 +193,90 @@ def test_floor_z_must_be_a_number():
     from duct_studio.spec import SpecError
     with pytest.raises(SpecError):
         parse_spec({"floor_z": "low", "parts": []})
+
+
+OPENING = {"id": "o1", "part": "t", "wall": "+y", "width": 830, "height_inner": 950, "height_outer": 930}
+
+
+def _spec_with(opening=None, track=None, floor_z=-2442):
+    return parse_spec({"floor_z": floor_z, "parts": [{**TRACK, "wall": 150, **(track or {})}],
+                       "openings": [{**OPENING, **(opening or {})}]})
+
+
+def _volume(part):
+    import numpy as np
+    pos = np.array(part["positions"]).reshape(-1, 3)
+    idx = np.array(part["indices"]).reshape(-1, 3)
+    a, b, c = pos[idx[:, 0]], pos[idx[:, 1]], pos[idx[:, 2]]
+    return float(np.einsum("ij,ij->i", a, np.cross(b, c)).sum() / 6)
+
+
+def test_opening_removes_exactly_the_hole_volume():
+    plain = build_model(parse_spec({"parts": [{**TRACK, "wall": 150}]}))["parts"][0]
+    cut = build_model(_spec_with())["parts"][0]
+    hole = 830 * (950 + 930) / 2 * 150                       # width x mean height x depth
+    assert _volume(plain) - _volume(cut) == pytest.approx(hole, rel=1e-6)
+
+
+def test_opening_adds_passage_faces_and_trims_the_wall_faces():
+    cut = build_model(_spec_with())["parts"][0]
+    faces = {f["name"]: f for f in cut["faces"]}
+    assert {"opening_o1_left", "opening_o1_right", "opening_o1_top"} <= set(faces)
+    assert "opening_o1_bottom" not in faces            # the hole starts on the floor: a notch, no sill
+    assert faces["inner_+y"]["area_mm2"] == pytest.approx(1475 * 2442 - 830 * 950)
+    assert faces["outer_+y"]["area_mm2"] == pytest.approx(1775 * 2442 - 830 * 930)
+    assert faces["opening_o1_top"]["planar"] and faces["opening_o1_left"]["area_mm2"] == pytest.approx(150 * 940, rel=1e-3)
+
+
+def test_opening_with_a_sill_gets_a_bottom_face_and_a_window_volume():
+    plain = build_model(parse_spec({"parts": [{**TRACK, "wall": 150}]}))["parts"][0]
+    cut = build_model(_spec_with({"bottom": 100}))["parts"][0]
+    assert "opening_o1_bottom" in {f["name"] for f in cut["faces"]}
+    hole = 830 * ((950 - 100) + (930 - 100)) / 2 * 150
+    assert _volume(plain) - _volume(cut) == pytest.approx(hole, rel=1e-6)
+
+
+def test_opening_on_each_wall_direction_keeps_a_closed_mesh():
+    plain = _volume(build_model(parse_spec({"parts": [{**TRACK, "wall": 150}]}))["parts"][0])
+    for wall, width in (("+y", 830), ("-y", 830), ("+x", 400), ("-x", 400)):
+        cut = build_model(_spec_with({"wall": wall, "width": width}))["parts"][0]
+        assert plain - _volume(cut) == pytest.approx(width * 940 * 150, rel=1e-6), wall
+
+
+def test_opening_in_an_upward_part_also_works():
+    track = {"axis": "+z", "origin": [0, 0, -2442]}
+    plain = build_model(parse_spec({"parts": [{**TRACK, **track, "wall": 150}]}))["parts"][0]
+    cut = build_model(_spec_with(track=track))["parts"][0]
+    assert _volume(plain) - _volume(cut) == pytest.approx(830 * 940 * 150, rel=1e-6)
+
+
+def test_opening_dimensions_and_table_rows_are_in_mm():
+    spec = _spec_with()
+    part = build_model(spec)["parts"][0]
+    lines = {d["id"]: d for d in part["dimensions"]}
+    assert lines["t/o1_width"]["value"] == 830 and lines["t/o1_height_inner"]["value"] == 950
+    assert lines["t/o1_height_outer"]["value"] == 930 and lines["t/o1_depth"]["value"] == 150
+    assert lines["t/o1_height_inner"]["p0"][2] == -2442 and lines["t/o1_height_inner"]["p1"][2] == -2442 + 950
+    rows = {r["name"]: r["value"] for r in dimension_table(spec)}
+    assert rows["opening o1 H inside face"] == 950 and rows["opening o1 draft (deg)"] == pytest.approx(7.59, abs=0.01)
+    assert part["openings"][0]["depth"] == 150
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"wall": "up"}, "wall"), ({"width": 1500}, "inside"), ({"width": 0}, "greater than 0"),
+    ({"part": "nope"}, "part"), ({"height_inner": 3000, "height_outer": 3000}, "top end"),
+    ({"bottom": 1000}, "above the bottom"), ({"center": 700}, "inside")])
+def test_bad_openings_are_refused_with_a_clear_message(change, message):
+    from duct_studio.spec import SpecError
+    with pytest.raises(SpecError, match=message):
+        _spec_with(change)
+
+
+def test_openings_need_a_hollow_vertical_untapered_rect_tube_and_one_per_wall():
+    from duct_studio.spec import SpecError
+    with pytest.raises(SpecError, match="vertical"):
+        _spec_with(track={"axis": "+x"})
+    with pytest.raises(SpecError, match="only one opening per wall"):
+        parse_spec({"floor_z": -2442, "parts": [{**TRACK, "wall": 150}], "openings": [OPENING, {**OPENING, "id": "o2"}]})
+    with pytest.raises(SpecError, match="duplicate id"):
+        parse_spec({"floor_z": -2442, "parts": [{**TRACK, "wall": 150}], "openings": [OPENING, {**OPENING, "wall": "-y"}]})

@@ -49,7 +49,7 @@ def diff_specs(old, new) -> list[str]:
         for key in sorted(before.keys() | after.keys()):
             if before.get(key) != after.get(key):
                 lines.append(f"{pid}: {key} {before.get(key, '-')} -> {after.get(key, '-')}")
-    for key in ("name", "materials", "centerline", "units"):
+    for key in ("name", "materials", "centerline", "units", "floor_z", "openings"):
         if old.get(key) != new.get(key):
             lines.append(f"{key} changed")
     return lines[:MAX_SUMMARY_LINES] + (["..."] if len(lines) > MAX_SUMMARY_LINES else [])

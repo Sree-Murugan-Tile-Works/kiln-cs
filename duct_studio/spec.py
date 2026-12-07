@@ -71,6 +71,26 @@ class Part:
         return None if self.size_end is None else (self.size_end[0] - 2 * self.wall, self.size_end[1] - 2 * self.wall)
 
 
+WALL_DIRECTIONS = ("+x", "-x", "+y", "-y")
+
+
+@dataclass(frozen=True)
+class Opening:
+    """A rectangular hole through one vertical wall of a rect_tube, with an optional sloping top (draft).
+
+    Heights are measured up from the floor (`Spec.floor_z`), in mm. `center` is the position of the hole
+    along the wall, measured from the part's centre line toward +x (walls +y/-y) or +y (walls +x/-x)."""
+    id: str
+    part: str
+    wall: str                # direction the wall faces: "+x", "-x", "+y" or "-y"
+    width: float
+    center: float = 0.0
+    bottom: float = 0.0      # height of the hole's lower edge above the floor (0 = on the floor)
+    height_inner: float = 0.0   # height of the top edge above the floor on the inside face
+    height_outer: float = 0.0   # ... and on the outside face (equal = straight hole)
+    note: str = ""
+
+
 @dataclass(frozen=True)
 class Spec:
     name: str
@@ -79,6 +99,7 @@ class Spec:
     parts: tuple[Part, ...]
     centerline: tuple[tuple[float, float, float], ...] = ()
     floor_z: float = 0.0     # Z of the floor, mm: heights "above the floor" are measured from here
+    openings: tuple[Opening, ...] = ()
     raw: dict = field(default_factory=dict, compare=False)
 
     def part(self, part_id: str) -> Part:
@@ -171,6 +192,35 @@ def _parse_part(raw: dict, index: int, materials: dict) -> Part:
     return Part(**common, size=size, size_end=size_end)
 
 
+def _parse_opening(raw: dict, index: int, parts: dict[str, Part]) -> Opening:
+    if not isinstance(raw, dict):
+        raise SpecError(f"openings[{index}]: expected a mapping")
+    oid = raw.get("id")
+    if not isinstance(oid, str) or not oid or "/" in oid or " " in oid:
+        raise SpecError(f"openings[{index}].id: needs a non-empty text without spaces or '/', got {oid!r}")
+    where = f"opening '{oid}'"
+    part = parts.get(raw.get("part"))
+    if part is None:
+        raise SpecError(f"{where}.part: must be one of {sorted(parts)}, got {raw.get('part')!r}")
+    if part.kind != "rect_tube" or part.wall <= 0 or part.axis not in ("+z", "-z") or part.size != part.size_end:
+        raise SpecError(f"{where}: openings need a hollow, vertical, untapered rect_tube; '{part.id}' is not")
+    wall = raw.get("wall")
+    if wall not in WALL_DIRECTIONS:
+        raise SpecError(f"{where}.wall: must be one of {WALL_DIRECTIONS}, got {wall!r}")
+    width = _num(raw.get("width"), f"{where}.width")
+    center = _vec([raw.get("center", 0)], 1, f"{where}.center")[0]
+    bottom = _num(raw.get("bottom", 0), f"{where}.bottom", positive=False)
+    height_inner = _num(raw.get("height_inner"), f"{where}.height_inner")
+    height_outer = _num(raw.get("height_outer", height_inner), f"{where}.height_outer")
+    if min(height_inner, height_outer) <= bottom:
+        raise SpecError(f"{where}: the heights ({height_inner}, {height_outer}) must be above the bottom ({bottom})")
+    along_inside = part.inside_size[0] if wall in ("+y", "-y") else part.inside_size[1]
+    if abs(center) + width / 2 >= along_inside / 2:
+        raise SpecError(f"{where}: the hole ({width} wide at {center}) must lie inside the {along_inside} mm wall face")
+    return Opening(id=oid, part=part.id, wall=wall, width=width, center=center, bottom=bottom,
+                   height_inner=height_inner, height_outer=height_outer, note=str(raw.get("note", "")))
+
+
 def parse_spec(raw: dict) -> Spec:
     """Validate a spec mapping (already loaded from YAML) and return a Spec."""
     if not isinstance(raw, dict):
@@ -188,8 +238,30 @@ def parse_spec(raw: dict) -> Spec:
         raise SpecError(f"parts: duplicate ids {duplicates}")
     centerline = tuple(_vec(p, 3, f"centerline[{i}]") for i, p in enumerate(raw.get("centerline") or []))
     floor_z = _vec([raw.get("floor_z", 0)], 1, "floor_z")[0]
+    openings_raw = raw.get("openings") or []
+    if not isinstance(openings_raw, list):
+        raise SpecError("openings: needs a list")
+    part_by_id = {p.id: p for p in parts}
+    openings = tuple(_parse_opening(o, i, part_by_id) for i, o in enumerate(openings_raw))
+    used_ids, used_walls = set(), set()
+    for o in openings:
+        if o.id in used_ids:
+            raise SpecError(f"openings: duplicate id '{o.id}'")
+        if (o.part, o.wall) in used_walls:
+            raise SpecError(f"openings: only one opening per wall; '{o.id}' is a second one in the {o.wall} wall of '{o.part}'")
+        used_ids.add(o.id)
+        used_walls.add((o.part, o.wall))
+        _check_opening_height(o, part_by_id[o.part], floor_z)
     return Spec(name=str(raw.get("name", "Duct")), units="mm", materials=materials, parts=parts,
-                centerline=centerline, floor_z=floor_z, raw=raw)
+                centerline=centerline, floor_z=floor_z, openings=openings, raw=raw)
+
+
+def _check_opening_height(opening: Opening, part: Part, floor_z: float) -> None:
+    """The hole must stay below the part's top end (it may start on the bottom end: a notch)."""
+    z_ends = sorted((part.origin[2], part.origin[2] + (part.length if part.axis == "+z" else -part.length)))
+    top = floor_z + max(opening.height_inner, opening.height_outer)
+    if top >= z_ends[1] - 1e-6:
+        raise SpecError(f"opening '{opening.id}': its top ({top} mm) reaches the top end of '{part.id}' ({z_ends[1]} mm)")
 
 
 def load_spec(path: str | Path) -> Spec:

@@ -14,7 +14,7 @@ import math
 
 import numpy as np
 
-from .spec import AXES, Part, Spec
+from .spec import AXES, Opening, Part, Spec
 
 ROUND_SEGMENTS = 72
 PLANAR_TOLERANCE = 1e-6
@@ -45,6 +45,14 @@ class _Frame:
     def point(self, local) -> np.ndarray:
         local = np.asarray(local, dtype=float)
         return self.origin + local[..., 0:1] * self.u + local[..., 1:2] * self.v + local[..., 2:3] * self.axis
+
+    def to_local(self, world) -> np.ndarray:
+        rel = np.asarray(world, dtype=float) - self.origin
+        return np.stack([rel @ self.u, rel @ self.v, rel @ self.axis], axis=-1)
+
+    def vector_to_local(self, world) -> np.ndarray:
+        world = np.asarray(world, dtype=float)
+        return np.array([world @ self.u, world @ self.v, world @ self.axis])
 
     def vector(self, local) -> np.ndarray:
         local = np.asarray(local, dtype=float)
@@ -90,6 +98,10 @@ class _MeshBuilder:
         normals = [local_normal] * n
         self.add_surface(face, local_pts, normals, [(0, i, i + 1) for i in range(1, n - 1)])
 
+    def add_world_polygon(self, face: str, world_pts, world_normal):
+        """Like add_polygon, but with points and normal given in world millimetres."""
+        self.add_polygon(face, self.frame.to_local(world_pts), self.frame.vector_to_local(world_normal))
+
     def finish(self):
         positions = np.vstack(self.positions)
         normals = np.vstack(self.normals)
@@ -101,11 +113,130 @@ def _rect_corners(a: float, b: float, w: float) -> list[tuple[float, float, floa
     return [(a / 2, -b / 2, w), (a / 2, b / 2, w), (-a / 2, b / 2, w), (-a / 2, -b / 2, w)]
 
 
-def _build_rect(part: Part, builder: _MeshBuilder, frame: _Frame):
+class _Hole:
+    """The numbers of one opening in a vertical wall, and the faces and dimension lines it makes.
+
+    Coordinates: `s` along the wall (from the part's centre line, direction `t`), `r` out through the wall
+    (direction `d`, 0 at the part's centre line), `z` world height. Everything in mm."""
+
+    def __init__(self, part: Part, opening: Opening, floor_z: float, frame: _Frame):
+        self.opening, self.frame, self.floor_z = opening, frame, floor_z
+        self.d = np.array({"+x": (1, 0, 0), "-x": (-1, 0, 0), "+y": (0, 1, 0), "-y": (0, -1, 0)}[opening.wall], float)
+        self.t = np.array((0, 1, 0) if opening.wall in ("+x", "-x") else (1, 0, 0), float)
+        inside_x, inside_y = (abs(frame.u[k]) * part.inside_size[0] + abs(frame.v[k]) * part.inside_size[1] for k in (0, 1))
+        outside_x, outside_y = (abs(frame.u[k]) * part.size[0] + abs(frame.v[k]) * part.size[1] for k in (0, 1))
+        across_d, along_t = (inside_x, inside_y) if opening.wall in ("+x", "-x") else (inside_y, inside_x)
+        self.r_in = across_d / 2
+        self.r_out = self.r_in + part.wall
+        self.e_in = along_t / 2                                    # half width of the inside wall face
+        self.e_out = (outside_y if opening.wall in ("+x", "-x") else outside_x) / 2
+        z_start, z_end = frame.origin[2], frame.origin[2] + frame.axis[2] * part.length
+        self.z_low, self.z_high = min(z_start, z_end), max(z_start, z_end)
+        self.bottom_face = "end_start" if z_start < z_end else "end_end"
+        self.s0 = opening.center - opening.width / 2
+        self.s1 = opening.center + opening.width / 2
+        self.z_bottom = max(floor_z + opening.bottom, self.z_low)
+        self.notch = self.z_bottom <= self.z_low + 1e-6            # the hole reaches the bottom end
+        self.z_top_in = floor_z + opening.height_inner
+        self.z_top_out = floor_z + opening.height_outer
+        if min(self.z_top_in, self.z_top_out) <= self.z_bottom:
+            raise ValueError(f"opening '{opening.id}' lies below the bottom of '{part.id}'")
+
+    @property
+    def depth(self) -> float:
+        return self.r_out - self.r_in
+
+    @property
+    def draft_deg(self) -> float:
+        return math.degrees(math.atan2(self.opening.height_inner - self.opening.height_outer, self.depth))
+
+    def p(self, s: float, r: float, z: float) -> np.ndarray:
+        xy = self.frame.origin[:2] + s * self.t[:2] + r * self.d[:2]
+        return np.array([xy[0], xy[1], z])
+
+    def cuts_end(self, face: str) -> bool:
+        """True if the end face's ring segment under this hole's wall has the notch cut out."""
+        return self.notch and face == self.bottom_face
+
+    def _rects(self, r: float, e: float, z_top: float):
+        """The wall face at depth r (half width e) minus the hole, as rectangles (s0, s1, z0, z1)."""
+        pieces = [(-e, self.s0, self.z_low, self.z_high), (self.s1, e, self.z_low, self.z_high),
+                  (self.s0, self.s1, z_top, self.z_high)]
+        if not self.notch:
+            pieces.append((self.s0, self.s1, self.z_low, self.z_bottom))
+        return pieces
+
+    def add_wall_faces(self, builder: _MeshBuilder):
+        """Outer and inner wall faces with the hole cut out, plus the faces of the passage."""
+        name = self.opening.wall
+        for face, r, e, z_top, normal in ((f"outer_{name}", self.r_out, self.e_out, self.z_top_out, self.d),
+                                          (f"inner_{name}", self.r_in, self.e_in, self.z_top_in, -self.d)):
+            for s0, s1, z0, z1 in self._rects(r, e, z_top):
+                builder.add_world_polygon(face, [self.p(s0, r, z0), self.p(s1, r, z0), self.p(s1, r, z1), self.p(s0, r, z1)], normal)
+        oid = self.opening.id
+        z_b = self.z_bottom
+        left = [self.p(self.s0, self.r_in, z_b), self.p(self.s0, self.r_out, z_b),
+                self.p(self.s0, self.r_out, self.z_top_out), self.p(self.s0, self.r_in, self.z_top_in)]
+        right = [self.p(self.s1, self.r_in, z_b), self.p(self.s1, self.r_out, z_b),
+                 self.p(self.s1, self.r_out, self.z_top_out), self.p(self.s1, self.r_in, self.z_top_in)]
+        builder.add_world_polygon(f"opening_{oid}_left", left, self.t)
+        builder.add_world_polygon(f"opening_{oid}_right", right, -self.t)
+        top = [self.p(self.s0, self.r_in, self.z_top_in), self.p(self.s1, self.r_in, self.z_top_in),
+               self.p(self.s1, self.r_out, self.z_top_out), self.p(self.s0, self.r_out, self.z_top_out)]
+        slope = np.cross(top[1] - top[0], top[3] - top[0])
+        builder.add_world_polygon(f"opening_{oid}_top", top, slope if slope[2] < 0 else -slope)   # faces down into the hole
+        if not self.notch:
+            bottom = [self.p(self.s0, self.r_in, z_b), self.p(self.s1, self.r_in, z_b),
+                      self.p(self.s1, self.r_out, z_b), self.p(self.s0, self.r_out, z_b)]
+            builder.add_world_polygon(f"opening_{oid}_bottom", bottom, (0, 0, 1))
+
+    def add_end_pieces(self, builder: _MeshBuilder, face: str):
+        """The end-face segment under the wall, with the notch cut out (two pieces)."""
+        normal = -self.frame.axis if face == "end_start" else self.frame.axis
+        z = self.z_low
+        left = [self.p(-self.e_out, self.r_out, z), self.p(self.s0, self.r_out, z),
+                self.p(self.s0, self.r_in, z), self.p(-self.e_in, self.r_in, z)]
+        right = [self.p(self.s1, self.r_out, z), self.p(self.e_out, self.r_out, z),
+                 self.p(self.e_in, self.r_in, z), self.p(self.s1, self.r_in, z)]
+        builder.add_world_polygon(face, left, normal)
+        builder.add_world_polygon(face, right, normal)
+
+    def dimension_lines(self) -> list[dict]:
+        """Width (across the inside face), height at the inside and outside face (from the floor) and depth."""
+        o = self.opening
+        mid = o.center
+        inset = 15.0   # keep the lines just clear of the surface they describe
+        specs = [
+            ("width", "opening W", o.width, self.p(self.s0, self.r_in - inset, self.z_top_in), self.p(self.s1, self.r_in - inset, self.z_top_in)),
+            ("height_inner", "opening H (inside face)", o.height_inner,
+             self.p(mid, self.r_in - inset, self.floor_z), self.p(mid, self.r_in - inset, self.z_top_in)),
+            ("height_outer", "opening H (outside face)", o.height_outer,
+             self.p(mid, self.r_out + inset, self.floor_z), self.p(mid, self.r_out + inset, self.z_top_out)),
+            ("depth", "opening depth", self.depth, self.p(self.s0, self.r_in, self.z_top_in + inset), self.p(self.s0, self.r_out, self.z_top_out + inset)),
+        ]
+        return [{"id": f"{o.part}/{o.id}_{key}", "label": label, "value": round(value, 2),
+                 "p0": [round(float(x), 2) for x in a], "p1": [round(float(x), 2) for x in b]}
+                for key, label, value, a, b in specs]
+
+    def table_rows(self) -> list[tuple[str, float]]:
+        o = self.opening
+        return [(f"opening {o.id} W", o.width), (f"opening {o.id} H inside face", o.height_inner),
+                (f"opening {o.id} H outside face", o.height_outer), (f"opening {o.id} depth", round(self.depth, 2)),
+                (f"opening {o.id} draft (deg)", round(self.draft_deg, 2))]
+
+    def summary(self) -> dict:
+        o = self.opening
+        return {"id": o.id, "wall": o.wall, "width": o.width, "center": o.center, "bottom": o.bottom,
+                "height_inner": o.height_inner, "height_outer": o.height_outer,
+                "depth": round(self.depth, 2), "draft_deg": round(self.draft_deg, 2), "note": o.note}
+
+
+def _build_rect(part: Part, builder: _MeshBuilder, frame: _Frame, holes: dict[str, _Hole] | None = None):
     a0, b0 = part.size
     a1, b1 = part.size_end
     wall, length = part.wall, part.length
     hollow = wall > 0
+    holes = holes or {}
     # Side directions in local (u, v), with the world name of each side.
     sides = [((1, 0), frame.u), ((0, 1), frame.v), ((-1, 0), -frame.u), ((0, -1), -frame.v)]
     outer0, outer1 = _rect_corners(a0, b0, 0), _rect_corners(a1, b1, length)
@@ -115,6 +246,9 @@ def _build_rect(part: Part, builder: _MeshBuilder, frame: _Frame):
     for i, ((du, dv), world_dir) in enumerate(sides):
         name = _direction_name(world_dir)
         j = (i + 1) % 4
+        if name in holes:
+            holes[name].add_wall_faces(builder)
+            continue
         builder.add_polygon(f"outer_{name}", [outer0[i], outer0[j], outer1[j], outer1[i]], (du, dv, 0))
         if hollow:
             builder.add_polygon(f"inner_{name}", [inner0[i], inner0[j], inner1[j], inner1[i]], (-du, -dv, 0))
@@ -123,6 +257,10 @@ def _build_rect(part: Part, builder: _MeshBuilder, frame: _Frame):
         if hollow:
             for i in range(4):
                 j = (i + 1) % 4
+                side_name = _direction_name(sides[i][1])
+                if side_name in holes and holes[side_name].cuts_end(face):
+                    holes[side_name].add_end_pieces(builder, face)
+                    continue
                 builder.add_polygon(face, [outer[i], outer[j], inner[j], inner[i]], normal)
         else:
             builder.add_polygon(face, outer, normal)
@@ -221,14 +359,18 @@ def part_dimensions(part: Part) -> list[dict]:
     return dims
 
 
-def build_part_mesh(part: Part) -> dict:
-    """Mesh, faces and dimension lines of one part, as plain lists ready for JSON."""
+def build_part_mesh(part: Part, openings: tuple[Opening, ...] = (), floor_z: float = 0.0) -> dict:
+    """Mesh, faces and dimension lines of one part, as plain lists ready for JSON.
+    `openings` are the holes through this part's walls (each is made as faces of its own)."""
     frame = _Frame(part)
     builder = _MeshBuilder(frame)
+    holes = [_Hole(part, o, floor_z, frame) for o in openings]
+    if holes and part.kind == "round_tube":
+        raise ValueError("openings are only supported in rect_tube parts")
     if part.kind == "round_tube":
         _build_round(part, builder)
     else:
-        _build_rect(part, builder, frame)
+        _build_rect(part, builder, frame, {h.opening.wall: h for h in holes})
     positions, normals, indices, tri_face = builder.finish()
     faces = []
     for fi, name in enumerate(builder.face_names):
@@ -243,14 +385,19 @@ def build_part_mesh(part: Part) -> dict:
         "indices": indices.ravel().tolist(),
         "tri_face": tri_face.tolist(),
         "faces": faces,
-        "dimensions": part_dimensions(part),
+        "dimensions": part_dimensions(part) + [d for h in holes for d in h.dimension_lines()],
+        "openings": [h.summary() for h in holes],
         "_bounds": (positions.min(axis=0).tolist(), positions.max(axis=0).tolist()),
     }
 
 
+def _openings_of(spec: Spec, part: Part) -> tuple[Opening, ...]:
+    return tuple(o for o in spec.openings if o.part == part.id)
+
+
 def build_model(spec: Spec) -> dict:
     """Everything the viewer needs: materials, all part meshes, the flow centreline and bounds."""
-    parts = [build_part_mesh(p) for p in spec.parts]
+    parts = [build_part_mesh(p, _openings_of(spec, p), spec.floor_z) for p in spec.parts]
     if parts:
         mins = np.min([p["_bounds"][0] for p in parts], axis=0)
         maxs = np.max([p["_bounds"][1] for p in parts], axis=0)
@@ -284,4 +431,8 @@ def dimension_table(spec: Spec) -> list[dict]:
                 if p.size_end != p.size:
                     outer += [("outer W end", p.size_end[0]), ("outer D end", p.size_end[1])]
             rows += [{"part": p.id, "name": name, "value": round(value, 2)} for name, value in outer]
+        frame = _Frame(p)
+        for opening in _openings_of(spec, p):
+            for name, value in _Hole(p, opening, spec.floor_z, frame).table_rows():
+                rows.append({"part": p.id, "name": name, "value": value})
     return rows

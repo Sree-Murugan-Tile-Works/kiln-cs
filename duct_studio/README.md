@@ -35,6 +35,24 @@ Millimetres, Z up. Dimensions shown in the views and the table are the **inside*
 Face ids are `part/face`: `outer`, `inner`, `end_start`, `end_end` for round parts; `outer_+y`, `inner_-z` ...
 for rectangular parts. Edit the file by hand or ask Claude; the open page reloads itself and keeps your view.
 
+**Floor and heights:** `floor_z: <mm>` is the Z of the floor; the table lists each part's `bottom above floor` and `top above floor`, and the grid is drawn at the floor.
+
+**Openings** (a rectangular hole through a vertical wall of a hollow, untapered `rect_tube`; one per wall):
+
+```yaml
+openings:
+  - id: tunnel_opening
+    part: brick_track
+    wall: "+y"            # direction the wall faces: +x -x +y -y
+    width: 830
+    center: 0             # along the wall from the part's centre line (toward +x for +y/-y walls, +y for +x/-x walls)
+    bottom: 0             # height of the lower edge above the floor (0 = reaches the floor, a notch)
+    height_inner: 950     # top edge above the floor on the inside face
+    height_outer: 930     # ... on the outside face (leave out for a straight hole; the draft follows from the difference)
+```
+
+The hole has faces of its own: `opening_<id>_left`, `_right`, `_top` (and `_bottom` when `bottom` is above the floor), and its width, heights and depth are drawn and listed in mm (the draft angle appears in the table only).
+
 ## Talking to Claude
 
 The chat box writes to `state/chat.jsonl`. In Claude Code, run the watcher so messages arrive:
