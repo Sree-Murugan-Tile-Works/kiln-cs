@@ -72,6 +72,28 @@
         <button id="sel-copy">Copy ids</button>
       </div>
     </section>
+    <section id="sketch-panel">
+      <h3>Sketch on face</h3>
+      <button id="sketch-begin" disabled>New sketch on selected face</button>
+      <div id="sketch-hint" class="muted">Select one flat face, then start a sketch. Lines are in millimetres on that face (a, b from the face centre).</div>
+      <div id="sketch-editor" hidden>
+        <div id="sketch-title" class="muted"></div>
+        <div class="row" id="sketch-tools"></div>
+        <div class="row">
+          <label><input type="checkbox" id="sketch-snap" checked> Snap</label>
+          <label><input type="number" id="sketch-step" value="10" min="0.1" step="any" style="width:60px"> mm</label>
+          <button id="sketch-done">Done</button>
+        </div>
+        <div class="muted" id="sketch-cursor"></div>
+        <input type="text" id="sketch-name" placeholder="Name">
+        <input type="text" id="sketch-note" placeholder="Note for Claude (what is this sketch?)">
+        <ul id="shape-list"></ul>
+        <div class="muted small">Click to place points. Polyline: double-click or Enter to finish. Esc cancels, Delete removes the last shape.</div>
+      </div>
+      <h3>Saved sketches</h3>
+      <label><input type="checkbox" id="sketch-show" checked> Show on model</label>
+      <ul id="sketch-list"></ul>
+    </section>
   </aside>
 </div>
 <script type="module" src="/static/js/main.js"></script>

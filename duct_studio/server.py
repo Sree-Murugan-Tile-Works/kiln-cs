@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from flask import Flask, jsonify, send_from_directory
+from flask import Flask, jsonify, request, send_from_directory
 
 from .geometry import build_model, dimension_table
+from .sketches import SKETCHES_FILE, SketchError, load_sketches, save_sketches, validate_sketches
 from .spec import SpecError, load_spec
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -42,5 +43,22 @@ def create_app(model_dir: Path | str = DEFAULT_MODEL_DIR, state_dir: Path | str 
         model = build_model(spec)
         model["dimension_table"] = dimension_table(spec)
         return jsonify(model)
+
+    @app.get("/api/sketches")
+    def api_sketches_get():
+        try:
+            return jsonify({"sketches": load_sketches(app.config["MODEL_DIR"] / SKETCHES_FILE)})
+        except SketchError as exc:
+            return jsonify({"error": str(exc)}), 422
+
+    @app.put("/api/sketches")
+    def api_sketches_put():
+        """Replace all sketches. The browser sends the full list after every edit."""
+        try:
+            sketches = validate_sketches(request.get_json(silent=True))
+        except SketchError as exc:
+            return jsonify({"error": str(exc)}), 400
+        save_sketches(app.config["MODEL_DIR"] / SKETCHES_FILE, sketches)
+        return jsonify({"sketches": sketches})
 
     return app

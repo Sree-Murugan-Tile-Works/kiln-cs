@@ -6,6 +6,7 @@ import { DimensionLayer } from './dims.js';
 import { InsideMode } from './inside.js';
 import { SectionTool } from './section.js';
 import { Selector } from './select.js';
+import { SketchTool } from './sketch.js';
 import { toScene } from './coords.js';
 import { frameBox, frameOrtho, Viewport } from './viewport.js';
 import { World } from './world.js';
@@ -36,7 +37,9 @@ const orthoViews = Object.keys(ORTHO).map((id) => viewport.addView({
 const dimensions = new DimensionLayer(world, viewport);
 const section = new SectionTool(world, viewport, document.getElementById('cuts'));
 const selector = new Selector(world, viewport);
-[mainView, ...orthoViews].forEach((v) => selector.attach(v));
+const sketch = new SketchTool(world, viewport, selector);
+[mainView, ...orthoViews].forEach((v) => { selector.attach(v); sketch.attach(v); });
+document.addEventListener('contextmenu', (e) => { if (sketch.mode) e.preventDefault(); });
 const insideInfo = document.getElementById('inside-info');
 const insideSlider = document.getElementById('inside-pos');
 const inside = new InsideMode(world, mainView, {
@@ -87,6 +90,7 @@ async function loadModel() {
   section.setBounds(model.bounds);
   inside.setPath(model.centerline);
   selector.refresh();
+  sketch.refresh();
   return true;
 }
 
@@ -125,6 +129,7 @@ function screenPoint(viewId, specPoint) {
 
 buildToolbar();
 bindSelectionPanel(world, selector, { onFocus: focusPart });
+sketch.bindPanel();
 if (await loadModel()) { await new Promise(requestAnimationFrame); fitAll(); }
-window.duct = { world, viewport, mainView, orthoViews, dimensions, section, inside, selector, screenPoint, setPreset, focusPart, fitAll };  // handy in the browser console
+window.duct = { world, viewport, mainView, orthoViews, dimensions, section, inside, selector, sketch, screenPoint, setPreset, focusPart, fitAll };  // handy in the browser console
 document.body.dataset.ready = 'yes';  // lets the browser smoke test know the page loaded
