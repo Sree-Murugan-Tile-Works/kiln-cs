@@ -1,6 +1,7 @@
 # TODO
 
 ## In Progress
+- [ ] Duct Studio scan: check the scan's scale against a known dimension, decide whether it shows the inside or outside of the duct, set `offset_mm` in `duct_studio/scan/scan.yaml` to line it up with the model, and export a raw point cloud (PLY or LAS) from the scan app (`project/duct-studio-scan-plan.md`)
 - [ ] Duct Studio: run the generated Fusion 360 script once in real Fusion and report what it says (`duct_studio/README.md`); enter the real duct data from scratch (the model in `duct_studio/model/duct.yaml` is now empty; describe parts in the Duct Studio chat)
 - [ ] Reflash the CM5's built-in storage with Raspberry Pi OS 64-bit (desktop), hostname `KILNpi`, user `admin`: owner ran Imager 2026-12-02, flash **not yet verified**; next: confirm J2 is removed, connect Ethernet, SSH in and run the checks in `project/hardware-overview.md` §11.5.1 "Verifying the flash"
 
@@ -8,6 +9,7 @@
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
+- [x] Duct Studio: Poly scan of the orifice-plate duct section (2026-12-07): GLB mesh and point cloud in the viewer, cut anywhere for the cross-section area, cloud download as LAS/PLY/PTS/XYZ; `duct_studio/scan.py`, `pointcloud.py`, `scan/scan.yaml`, 39 tests in `tests/duct_studio/test_scan.py`; decisions and findings in `project/duct-studio-scan-plan.md`. Not committed yet (shares files with the plan 3 work)
 - [x] Duct Studio plan 2 (mm only, floor reference, openings with draft, Fusion cut) — 2026-12-07, stages A-E, commits b632cf9, b8a8467, 706e5f0, 3e5a755 and the stage E commit
 - [x] Duct Studio 3D duct tool, stages 0-9 (viewer, top/side views, see-inside, selection, sketch, chat bridge, live reload and history, measure, Fusion export) — 2026-12-07, commits e137552 to this stage, 210 tests in `tests/duct_studio`
 - [x] `calc_pv` changed to the legacy LabVIEW form (absolute pressure = gauge + 101325 Pa, T = °C + 273, `* 1000` outside the root) with golden tests from 12 real logged rows (`tests/fan_ctrl/golden_flow_points.csv`) in `tests/fan_ctrl/test_calculation.py`; `sim/instruments.py` now feeds °C; sim tests, `sim/report.py` prose, `simulation-report.md`, `pid-fan-report.md` (§3.5: the non-monotonic value and runaway were artefacts of the old code) and figures regenerated; full suite 744 passed (2026-12-06)
@@ -143,3 +145,5 @@
 - [ ] Resynchronise `main.daq_pid` `next_time` after a stall (back-to-back scans give a tiny dt and a derivative spike)
 - [ ] Config defaults: `pid_min_rpm`/`motor_min_rpm` default to 0 (resonance band reachable), `kp = ki = kd = 0`, `set_point` in legacy units; make the defaults safe
 - [ ] Re-check hunting below 2.7 m3/s with sensor noise on (not covered in the PID-fan campaign)
+
+- [ ] Check the 07_12_2026 scan scale and inside/outside against a known dimension, then set `offset_mm` in `duct_studio/scan/scan.yaml`

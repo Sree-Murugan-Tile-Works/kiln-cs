@@ -1,0 +1,4 @@
+# Scan data is large and stays on the owner's machine; scan.yaml is tracked.
+*
+!.gitignore
+!scan.yaml

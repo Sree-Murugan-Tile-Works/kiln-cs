@@ -518,3 +518,16 @@
 - Checked by volume: the mesh with a hole equals the plain tube minus width x mean height x depth, for all four wall directions and both axis signs.
 - Fusion openings are only checked against the mock (profile lands on the world profile; plane offset sign is verified inside the script). Opening sizes are numbers, not Fusion parameters.
 - Not done / open: owner's description of the other side of the opening; one opening per wall only; Fusion export still uses outside parameters.
+
+## 2026-12-07 - Duct Studio: the Poly scan (mesh, point cloud, cross-section area)
+- Owner has a Poly scan of the duct section with the orifice plate (exports: OBJ, glTF, FBX, DAE, STL, USDZ) and asked which format to use, to import the point-cloud work from the `scarn_process` project, and to use the scan for the flue model and for the cross-section area at P1 and P2. Recommendation: GLB for the mesh, raw PLY or LAS for the point cloud, OBJ as fallback, skip FBX/DAE/USDZ. Owner said go ahead with the plan.
+- Read `scarn_process` first (`mesh2pcd_gui.py`, `ply2autocad.py`, its `10_11_2026.glb`): took the surface sampling and the LAS/PTS writers into `duct_studio/pointcloud.py`; left the Qt GUI and the DXF converter behind.
+- New: `duct_studio/scan.py`, `duct_studio/pointcloud.py`, `duct_studio/scan/` (`scan.yaml` tracked, data git-ignored; the GLB was copied in), `static/js/scan.js`, vendored three.js `GLTFLoader`/`PLYLoader` (+ helpers) under `static/vendor/three/`, `project/duct-studio-scan-plan.md`, `tests/duct_studio/test_scan.py` (39 tests). Edited: `server.py` (scan routes, `scan_dir` argument), `__init__.py` (sets `OPENBLAS_NUM_THREADS=1`: numpy's OpenBLAS failed to allocate memory when loading the scan on this laptop), `static/index.html`, `main.js`, `style.css` (Scan panel, small hunks), `tests/duct_studio/conftest.py` (tests use an empty scan folder), `requirements.txt` (trimesh, shapely, networkx, scipy, rtree), `duct_studio/README.md`.
+- Real scan numbers: 3.21 x 1.55 x 1.54 m, 33,039 triangles, two meshes that only close together; cross-section across the duct about 0.73 to 0.77 m2 (diameter 964 to 990 mm), one outline and no hole. Open question: inside or outside surface (decides whether this is the flow area).
+- Decisions: the server does all the geometry in Duct Studio millimetres (browser only draws); the GLB sent to the page is rebuilt from the converted meshes (25 MB, cached with an ETag) so there is one source of truth for placement; the point cloud is sampled from the mesh until a raw cloud is provided.
+- Another Claude session (kiln-cs-60) works on plan 3 (edges) in the same tree and shares `index.html`, `main.js`, `style.css`; agreed to keep hunks small and commit with explicit paths. Nothing of mine is committed yet.
+- Tests: 39 passed in `test_scan.py`. Hardware impact: none (dev machine only).
+
+## 2026-12-07 — Replaced the Duct Studio scan with 07_12_2026.glb
+- Unstaged the GLB, moved it to `duct_studio/scan/` (git-ignored), pointed `scan.yaml` at it; old `10_11_2026.glb` left in place, unused.
+- Cut it across y: 0.54-1.20 m2; findings in `project/duct-studio-scan-plan.md`. Scale, inside/outside and offset still open.

@@ -1,0 +1,5 @@
+# The scanned duct section (Poly scan). See duct_studio/scan.py for the keys.
+file: 07_12_2026.glb
+units: m        # the GLB is in metres
+up: y           # glTF is Y up
+offset_mm: [0, 0, 0]   # shift the scan here to line it up with model/duct.yaml

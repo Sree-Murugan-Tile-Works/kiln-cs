@@ -24,6 +24,7 @@ python -m pytest tests/duct_studio
 | Chat | type in the Chat box; faces, sketch, view and a screenshot go along (tick boxes) |
 | History | every change to `model/duct.yaml` is snapshotted with a summary; **restore** puts a version back |
 | Export | **Fusion script** and **OBJ mesh** in the toolbar |
+| Scan | the **Scan** panel shows the Poly scan of the duct section (mesh and point cloud), cuts it anywhere and reports the cross-section area; see below |
 
 ## The model: `model/duct.yaml`
 
@@ -52,6 +53,23 @@ openings:
 ```
 
 The hole has faces of its own: `opening_<id>_left`, `_right`, `_top` (and `_bottom` when `bottom` is above the floor), and its width, heights and depth are drawn and listed in mm (the draft angle appears in the table only).
+
+## The scan: `scan/`
+
+The scanned duct section (orifice plate and its surroundings) lives in `duct_studio/scan/` (the files are git-ignored, `scan.yaml` is tracked). Put a mesh there (**GLB recommended**; OBJ, STL, PLY, DAE and glTF also load; FBX and USDZ do not, convert them to GLB first). `scan.yaml`:
+
+```yaml
+file: 10_11_2026.glb     # default: the first mesh file in the folder
+units: m                 # units of the file: m, cm or mm
+up: y                    # y for glTF, z for most CAD / OBJ files
+offset_mm: [0, 0, 0]     # shift to line the scan up with model/duct.yaml (Duct Studio space: mm, Z up)
+```
+
+In the **Scan** panel: show or hide the mesh (opacity slider) and a **point cloud** (sampled on the scan surface; the count is adjustable), **Cut** along x, y or z at a position in mm (or **Pick**, then click the scan in the 3D view) to see the outline and the **cross-section area** (mm2 and m2, equivalent round diameter), and **Download cloud** as LAS, PLY, PTS or XYZ (for AutoCAD / ReCap and other tools).
+
+The area is the sum of the **closed** outlines the cut makes; holes are subtracted. If the scan has a gap, the cut line stays open, the panel warns, and the area reads low. The cut only tells you the area of the surface that was scanned: whether that surface is the inside of the duct (the flow area for P1/P2) or the outside depends on how the scan was taken, so check one known size first. The point cloud is **sampled from the mesh**, not the raw scan points; export a raw point cloud from the scan app (PLY or LAS) if you need the real points.
+
+API (all in millimetres): `GET /api/scan`, `/api/scan/mesh.glb`, `/api/scan/points.<ply|las|pts|xyz>?n=200000`, `/api/scan/section?axis=x&at=1000`. The code is `scan.py` (load, convert, section) and `pointcloud.py` (sampling and writers); `pointcloud.py` is adapted from the owner's `scarn_process` project.
 
 ## Talking to Claude
 

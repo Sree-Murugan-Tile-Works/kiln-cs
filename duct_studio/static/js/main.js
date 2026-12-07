@@ -8,6 +8,7 @@ import { DimensionLayer } from './dims.js';
 import { InsideMode } from './inside.js';
 import { initLayout } from './layout.js';
 import { MeasureTool } from './measure.js';
+import { ScanLayer, scanElements } from './scan.js';
 import { SectionTool } from './section.js';
 import { Selector } from './select.js';
 import { SketchTool } from './sketch.js';
@@ -184,6 +185,16 @@ renderMeasurePanel = bindMeasurePanel(measure, sketch, () => [...modelTable, ...
 renderMeasurePanel();
 applyDisplayOptions = bindDisplayOptions(world, dimensions);
 if (await loadModel()) { await new Promise(requestAnimationFrame); fitAll(); }
+const scan = new ScanLayer(world, viewport, mainView, scanElements());
+function focusScan() {
+  const box = scan.box();
+  const dir = dirToScene(PRESETS.Iso);
+  frameBox(mainView, box, dir);
+  orthoViews.forEach((v) => frameOrthoView(v, box));
+}
+document.getElementById('scan-focus').addEventListener('click', focusScan);
+scan.els.controls.querySelectorAll('button').forEach((b) => b.addEventListener('pointerdown', (e) => e.stopPropagation()));
+if (await scan.load() && world.model.parts.length === 0) { await new Promise(requestAnimationFrame); focusScan(); }
 connectEvents({
   onModel: async (info) => {
     if (await loadModel({ keepView: true })) showToast('Model updated', info.summary?.length ? info.summary : ['(no visible change)']);
@@ -192,5 +203,5 @@ connectEvents({
   onSketches: () => sketch.reloadFromServer(),
   onAnnotations: () => measure.reloadFromServer(),
 });
-window.duct = { world, viewport, mainView, orthoViews, dimensions, section, inside, selector, sketch, measure, chat, screenPoint, setPreset, focusPart, fitAll };  // handy in the browser console
+window.duct = { world, viewport, mainView, orthoViews, dimensions, section, inside, selector, sketch, measure, chat, scan, screenPoint, setPreset, focusPart, fitAll };  // handy in the browser console
 document.body.dataset.ready = 'yes';  // lets the browser smoke test know the page loaded
