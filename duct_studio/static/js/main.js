@@ -14,6 +14,7 @@ import { Selector } from './select.js';
 import { SketchTool } from './sketch.js';
 import { toScene } from './coords.js';
 import { frameBox, frameOrtho, Viewport } from './viewport.js';
+import { ViewCube } from './viewcube.js';
 import { World } from './world.js';
 
 const PRESETS = {   // camera direction in SPEC axes (Z up); converted to scene space when used
@@ -53,6 +54,7 @@ const measure = new MeasureTool(world, viewport, selector, {
   },
 });
 [mainView, ...orthoViews].forEach((v) => { selector.attach(v); sketch.attach(v); measure.attach(v); });
+mainView.viewCube = new ViewCube({ viewport, view: mainView, home: () => setPreset('Iso') });   // corner cube: click to look from a side
 document.addEventListener('contextmenu', (e) => { if (sketch.mode) e.preventDefault(); });
 const insideInfo = document.getElementById('inside-info');
 const insideSlider = document.getElementById('inside-pos');
