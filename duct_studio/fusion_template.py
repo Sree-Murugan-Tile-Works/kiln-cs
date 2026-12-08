@@ -13,6 +13,8 @@ What it makes
   * openings (holes through a wall, with the sloping top) as cuts in their part's component; their sizes
     are drawn from numbers, not linked to parameters, so change them in the Duct Studio model and export again
   * one component per saved sketch, holding the sketch geometry on the face plane
+  * the imported metal duct as solid bodies: <id> shell (with the grille slot), <id> grille, <id> corner plates,
+    <id> access cover, and <id> taps (a small circle at P1 and P2); drawn from numbers, not linked to parameters
 The extrude lengths, tapers and circle diameters are driven by the user parameters; change a
 parameter and the model follows. Rectangle sizes are linked where Fusion allows it (see warnings).
 """
@@ -46,19 +48,19 @@ def add_parameters(design):
             design.userParameters.add(item["name"], expression(value), "mm", item["comment"])
 
 
-def place(occurrence, frame):
-    """Move a component so that its local X, Y, Z axes become the given world axes at the given origin."""
+def placement(frame):
+    """The transform that turns a component's local X, Y, Z into the given world axes at the given origin."""
     matrix = adsk.core.Matrix3D.create()
     origin = frame["origin_mm"]
     matrix.setWithCoordinateSystem(point(*origin), adsk.core.Vector3D.create(*frame["x"]),
                                    adsk.core.Vector3D.create(*frame["y"]), adsk.core.Vector3D.create(*frame["z"]))
-    occurrence.transform2 = matrix
+    return matrix
 
 
 def new_component(root, name, frame):
-    occurrence = root.occurrences.addNewComponent(adsk.core.Matrix3D.create())
+    # created already in place: moving an occurrence afterwards is lost in a parametric design unless a snapshot is taken
+    occurrence = root.occurrences.addNewComponent(placement(frame))
     occurrence.component.name = name
-    place(occurrence, frame)
     return occurrence.component
 
 
@@ -229,6 +231,132 @@ def build_sketch(root, item):
     return component
 
 
+def draw_outline(sketch, shape, to_sketch):
+    """A polygon or circle; `to_sketch` turns the shape's two numbers into a sketch point."""
+    if shape["type"] == "circle":
+        sketch.sketchCurves.sketchCircles.addByCenterRadius(to_sketch(*shape["centre"]), shape["radius"] * MM_TO_CM)
+        return
+    points = [to_sketch(*p) for p in shape["points"]]
+    for first, second in zip(points, points[1:] + points[:1]):
+        sketch.sketchCurves.sketchLines.addByTwoPoints(first, second)
+
+
+def profile_at(component, u, shape):
+    """The profile of an outline sketched across the tunnel, u mm along it."""
+    plane = component.xYConstructionPlane if abs(u) < 1e-9 else offset_plane(component, f"{u} mm")
+    sketch = component.sketches.add(plane)
+    draw_outline(sketch, shape, point)
+    return sketch.profiles.item(0)
+
+
+def prism(component, u0, u1, shape, operation):
+    extrude_input = component.features.extrudeFeatures.createInput(profile_at(component, u0, shape), operation)
+    extrude_input.setDistanceExtent(False, expression(f"{round(u1 - u0, 4)} mm"))
+    return component.features.extrudeFeatures.add(extrude_input)
+
+
+def segment_solid(component, segment, side, operation):
+    """One length of the metal shell: its outer solid, or its inner void."""
+    start, end = segment[side]
+    if not segment["loft"]:
+        return prism(component, segment["u0"], segment["u1"], start, operation)
+    loft_input = component.features.loftFeatures.createInput(operation)
+    loft_input.loftSections.add(profile_at(component, segment["u0"], start))
+    loft_input.loftSections.add(profile_at(component, segment["u1"], end))
+    loft_input.isSolid = True
+    return component.features.loftFeatures.add(loft_input)
+
+
+def lid(component, item, operation):
+    """A flat shape on a horizontal (local XZ) plane, extruded both ways: the access cover or the access hole."""
+    height = item["y"]
+    plane = opening_plane(component, {"plane": "XZ", "offset_mm": height, "id": "access"})
+    sketch = component.sketches.add(plane)
+    draw_outline(sketch, item["shape"], lambda x, z: sketch.modelToSketchSpace(point(x, height, z)))
+    extrude_input = component.features.extrudeFeatures.createInput(sketch.profiles.item(0), operation)
+    extrude_input.setSymmetricExtent(expression(f'{item["thickness"]} mm'), True)
+    return component.features.extrudeFeatures.add(extrude_input)
+
+
+def attempt(what, build):
+    """Run one step of the metal duct; a failure is reported and the rest is still built."""
+    try:
+        return build()
+    except Exception:   # noqa: BLE001
+        warnings.append(f"{what}: failed\n{traceback.format_exc()}")
+        return None
+
+
+def name_body(feature, name):
+    try:
+        feature.bodies.item(0).name = name
+    except Exception as error:   # noqa: BLE001
+        warnings.append(f"{name}: could not name the body ({error})")
+
+
+def build_shell(component, metal):
+    operations = adsk.fusion.FeatureOperations
+    first = None
+    for segment in metal["segments"]:
+        operation = operations.NewBodyFeatureOperation if first is None else operations.JoinFeatureOperation
+        feature = attempt(f'{metal["id"]} shell at {segment["u0"]} mm',
+                          lambda: segment_solid(component, segment, "outer", operation))
+        first = first or feature
+    for segment in metal["segments"]:      # hollow it only once all the outside is there
+        attempt(f'{metal["id"]} inside at {segment["u0"]} mm',
+                lambda: segment_solid(component, segment, "inner", operations.CutFeatureOperation))
+    for cut in metal["slot_cuts"]:
+        attempt(f'{metal["id"]} grille slot', lambda: prism(
+            component, cut["u0"], cut["u1"], {"type": "polygon", "points": cut["points"]}, operations.CutFeatureOperation))
+    if metal["hole"]:
+        attempt(f'{metal["id"]} access hole', lambda: lid(component, metal["hole"], operations.CutFeatureOperation))
+    if first is not None:
+        name_body(first, f'{metal["id"]} shell [{metal["material"]}]')
+
+
+def build_prisms(component, metal, key, join):
+    """The grille (joined into one body) or the corner plates (a body each)."""
+    operations = adsk.fusion.FeatureOperations
+    first = None
+    for number, item in enumerate(metal[key], 1):
+        operation = operations.JoinFeatureOperation if join and first is not None else operations.NewBodyFeatureOperation
+        feature = attempt(f'{metal["id"]} {key} {number}', lambda: prism(
+            component, item["u0"], item["u1"], {"type": "polygon", "points": item["points"]}, operation))
+        if feature is not None and (not join or first is None):
+            label = key if join else f"{key} {number}"
+            name_body(feature, f'{metal["id"]} {label} [{metal["material"]}]')
+        first = first or feature
+
+
+def build_taps(component, metal):
+    for tap in metal["taps"]:
+        plane = offset_plane(component, f'{tap["u"]} mm')
+        sketch = component.sketches.add(plane)
+        sketch.name = f'{tap["name"]} at {tap["u"]} mm'
+        sketch.sketchCurves.sketchCircles.addByCenterRadius(point(*tap["point"]), 10 * MM_TO_CM)
+
+
+def build_metal(root, metal):
+    def component(suffix):
+        return new_component(root, f'{metal["id"]} {suffix}', metal["frame"])
+
+    # separate components, so that a cut or a join in one cannot touch the bodies of another
+    build_shell(component("shell"), metal)
+    if metal["grille"]:
+        build_prisms(component("grille"), metal, "grille", join=True)
+    if metal["plates"]:
+        build_prisms(component("corner plates"), metal, "plates", join=False)
+    if metal["cover"]:
+        cover = component("access cover")
+        feature = attempt(f'{metal["id"]} access cover',
+                          lambda: lid(cover, metal["cover"], adsk.fusion.FeatureOperations.NewBodyFeatureOperation))
+        if feature is not None:
+            name_body(feature, f'{metal["id"]} access cover [{metal["material"]}]')
+    if metal["taps"]:
+        taps = component("taps")
+        attempt(f'{metal["id"]} taps', lambda: build_taps(taps, metal))
+
+
 def run(context):
     app = adsk.core.Application.get()
     ui = app.userInterface
@@ -244,12 +372,16 @@ def run(context):
                 build_part(root, part)
             except Exception:   # noqa: BLE001 - keep going so one bad part does not stop the rest
                 warnings.append(f'{part["id"]}: failed\n{traceback.format_exc()}')
+        for metal in DATA["metal"]:
+            attempt(metal["id"], lambda: build_metal(root, metal))
         for item in DATA["sketches"]:
             try:
                 build_sketch(root, item)
             except Exception:   # noqa: BLE001
                 warnings.append(f'sketch {item["name"]}: failed\n{traceback.format_exc()}')
         summary = f'Duct Studio: {len(DATA["parts"])} parts, {len(DATA["sketches"])} sketches, {len(DATA["parameters"])} parameters.'
+        if DATA["metal"]:
+            summary += f' Metal ducts: {len(DATA["metal"])}.'
         if warnings:
             summary += "\n\nWarnings:\n" + "\n".join(warnings[:15])
         ui.messageBox(summary)

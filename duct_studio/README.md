@@ -89,7 +89,7 @@ Studio's `tunnel_model.js` (served at `/shared/tunnel_model.js`). It sits with t
 assumptions until the owner says how the two tunnels really meet. The import is drawn in the model's metal material (`material: metal`).
 
 The `airlock` part in `duct.yaml` is the brick lining that closes the gap between the track's opening and the tunnel's side opening (an 830 x 930 sleeve, 150 mm walls, 152.8 mm long: from the track's wall to where the tunnel's outer arch meets the top of the hole). An import is drawn only: no face selection, no dimension
-rows and no Fusion export for it yet.
+rows for it yet. It is in the Fusion export (below).
 
 ## The scan
 
@@ -112,6 +112,22 @@ python -m duct_studio.chat unread         # messages without an answer yet
 2. In Fusion: Utilities > Add-Ins > Scripts and Add-Ins > **+** > Create script, replace the file's text, open an empty design (modelling orientation Z up), run it.
 3. It creates user parameters (`chimney_length`, `duct_1_od`, ...), one component per part (extrude, or loft for tapers, wall as a cut) and the saved sketches. Warnings come up in the final message box.
 
-The script is tested here against a mock of the Fusion API, not against Fusion itself. First run in Fusion is the real test: report any message it shows.
+4. The imported metal duct is built as separate components: `metal_tunnel shell` (throat and grille slot), `grille`, `corner plates`, `access cover` and `taps` (a 10 mm radius circle at P1 and at P2). The outline in `tunnel.yaml` is the outside of the metal; the inside is one wall smaller. Its sizes are plain numbers, not user parameters.
+
+Use a design that can hold several components (not a single-part design), and restart Duct Studio after an update before downloading the script.
+
+The tests use a mock of the Fusion API. The script was also run in real Fusion on 2026-12-08 (through its MCP server): all parts and the metal duct built, 177 timeline items with none in error or warning.
+
+### Building it with Claude
+
+Fusion has an MCP server on `http://127.0.0.1:27182/mcp` (it listens only on this computer). To give Claude Code the tools:
+
+    claude mcp add --transport http fusion http://127.0.0.1:27182/mcp
+
+Then, in Claude Code opened in this repository, with Fusion running, ask:
+
+> Generate the Fusion script with `python -m duct_studio.fusion_export`, run it in a new design through the Fusion MCP server, and show me a screenshot.
+
+The model comes from `model/duct.yaml` and `scan_studio/model/tunnel.yaml`: change those (or ask Claude to) and build again, rather than editing the solids in Fusion. A build takes more than 30 seconds.
 
 **Flue and chimney.** `duct.yaml` continues past the metal duct with `brick_flue` (9100 mm, +y) and a vertical, tapered `brick_chimney`. Tapered tubes take no openings, so the flue's arrival in the chimney wall is not cut.
