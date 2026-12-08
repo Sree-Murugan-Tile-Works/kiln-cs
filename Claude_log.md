@@ -602,3 +602,8 @@
 - Copied the artifact "Kiln PLC and HMI Prep" (version 1796631545-27fd) to `learning/kiln-prep/` (`index.html` and 59 images); open `index.html` in a browser.
 - `learning/` is git-ignored (owner agreed): the pages show Bleier, Omron and Weintek page images and the GitHub repo is public.
 - No PDF to add: all project PDFs were already tracked and on `origin/main`.
+
+## 2026-12-08 - Common sensor ranges and backup values for the PLC flow table
+- Took ranges of P1, P2, P1 - P2 and T from the LabVIEW logs (2021-07 on, running rows, 10-minute medians). No project code changed; the analysis script was temporary.
+- Chose a table over P1 - P2 and T as two 1-D tables (12 + 4 points), `Q = H x G`, piecewise linear. Replay on logged minutes: 0.25 % worst against the formula (calculation only, sensor error not included).
+- Added `project/hardware-overview.md` §10.6.1 (marked proposed; older P2/P1 text kept) and a TODO item. Not programmed or tested on the PLC.

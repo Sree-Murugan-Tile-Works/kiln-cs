@@ -299,6 +299,9 @@ Hard rules:
 > **Note 2026-12-06:** `calc_pv` now takes the ratio of absolute pressures, so `r` is about 0.9995 (for example
 > (101325 + 87) / (101325 + 119)), not 0.73. The table's `r` axis (or the single `h(r)` table) needs fine resolution
 > very close to 1, or better a table over the drop `P1 - P2` and `T`. Decide this when the table is built.
+>
+> **2026-12-08:** backup values for the table over `P1 - P2` and `T` are in §10.6.1 (**proposed**).
+> The text about `r = P2/P1` below is kept as history.
 
 The flow in `calc_pv` is, apart from fixed constants, a function of only the pressure ratio
 `r = P2/P1` and temperature `T`. The PLC can compute `r` (it has float divide). So the Pi
@@ -320,6 +323,69 @@ unaveraged table flow, the sign convention of P1/P2 under suction (a ratio above
 the formula's domain), and regeneration when the `calc_pv` constants are edited on the
 dashboard. The table must be
 built from the unchanged `calc_pv`; its constants stay frozen (§CLAUDE.md Key Conventions).
+
+#### 10.6.1 Table over P1 − P2: backup values (2026-12-08, **proposed**)
+
+**Data basis.** LabVIEW logs (`kiln-log-data.md`), 2021-07 to 2026-11, kiln running only, 10-minute
+medians so that momentary readings drop out.
+
+| Signal | Median | 90 % of the time | 99 % of the time |
+|---|---|---|---|
+| P1 (Pa gauge) | 131 | 115 to 157 | 108 to 179 |
+| P2 (Pa gauge) | 104 | 86 to 129 | 76 to 148 |
+| P1 − P2 (Pa) | 26 | 19 to 44 | 17 to 51 |
+| T (°C) | 138 | 122 to 152 | 113 to 165 |
+| Q (legacy value) | 36 | 31 to 47 | 29 to 51 |
+
+P1 − P2 was higher in 2026 (median 39 Pa, 99.5th percentile 58 Pa) than in earlier years. T was above
+170 °C for about 160 hours, mostly in December 2025. The table covers **P1 − P2 = 10 to 70 Pa** and
+**T = 80 to 260 °C**, which holds 99.9 % of running minutes.
+
+**Tables** (16 points), with `Q = H(P1 − P2) × G(T)`:
+
+| P1 − P2 (Pa) | 10 | 12.5 | 15 | 17.5 | 20 | 25 | 30 | 35 | 40 | 50 | 60 | 70 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| H | 22.47 | 25.12 | 27.52 | 29.73 | 31.78 | 35.53 | 38.92 | 42.04 | 44.94 | 50.24 | 55.03 | 59.44 |
+
+| T (°C) | 80 | 140 | 200 | 260 |
+|---|---|---|---|---|
+| G | 0.9245 | 1.0000 | 1.0702 | 1.1360 |
+
+Example: 30 Pa at 200 °C gives 38.92 × 1.0702 = 41.65.
+
+**Regenerating them.** H is the flow formula at T = 140 °C and P1 = 131 Pa gauge, with
+P2 = 131 − (P1 − P2), using the `calc_pv` constants as the old system had them (`Z` = 0.98128836;
+`config.py` differs by 0.008 %). G = `sqrt((T + 273) / 413)`. Holding P1 at 131 Pa costs almost
+nothing, because the 101325 Pa added to it dominates. Regenerate H if a flow constant is changed.
+
+**Algorithm** (piecewise linear interpolation, each PLC scan):
+
+1. Convert the counts to P1, P2 (Pa) and T (°C).
+2. On a sensor fault or a negative `P1 − P2`, use the safe RPM and raise an alarm (§10.5).
+3. Average P1 and P2, then `dP = P1 − P2`.
+4. Interpolate H between the two points around `dP`:
+   `H = H0 + (dP − dP0) × (H1 − H0) / (dP1 − dP0)`.
+5. Interpolate G from T the same way.
+6. `Q = H × G`, passed to the PID.
+
+Steps 4 and 5 are one `APR(069)` each, followed by one floating-point multiply. No square root is
+needed. Outside the table `APR` holds the end value.
+
+**Accuracy**, replaying the logged minutes that fall inside the table:
+
+| Compared with | Median error | 99 % of minutes within | Worst |
+|---|---|---|---|
+| Flow formula | 0.09 % | 0.20 % | 0.25 % |
+| Old system's logged Q | 0.21 % | 0.45 % | rare large outliers |
+
+The formula itself differs from the logged Q by 0.12 % (median), and by more than 5 % on 0.017 % of
+minutes. These figures are **calculation accuracy only**. Sensor error and noise come on top: 0.5 Pa
+at a 26 Pa difference moves Q by about 1 %.
+
+**Still to check:** both pressure transmitters are 0 to 250 Pa (count scaling); the `APR(069)` table
+layout and floating-point settings (W483); the safe RPM value and how far outside the table counts as
+a fault; temperatures above 260 °C (about 330 °C was logged before the November 2026 stop, where the
+held end value reads Q several percent low).
 
 ### 10.7 Decisions log (2026-11-14)
 

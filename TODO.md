@@ -62,6 +62,7 @@
 - [ ] Guard `calc_pv` against impossible input (P2 above P1 still raises ValueError) in `plc.py: read_all` without changing the formula (existing debt item in `CLAUDE.md`)
 - [ ] Retune the PID gains against the new `calc_pv` value (about 40 at the site point, was about 31; the report loop uses arbitrary gains), and decide the controlled variable (`project/pid-fan-report.md` §3.5: m³/s from ΔP or keep the legacy value, now characterised)
 - [ ] Fallback lookup table: with absolute pressures `r` is about 0.9995, so the (`r`, `T`) grid must be very fine near 1 or the table should be over `P1 - P2` (`project/hardware-overview.md` §10.6)
+- [ ] Program and test the fallback table in the PLC from the backup values in `project/hardware-overview.md` §10.6.1 (proposed, 2026-12-08): confirm the table form, transmitter ranges, `APR(069)` layout (W483), safe RPM and the behaviour above 260 °C
 - [ ] Owner to confirm the inferred units (temp °C, p1/p2 Pa gauge, firebox points °C), the not-running periods in `project/kiln-log-data.md` section 3, and what changed in the flow formula before July 2021 (pre-2021-07 q is on another scale, unresolved)
 - [ ] Ask the owner for DAQFactory data after 2026-03-25 (the supplied ASCII set ends there; LabVIEW logs run to 2026-11-27)
 - [ ] Fan headroom: in 2026 the set point rose (q 49.3 in Oct 2026) and the fan sat at 400 to 446 of 450 rpm; check what the new PID will do at the limit (`project/kiln-log-data.md` section 3)
