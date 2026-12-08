@@ -12,7 +12,6 @@ from pathlib import Path
 
 from duct_studio.server import DEFAULT_MODEL_DIR, SPEC_FILE, create_app
 
-SOFTWARE_GL = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]  # WebGL without a GPU
 
 
 SAMPLE_SPEC = Path(__file__).parent / "data" / "sample_duct.yaml"   # a made-up kiln duct for the tests
@@ -68,18 +67,6 @@ def empty_live_server(empty_app):
     server = serve(empty_app)
     yield empty_app
     server.shutdown()
-
-
-@pytest.fixture(scope="session")
-def browser():
-    sync_api = pytest.importorskip("playwright.sync_api")
-    with sync_api.sync_playwright() as playwright:
-        try:
-            instance = playwright.chromium.launch(channel="chrome", args=SOFTWARE_GL)
-        except Exception as exc:  # no Chrome installed
-            pytest.skip(f"Chrome not available: {exc}")
-        yield instance
-        instance.close()
 
 
 def open_page(browser, server_app):

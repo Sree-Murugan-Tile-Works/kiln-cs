@@ -80,6 +80,13 @@
         <a class="button" id="model-json" href="/api/scan/model.json?download=1" download>Download scan_model.json</a>
       </section>
       <section>
+        <h3>Clean tunnel model</h3>
+        <div class="row"><button id="tunnel-show">Show tunnel model</button>
+          <button id="tunnel-analyse">Analyse against the scan</button></div>
+        <label><input type="checkbox" id="show-tunnel" checked> Show tunnel</label>
+        <div id="tunnel-result" class="result muted">Built from scan_studio/model/tunnel.yaml (the owner's numbers). Analyse cuts the scan every 20 mm and compares.</div>
+      </section>
+      <section>
         <h3>Point cloud file</h3>
         <div class="row">
           <label class="muted">points <input type="number" id="cloud-count" value="200000" min="1000" max="2000000" step="50000"></label>

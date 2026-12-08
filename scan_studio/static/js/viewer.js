@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { GLTFLoader } from '/static/vendor/three/loaders/GLTFLoader.js';
 import { PLYLoader } from '/static/vendor/three/loaders/PLYLoader.js';
 import { buildScanModel } from './scan_model.js';
+import { buildTunnelModel, overlayOnScan } from './tunnel_model.js';
 
 const GLB_METRES_TO_MM = 1000;      // the server sends the GLB in metres
 const CLICK_MOVE_PX = 4;            // a pointer that moves further than this was a drag, not a click
@@ -172,6 +173,15 @@ export class ScanViewer {
   }
 
   setModelVisible(on) { if (this.model) this.model.visible = on; }
+
+  /** The clean tunnel (tunnel_model.js), laid over the scan in the scan's own frame. */
+  showTunnel(model) {
+    this.tunnel?.removeFromParent();
+    this.tunnel = overlayOnScan(buildTunnelModel(model));
+    this.scene.add(this.tunnel);
+  }
+
+  setTunnelVisible(on) { if (this.tunnel) this.tunnel.visible = on; }
 
   // ---- camera ----
   frame() {

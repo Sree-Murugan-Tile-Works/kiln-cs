@@ -136,7 +136,15 @@ def build_solid(component, part, inner):
     operation = (adsk.fusion.FeatureOperations.CutFeatureOperation if inner
                  else adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
     length_name = part["params"]["length"]
-    start = draw_section(component, component.xYConstructionPlane, part, end=False, inner=inner)
+    plane, distance = component.xYConstructionPlane, length_name
+    if inner and part.get("closed_start") or inner and part.get("closed_end"):
+        # the end caps are solid: the inner void starts one wall in from a closed start and stops one wall short of a closed end
+        wall_name = part["params"]["wall"]
+        caps = int(bool(part.get("closed_start"))) + int(bool(part.get("closed_end")))
+        distance = f"{length_name} - {caps} * {wall_name}"
+        if part.get("closed_start"):
+            plane = offset_plane(component, wall_name)
+    start = draw_section(component, plane, part, end=False, inner=inner)
     if part["tapered"]:
         end = draw_section(component, offset_plane(component, length_name), part, end=True, inner=inner)
         loft_input = component.features.loftFeatures.createInput(operation)
@@ -145,7 +153,7 @@ def build_solid(component, part, inner):
         loft_input.isSolid = True
         return component.features.loftFeatures.add(loft_input)
     extrude_input = component.features.extrudeFeatures.createInput(start, operation)
-    extrude_input.setDistanceExtent(False, expression(length_name))
+    extrude_input.setDistanceExtent(False, expression(distance))
     return component.features.extrudeFeatures.add(extrude_input)
 
 

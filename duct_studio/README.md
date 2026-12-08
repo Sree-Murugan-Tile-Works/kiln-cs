@@ -72,6 +72,25 @@ The hole has faces of its own: `opening_<id>_left`, `_right`, `_top` (and `_bott
 
 A hole can also be cut through the side of an `arch_tube` (a branch joining the tunnel): `part` is the tunnel, `wall` is one of its two sides (`+x`/`-x` for a tunnel along y), `width` runs along the tunnel, `center` is measured from the tunnel's start face, `bottom` is above the floor, and `height_inner` is the one height (the hole is cut straight through, so `height_outer` must be equal or left out). It may be taller than the straight side and then cuts into the arch; it must end below the top of the arch. Its faces are `opening_<id>_left`, `_right` (along the tunnel), `_top` and `_bottom`.
 
+## Imports: the metal tunnel
+
+`imports:` in `model/duct.yaml` places a ready-made model on the end face of a part. The one source today is
+`scan_tunnel`, the clean metal tunnel from Scan Studio (`scan_studio/model/tunnel.yaml`, 1060 mm square, 6000 mm long, with the
+grille slot, the circular access hole, the corner strips and the square to circle to 690 circle throat):
+
+    imports:
+      - id: metal_tunnel
+        source: scan_tunnel
+        attach: {part: tunnel, end: end}   # its start face sits on this end face of a horizontal part, and it runs away from it
+        offset: [0, 0, 0]                  # extra shift in mm (x, y, z) after attaching
+
+`duct_studio/imports.py` turns the model about Z and moves it in Python; the page draws the finished positions with Scan
+Studio's `tunnel_model.js` (served at `/shared/tunnel_model.js`). It sits with the inside of its floor on `floor_z`. These are
+assumptions until the owner says how the two tunnels really meet. The import is drawn in the model's metal material (`material: metal`).
+
+The `airlock` part in `duct.yaml` is the brick lining that closes the gap between the track's opening and the tunnel's side opening (an 830 x 930 sleeve, 150 mm walls, 152.8 mm long: from the track's wall to where the tunnel's outer arch meets the top of the hole). An import is drawn only: no face selection, no dimension
+rows and no Fusion export for it yet.
+
 ## The scan
 
 The Poly scan of the duct lives in its own tool, **Scan Studio** (`python -m scan_studio`, port 5004; see `scan_studio/README.md`):
@@ -94,3 +113,5 @@ python -m duct_studio.chat unread         # messages without an answer yet
 3. It creates user parameters (`chimney_length`, `duct_1_od`, ...), one component per part (extrude, or loft for tapers, wall as a cut) and the saved sketches. Warnings come up in the final message box.
 
 The script is tested here against a mock of the Fusion API, not against Fusion itself. First run in Fusion is the real test: report any message it shows.
+
+**Flue and chimney.** `duct.yaml` continues past the metal duct with `brick_flue` (9100 mm, +y) and a vertical, tapered `brick_chimney`. Tapered tubes take no openings, so the flue's arrival in the chimney wall is not cut.

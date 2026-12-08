@@ -58,7 +58,43 @@ parts:
     length: 12230                 # owner (chat #14): from the start face, 12230 mm
     inside: [900, 980]            # owner (chat #12): 900 wide, 980 high including the arch (half circle, radius 450; straight sides 530)
     wall: 150                     # ASSUMED: "same brick layout" as the track (whose wall is itself assumed)
+    closed_start: true            # owner, chat #22: the tunnel's start face is closed (a 150 mm brick wall, assumed as thick as the other walls)
     note: "Starts 180 mm behind (+y of) the opening in the back wall of the brick track."
+
+  - id: airlock
+    label: Brick lining joining the track's opening to the tunnel's side opening
+    kind: rect_tube
+    material: brick                # owner (chat #23 to #25): "make it out of brick", "close this area with brick lining"
+    origin: [600, 595, 465]        # centre of the track's opening on its outer face (x = 600, the tunnel's +x face; y = 595; half of 930 up)
+    axis: "-x"                     # runs from the track's wall toward the tunnel
+    length: 152.8                  # from x = 600 to x = 447.2, where the tunnel's outer arch (radius 600) meets the top of the hole (z = 930):
+                                   # 600 - sqrt(600^2 - (930 - 530)^2). This joins the two selected edges (the track hole's top edge and the tunnel hole's top edge).
+    inside: [830, 930]             # the same hole as in the track wall (830 along the tunnel by 930 high)
+    wall: 150                      # ASSUMED, like the other brick walls
+    note: "Closes the wedge between the track's wall and the curved arch above the 530 mm straight side. Floor at the same level."
+
+  - id: brick_flue
+    label: Brick flue leading on from the metal duct to the chimney, same arch profile as the brick tunnel
+    kind: arch_tube
+    material: brick                # owner (chat #26, #28): "another same dimension of brick flue for 9100 mm", same semicircle-on-box profile as the brick tunnel
+    origin: [0, 18230, 0]          # floor level, centre of the start face: the metal duct's end (y = 12230 + 6000)
+    axis: "+y"
+    length: 9100                   # owner
+    inside: [900, 980]             # the brick tunnel's profile: 900 wide, 980 high including the arch (half circle, radius 450)
+    wall: 150                      # ASSUMED, like the brick tunnel
+    note: "Runs on from the end of the metal duct to the chimney's wall; the metal duct is 1060 square outside, so it is wider than this flue's 900 x 980 inside."
+
+  - id: brick_chimney
+    label: Brick chimney, 1060 square at the base narrowing to 1000 at the top
+    kind: rect_tube
+    material: brick                # owner (chat #26): brick
+    origin: [0, 28010, 0]          # centre of the base: stands on the floor against the flue's end (y = 18230 + 9100 = 27330, plus the 150 wall and half of 1060)
+    axis: "+z"
+    length: 38100                  # ASSUMED 125 ft (38.1 m) from the older project notes, which also say 120 ft: owner to confirm
+    inside: [1060, 1060]           # owner: 1060 x 1060 at the base (taken as the INSIDE size)
+    inside_end: [1000, 1000]       # owner: 1000 x 1000 at the top
+    wall: 150                      # ASSUMED
+    note: "No opening is cut where the flue arrives: an opening cannot be cut in a tapered tube yet."
 
 openings:
   - id: tunnel_opening
@@ -71,6 +107,29 @@ openings:
     height_outer: 930             # ... and only 930 high 150 mm further in (the "triangle"); owner will describe the other side next
     note: "Opening into the tunnel's side face. Depth = wall = 150 (assumed to match the 150 mm run the owner gave)."
 
+  - id: tunnel_side_opening
+    part: tunnel
+    wall: "+x"                    # the side face the owner selected (tunnel/outer_+x), where the track joins
+    width: 830                    # along the tunnel, the same hole as in the track wall
+    center: 595                   # measured from the tunnel's start face: the hole spans 180 to 1010
+    bottom: 0                     # on the floor
+    height_inner: 930             # same as the track wall's outer face; cut straight through the tunnel wall (and into the arch above 530)
+    note: "The same 830 x 930 hole seen from the tunnel side (owner, chat #20). Straight cut; the owner has not said how it meets the arch."
+
+# Ready-made models placed on the end face of a part. The metal tunnel with the narrow throat (clean model made from the scan in
+# Scan Studio: scan_studio/model/tunnel.yaml) continues from the open far end of the brick tunnel. ASSUMED: it sits on the
+# end face of the brick tunnel (y = 12230), centred on it, with the inside of its floor on the floor (floor_z). Shift it
+# with offset: [x, y, z] mm if it does not meet the brick opening that way. It is drawn only: no face selection, no
+# dimension table rows and no Fusion export for it yet.
+imports:
+  - id: metal_tunnel
+    label: Metal duct with the grille slot, access hole and narrow throat (from the scan)
+    source: scan_tunnel
+    material: metal                 # steel, like the other metal parts
+    attach: {part: tunnel, end: end}
+    offset: [0, 0, 0]
+    note: "1060 mm square outside, 6000 mm long, with the grille in its slot and 4 + 4 corner plates; the brick tunnel's inside is 900 x 980, so the metal duct is wider than the opening it meets."
+
 # Flow path for the fly-through camera: a list of [x, y, z] points, for example
 # centerline:
 #   - [0, 0, 0]
@@ -80,3 +139,6 @@ centerline:
   - [1165, 595, 470]
   - [0, 595, 470]
   - [0, 12230, 470]
+  - [0, 18230, 470]
+  - [0, 28010, 470]
+  - [0, 28010, 38100]

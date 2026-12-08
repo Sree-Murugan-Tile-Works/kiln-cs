@@ -9,23 +9,29 @@ from pathlib import Path
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 
+from .analyse import DEFAULT_STEP_MM as ANALYSE_STEP_MM, analyse, format_findings
 from .extract import DEFAULT_STEP_MM, extract_model
 from .pointcloud import CLOUD_FORMATS, MAX_POINTS, cloud_bytes, sample_points
 from .scan import (TAP_NAMES, ScanError, check_taps, info as scan_info, load_scan, load_taps, move_scan, report_csv,
                    save_taps, section, set_placement, set_wall, taps_report, to_glb, version as scan_version)
+from .tunnel import DEFAULT_SPEC, build_tunnel, load_spec
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 DEFAULT_SCAN_DIR = PACKAGE_DIR / "scan"
 DEFAULT_OUT_DIR = PACKAGE_DIR / "out"
 DEFAULT_CLOUD_POINTS = 200_000
 MODEL_FILE = "scan_model.json"
+ANALYSIS_FILE = "tunnel_analysis.json"
 
 
-def create_app(scan_dir: Path | str = DEFAULT_SCAN_DIR, out_dir: Path | str = DEFAULT_OUT_DIR) -> Flask:
-    """`scan_dir` holds the mesh file, scan.yaml and taps.yaml; `out_dir` receives the extracted model."""
+def create_app(scan_dir: Path | str = DEFAULT_SCAN_DIR, out_dir: Path | str = DEFAULT_OUT_DIR,
+               tunnel_spec: Path | str = DEFAULT_SPEC) -> Flask:
+    """`scan_dir` holds the mesh file, scan.yaml and taps.yaml; `out_dir` receives the extracted model and the analysis;
+    `tunnel_spec` is the clean tunnel's yaml (`model/tunnel.yaml`)."""
     app = Flask(__name__, static_folder=str(PACKAGE_DIR / "static"), static_url_path="/static")
     app.config["SCAN_DIR"] = Path(scan_dir)
     app.config["OUT_DIR"] = Path(out_dir)
+    app.config["TUNNEL_SPEC"] = Path(tunnel_spec)
 
     @app.errorhandler(ScanError)
     def scan_error(exc):
@@ -155,5 +161,27 @@ def create_app(scan_dir: Path | str = DEFAULT_SCAN_DIR, out_dir: Path | str = DE
             return jsonify({"error": "no model extracted yet: press Extract model"}), 404
         return Response(path.read_text(encoding="utf-8"), mimetype="application/json",
                         headers={"Content-Disposition": f"attachment; filename={MODEL_FILE}"} if request.args.get("download") else {})
+
+    @app.get("/api/scan/tunnel.json")
+    def api_tunnel():
+        """The clean metal tunnel built from tunnel.yaml (tunnel frame, mm): shell, strips, attach points."""
+        return jsonify(build_tunnel(load_spec(app.config["TUNNEL_SPEC"])))
+
+    @app.post("/api/scan/tunnel/analyse")
+    def api_tunnel_analyse():
+        """Cut the scan along the tunnel and compare what it shows with tunnel.yaml; saved as tunnel_analysis.json."""
+        data = request.get_json(silent=True) or {}
+        result = analyse(current_scan(), load_spec(app.config["TUNNEL_SPEC"]), data.get("step_mm", ANALYSE_STEP_MM))
+        result["text"] = format_findings(result)
+        app.config["OUT_DIR"].mkdir(parents=True, exist_ok=True)
+        (app.config["OUT_DIR"] / ANALYSIS_FILE).write_text(json.dumps(result), encoding="utf-8")
+        return jsonify(result)
+
+    @app.get("/api/scan/tunnel/analysis.json")
+    def api_tunnel_analysis():
+        path = app.config["OUT_DIR"] / ANALYSIS_FILE
+        if not path.exists():
+            return jsonify({"error": "no analysis yet: press Analyse against the scan"}), 404
+        return Response(path.read_text(encoding="utf-8"), mimetype="application/json")
 
     return app

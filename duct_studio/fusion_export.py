@@ -98,6 +98,7 @@ def _part_data(part: Part, taken: set[str]) -> tuple[dict, list[dict]]:
     }
     if part.kind == "arch_tube":
         data["arch"] = _arch_local(part, data["frame"])
+        data["closed_start"], data["closed_end"] = part.closed_start, part.closed_end
     return data, parameters
 
 

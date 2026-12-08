@@ -283,6 +283,8 @@ class _Arch:
         self.across = np.cross(frame.axis, self.up)
         self.width, self.height = part.inside_size
         self.wall, self.length = part.wall, part.length
+        self.cap_start = part.wall if part.closed_start else 0.0      # thickness of the solid end walls, 0 = open
+        self.cap_end = part.wall if part.closed_end else 0.0
         self.spring = self.height - self.width / 2          # height where the sides end and the arch starts
         self.side_names = (_direction_name(self.across), _direction_name(-self.across))
 
@@ -327,8 +329,9 @@ class _ArchHole:
         if not (0 <= self.z_bottom < arch.spring) or not (self.z_bottom < self.z_top < arch.height):
             raise ValueError(f"opening '{opening.id}': from {self.z_bottom} to {self.z_top} mm above the inside floor must lie in the "
                              f"straight side (below {arch.spring}) and end below the top of the arch ({arch.height})")
-        if not (0 < self.w0 and self.w1 < arch.length):
-            raise ValueError(f"opening '{opening.id}': the hole (from {self.w0} to {self.w1} mm) must lie inside the {arch.length} mm length")
+        if not (arch.cap_start < self.w0 and self.w1 < arch.length - arch.cap_end):
+            raise ValueError(f"opening '{opening.id}': the hole (from {self.w0} to {self.w1} mm) must lie inside the {arch.length} mm length, "
+                             f"clear of the closed ends")
 
     @property
     def half(self) -> float:
@@ -448,15 +451,19 @@ def _build_arch(part: Part, builder: _MeshBuilder, frame: _Frame, holes: list["_
     holes = holes or []
     arch = _Arch(part, frame)
     right, left = arch.side_names
-    breaks = sorted({0.0, arch.length, *(w for h in holes for w in (h.w0, h.w1))})
+    hole_ends = [w for h in holes for w in (h.w0, h.w1)]
+    breaks = sorted({0.0, arch.length, *hole_ends})
+    inner_from, inner_to = arch.cap_start, arch.length - arch.cap_end      # the inside surfaces stop at the end caps
+    inner_breaks = sorted({inner_from, inner_to, *hole_ends})
     angles = _merge_angles(arch, holes)
     for kind, sign, offset in (("outer", 1.0, arch.wall), ("inner", -1.0, 0.0)):
         outline = arch.outline(offset, angles)
         half, floor = arch.width / 2 + offset, -offset
         a0, z0 = outline[0]
         a1, z1 = outline[1]
-        builder.add_world_polygon(f"{kind}_-z", [arch.world(a0, z0, 0), arch.world(a1, z1, 0), arch.world(a1, z1, arch.length), arch.world(a0, z0, arch.length)], -sign * arch.up)
-        for wa, wb in zip(breaks, breaks[1:]):
+        w_from, w_to = (0.0, arch.length) if kind == "outer" else (inner_from, inner_to)
+        builder.add_world_polygon(f"{kind}_-z", [arch.world(a0, z0, w_from), arch.world(a1, z1, w_from), arch.world(a1, z1, w_to), arch.world(a0, z0, w_to)], -sign * arch.up)
+        for wa, wb in zip(*(lambda b: (b, b[1:]))(breaks if kind == "outer" else inner_breaks)):
             covering = {h.side: h for h in holes if h.w0 <= wa + 1e-9 and wb <= h.w1 + 1e-9}
             for side_sign, name, normal in ((1, f"{kind}_{right}", sign * arch.across), (-1, f"{kind}_{left}", -sign * arch.across)):
                 z_low, z_high = floor, arch.spring
@@ -492,7 +499,11 @@ def _build_arch(part: Part, builder: _MeshBuilder, frame: _Frame, holes: list["_
                 builder.add_surface(f"{kind}_arch", pts, normals, tris)
     outer, inner = arch.outline(arch.wall, angles), arch.outline(0.0, angles)
     count = len(outer)
-    for face, w, normal in (("end_start", 0.0, -frame.axis), ("end_end", arch.length, frame.axis)):
+    for face, w, normal, cap in (("end_start", 0.0, -frame.axis, arch.cap_start), ("end_end", arch.length, frame.axis, arch.cap_end)):
+        if cap:       # closed: the whole outline is one face, and the cap's inside face looks into the tunnel
+            builder.add_world_polygon(face, [arch.world(*pt, w) for pt in outer], normal)
+            builder.add_world_polygon("cap_" + face[4:], [arch.world(*pt, w - normal @ frame.axis * cap) for pt in inner], -normal)
+            continue
         for i in range(count):
             j = (i + 1) % count
             quad = [arch.world(*outer[i], w), arch.world(*outer[j], w), arch.world(*inner[j], w), arch.world(*inner[i], w)]
@@ -694,8 +705,13 @@ def build_model(spec: Spec) -> dict:
         mins = maxs = np.zeros(3)
     for p in parts:
         del p["_bounds"]
+    from .imports import build_imports, import_bounds      # imported here: imports.py uses this module's _Frame
+    imports = build_imports(spec)
+    extra = import_bounds(imports)
+    if extra is not None:
+        mins, maxs = (extra[0], extra[1]) if not parts else (np.minimum(mins, extra[0]), np.maximum(maxs, extra[1]))
     return {
-        "name": spec.name, "units": spec.units, "materials": spec.materials, "parts": parts,
+        "name": spec.name, "units": spec.units, "materials": spec.materials, "parts": parts, "imports": imports,
         "centerline": [list(pt) for pt in spec.centerline], "floor_z": spec.floor_z,
         "bounds": {"min": mins.round(2).tolist(), "max": maxs.round(2).tolist()},
     }

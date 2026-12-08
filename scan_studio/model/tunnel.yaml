@@ -1,0 +1,71 @@
+# The clean metal tunnel (plan: project/duct-studio-scan-model-plan.md). Millimetres.
+# Note: the scan is turned about 2.5 degrees about z against the tunnel (the centre drifts along it); this model is
+# straight, in its own frame, and the turn is not applied.
+# Tunnel frame: origin on the centre line at the middle of the START face; u (= y) runs along the tunnel, x across, z up.
+# Source of each value: owner = the owner's chat (2026-12-08); scan = read from the cleaned scan by
+# `python -m scan_studio.analyse`; ASSUMED = nobody has said, change it when known.
+
+start_scan_y: -3746          # owner: the start of the tunnel is scan y = -3746
+axis_scan_xz: [-22, -511]    # scan: centre line of the straight part, in the scan's model frame (x, z)
+length: 6000                 # scan: the scan ends 6000 mm after the start
+wall: 5                      # owner
+size: 1060                   # owner: 1060 x 1060. Taken as the OUTSIDE size: the scan's outside is about 1100 x 1050 with area 1.10 m2
+
+# The outline along the tunnel. Between two sections the shape is blended point by point (smooth by construction).
+sections:
+  - {u: 0, shape: square}
+  - {u: 2860, shape: square}                                   # scan: the square starts to narrow here
+  - {u: 3300, shape: circle, diameter: 1030}                   # owner: 1030 circle; scan: reached at u = 3300
+  - {u: 3660, shape: circle, diameter: 690, centre: [23, -14]} # owner: 690 small circle (the scan's outside is only about 623 to 638: open question);
+                                                               # centre: scan, small circle minus big circle (owner said 35 / 20 from the bottoms)
+  - {u: 3800, shape: circle, diameter: 690, centre: [23, -14]} # scan: the throat is flat from about 3680 to 3780
+  - {u: 3920, shape: square}                                   # scan: step back out to the square, mostly between 3860 and 3920
+  - {u: 6000, shape: square}
+
+# Grille slot: owner 190 mm long, in the TOP wall, across the full width (owner, chat 2026-12-08). Position from the scan: the top
+# plate is empty across the width from about u 290 to 410 (the scan loses the edges), centred near 350.
+slot:
+  u_from: 255
+  length: 190
+  walls: [top]
+
+# Corner plates (owner, 2026-12-08): a flat plate 410 wide across each of the 4 inside corners at 45 degrees; with the two
+# walls it forms a triangle whose hypotenuse is the plate (legs about 290 each). It is 190 long along the tunnel: that is the
+# length welded to the metal. First plate 820 mm from the start, the next one 260 mm after the first ends.
+# The scan shows the outside only, so it cannot confirm these.
+strips:
+  first_u: 820
+  length: 190
+  width: 410
+  gap: 260
+  count: 2
+
+# Corner plates on the far side of the throat (owner, 2026-12-08): the same kind of plate (410 wide, 190 long). "After the circle the
+# first one is 390 mm, then the next one is 1630": each distance counted from the end of the throat (ASSUMED reference u 3850, the
+# scan's step back to the square). The scan's torn patches at u 4240 and about 5420 agree with 3850 + 390 and + 1630.
+rear_strips:
+  from_u: 3850
+  offsets: [390, 1630]
+  length: 190
+  width: 410
+
+# Flow grille (owner, 2026-12-08): pushed into the slot to even out the flow. 5 x 5 open cells of 200 x 200, walls between them
+# 5 mm (= the metal wall, ASSUMED), which makes the grid exactly 1020 across and up; 190 long (the slot); 1060 tall in all.
+# ASSUMED: centred on the centre line, so a plain 20 mm bar closes it above and below the grid.
+grille:
+  cells: 5
+  cell: 200
+  divider: 5
+  height: 1060
+
+# Access hole for people: a circular hole in the TOP wall (owner). From the scan: the top plate bulges smoothly up by about
+# 120 mm over an oval patch about 360 wide and 450 to 500 long around u 2440, x about 45 in the scan (a dome the scan
+# makes over a hole). Taken as a circle of 450, 70 mm off the centre line (+x); the size is good to about +-60 mm.
+access:
+  wall: top
+  shape: circle
+  u_centre: 2440
+  across_centre: 70
+  diameter: 450
+  closed: true             # owner (chat #30): close the service hole but keep it marked: the wall stays whole and a green lid
+                           # 40 mm wider than the hole all round lies on top (set false to see the open hole again)

@@ -69,11 +69,13 @@ def fit_outline(polygon: Polygon) -> dict:
     return {"kind": "polygon", "ring": ring, "centre": np.array(outer.centroid.coords[0])}
 
 
-def _fitted_flow_area(station: dict, wall_mm: float) -> float:
-    """Flow area of a fitted outline: the shape shrunk by the wall on every side."""
-    inner = _shrink(Polygon(station["ring"]), wall_mm, simplify=False)
+def _flow_area(polygon: Polygon, wall_mm: float) -> float:
+    """Flow area from the scan's own outline shrunk by the wall, the same way `tap_area` does it. (Not from the
+    fitted circle or rectangle: a fitted circle is a little bigger than the scan outline, so its flow area could
+    come out larger than the outer area.)"""
+    inner = _shrink(Polygon(polygon.exterior), wall_mm)
     if inner is None:
-        raise ScanError(f"a wall of {wall_mm} mm leaves no flow area in the fitted outline")
+        raise ScanError(f"a wall of {wall_mm} mm leaves no flow area in the cross-section at one of the stations")
     return float(inner.area)
 
 
@@ -108,7 +110,7 @@ def extract_model(scan: Scan, scan_dir, axis="y", step_mm: float = DEFAULT_STEP_
         if float(np.sum(np.cross(ring_3d, np.roll(ring_3d, -1, axis=0)), axis=0) @ normal) < 0:
             ring_3d = ring_3d[::-1]   # every ring runs the same way round the axis, so the loft is not twisted
         outer_area = float(Polygon(polygon.exterior).area)
-        flow_area = _fitted_flow_area(fitted, wall)
+        flow_area = _flow_area(polygon, wall)
         station = {"s_mm": round(s, 1), "kind": fitted["kind"], "outer_area_mm2": round(outer_area, 1),
                    "flow_area_mm2": round(flow_area, 1),
                    "centre_mm": ((np.append(fitted["centre"], [0.0, 1.0]) @ to_3d.T)[:3]).round(1).tolist(),
