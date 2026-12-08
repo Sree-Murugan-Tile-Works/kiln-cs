@@ -575,3 +575,6 @@
 - Duct Studio: `imports:` section (`spec.py` `Import`), `duct_studio/imports.py` (turn about Z and move in Python), `/shared/tunnel_model.js` route, `world.js` draws it; `duct.yaml` attaches `metal_tunnel` to the end of the brick tunnel (assumed: end face y = 12230, inside of its floor on the floor). Real model checked in Chrome: it sits at the end of the brick tunnel, hole, slot, strips and throat visible.
 - Not done: selection, dimension rows and Fusion export for imports; the brick opening (900 x 980 inside) is smaller than the metal duct (1060 outside), owner to say how they meet; the hole diameter needs the owner's check.
 - Hardware impact: none.
+## 2026-12-08 - Corner plates, metal import, brick airlock lining
+- Owner: corner plate is flat 410 wide x 190 long at 45 degrees across each corner; the part taken from the scan is metal; chat #23 to #25: close the opening between the track and the tunnel with a brick lining (airlock). Done: `tunnel.py` plates (`strips.width`), `material` on imports drawn with the model's metal (tunnel_model.js takes optional materials), `airlock` rect_tube in `duct.yaml` (152.8 long, 830 x 930 inside, wall 150 assumed). Tests added; docs updated.
+- Hardware impact: none.

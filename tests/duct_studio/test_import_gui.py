@@ -29,6 +29,9 @@ def test_the_metal_tunnel_is_in_the_scene_at_the_end_of_the_brick_tunnel(import_
     assert pg.evaluate(f"{group}.children.length") >= 4                       # shell, strips, two end lines
     assert pg.evaluate(f"{group}.userData.attach.start.point_mm") == [0, 3000, 525]       # the centre line, half the 1060 outside less the wall above the floor
     assert pg.evaluate(f"{group}.userData.importId") == "metal"
+    # drawn in the model's metal material (the same object the metal parts use), not Scan Studio's orange overlay
+    assert pg.evaluate(f"{group}.children[0].material === window.duct.world.materials.get('metal')") is True
+    assert pg.evaluate(f"{group}.children[0].material.color.getHexString()") == "8e9aa7"
 
 
 def test_the_view_draws_the_model_and_the_box_covers_both_tunnels(import_page):

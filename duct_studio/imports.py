@@ -68,7 +68,7 @@ def place_import(spec: Spec, item: Import, tunnel_yaml=None) -> dict:
                   "normal": (np.array(start["normal"]) @ turn.T).round(6).tolist()},
         "end": {**end, "point_mm": (np.array(end["point_mm"]) @ turn.T + origin).round(1).tolist(),
                 "normal": (np.array(end["normal"]) @ turn.T).round(6).tolist()}}
-    return {"id": item.id, "label": item.label, "source": item.source, "note": item.note, "part": item.part, "end": item.end,
+    return {"id": item.id, "label": item.label, "source": item.source, "material": item.material, "note": item.note, "part": item.part, "end": item.end,
             "direction": direction.tolist(), "origin_mm": origin.round(1).tolist(), "model": placed}
 
 

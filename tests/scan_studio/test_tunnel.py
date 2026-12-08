@@ -20,7 +20,7 @@ RAW = {
                  {"u": 1700, "shape": "circle", "diameter": 200, "centre": [10, -6]},
                  {"u": 1800, "shape": "square"}, {"u": 3000, "shape": "square"}],
     "slot": {"u_from": 300, "length": 100, "walls": ["top", "bottom", "-x"]},
-    "strips": {"first_u": 100, "length": 80, "leg": 60, "gap": 40, "count": 2},
+    "strips": {"first_u": 100, "length": 80, "width": 120, "gap": 40, "count": 2},
     "access": {"wall": "top", "u_centre": 2400, "along": 300, "across": 200},
 }
 
@@ -57,8 +57,8 @@ def triangles(model):
     ({"access": {"wall": "top", "u_centre": 2400, "along": 300, "across": 399}}, "wider than the wall"),
     ({"access": {"wall": "left", "u_centre": 2400, "along": 300, "across": 100}}, "needs wall"),
     ({"access": {"wall": "top", "u_centre": 350, "along": 100, "across": 100}}, "overlap"),
-    ({"strips": {"first_u": 900, "length": 80, "leg": 60, "gap": 40, "count": 2}}, "straight square"),
-    ({"strips": {"first_u": 100, "length": 80, "leg": 250, "gap": 40, "count": 2}}, "longer than half"),
+    ({"strips": {"first_u": 900, "length": 80, "width": 120, "gap": 40, "count": 2}}, "straight square"),
+    ({"strips": {"first_u": 100, "length": 80, "width": 400, "gap": 40, "count": 2}}, "more than half the inside"),
     ({"size": "big"}, "size"),
 ])
 def test_bad_yaml_is_refused_with_the_key_at_fault(change, message):
@@ -189,13 +189,37 @@ def test_the_access_opening_is_cut_in_the_top_wall_across_its_width(model):
     assert abs(realised["across_mm"] - 200) < ring_gap
 
 
-def test_the_strips_are_two_plates_in_each_corner(model):
+def test_the_strips_are_one_flat_plate_across_each_corner(model):
     strips = model["strips"]
     pos = np.array(strips["positions"]).reshape(-1, 3)
-    assert len(pos) == 2 * 4 * 2 * 8 and len(strips["indices"]) == 2 * 4 * 2 * 12 * 3
+    assert len(pos) == 2 * 4 * 8 and len(strips["indices"]) == 2 * 4 * 12 * 3      # 2 places x 4 corners x one plate
     inner = SIZE / 2 - WALL
-    assert np.abs(pos[:, [0, 2]]).max() == inner
+    assert np.abs(pos[:, [0, 2]]).max() == pytest.approx(inner, abs=1e-6)             # nothing pokes through a wall
     assert sorted(set(pos[:, 1])) == [100, 180, 220, 300]
+
+
+def test_each_plate_is_the_long_side_of_a_45_degree_triangle_with_the_walls(model):
+    pos = np.array(model["strips"]["positions"]).reshape(-1, 3)
+    one = pos[:8]                                           # the first plate: 8 corners, 4 at each end along the tunnel
+    inner, width = SIZE / 2 - WALL, 120.0
+    wall_side = one[(one[:, 1] == 100)][:, [0, 2]]
+    a, b = wall_side[0], wall_side[2]                       # the two points of the plate's face on the walls
+    assert np.linalg.norm(a - b) == pytest.approx(width, abs=0.2)      # coordinates are rounded to 0.1 mm
+    legs = width / np.sqrt(2)
+    on_walls = sorted([abs(a[0]), abs(a[1]), abs(b[0]), abs(b[1])])
+    assert on_walls[-1] == pytest.approx(inner, abs=0.1) and on_walls[-2] == pytest.approx(inner, abs=0.1)           # one end on each wall
+    assert on_walls[0] == pytest.approx(inner - legs, abs=0.1)
+    # the plate leans at 45 degrees: the vector between the two ends has equal parts across and up
+    assert abs(abs(a[0] - b[0]) - abs(a[1] - b[1])) < 0.2
+
+
+def test_the_real_plates_are_410_wide_and_190_long_at_820_then_1270():
+    real = build_tunnel(load_spec())
+    pos = np.array(real["strips"]["positions"]).reshape(-1, 3)
+    assert sorted(set(pos[:, 1])) == [820, 1010, 1270, 1460]
+    one = pos[:8]
+    face = one[one[:, 1] == 820][:, [0, 2]]
+    assert np.linalg.norm(face[0] - face[2]) == pytest.approx(410, abs=0.2)
 
 
 def test_attach_points_describe_both_ends(model):

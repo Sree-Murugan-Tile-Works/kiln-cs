@@ -20,15 +20,16 @@ function surface(positions, indices, material) {
   return new THREE.Mesh(geometry, material);
 }
 
-/** A THREE.Group: the shell (translucent, both sides), the corner strips, and a line round each end of the tunnel. */
-export function buildTunnelModel(model, { opacity = 0.5 } = {}) {
+/** A THREE.Group: the shell, the corner plates, and a line round each end of the tunnel. Scan Studio draws the shell translucent
+ *  (orange, over the scan); a caller that has its own materials (Duct Studio's metal) passes `shellMaterial` / `plateMaterial`. */
+export function buildTunnelModel(model, { opacity = 0.5, shellMaterial = null, plateMaterial = null } = {}) {
   const group = new THREE.Group();
   group.name = 'tunnel';
-  group.add(surface(model.positions, model.indices,
+  group.add(surface(model.positions, model.indices, shellMaterial ??
     new THREE.MeshStandardMaterial({ color: SHELL_COLOR, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false })));
   if (model.strips.indices.length) {
     group.add(surface(model.strips.positions, model.strips.indices,
-      new THREE.MeshStandardMaterial({ color: STRIP_COLOR, side: THREE.DoubleSide })));
+      plateMaterial ?? new THREE.MeshStandardMaterial({ color: STRIP_COLOR, side: THREE.DoubleSide })));
   }
   const n = model.ring_points;
   const lines = new THREE.LineBasicMaterial({ color: EDGE_COLOR });

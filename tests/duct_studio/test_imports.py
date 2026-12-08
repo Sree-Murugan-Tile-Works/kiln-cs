@@ -30,6 +30,7 @@ def positions(placed):
     ({"attach": {"part": "tun", "end": "middle"}}, "attach.end"),
     ({"attach": "tun"}, "attach"),
     ({"offset": [1, 2]}, "offset"),
+    ({"material": "wood"}, "material"),
     ({"id": "tun"}, "differ from the part ids"),
     ({"id": "bad id"}, "id"),
 ])
@@ -119,6 +120,13 @@ def test_the_attach_points_in_the_payload_are_placed_too():
     assert attach["end"]["point_mm"][:2] == pytest.approx([11000, 0], abs=0.2)
 
 
+def test_an_import_is_metal_unless_told_otherwise_and_the_payload_says_so():
+    spec = spec_with()
+    assert spec.imports[0].material == "metal"
+    assert place_import(spec, spec.imports[0])["material"] == "metal"
+    assert spec_with(item={"material": "brick"}).imports[0].material == "brick"
+
+
 def test_the_bounds_of_the_model_include_the_import():
     model = build_model(spec_with())
     assert model["bounds"]["max"][1] == pytest.approx(11000, abs=1)
@@ -131,6 +139,7 @@ def test_the_real_model_attaches_the_metal_tunnel_to_the_brick_tunnel():
     model = build_model(load_spec(MODEL))
     metal = model["imports"][0]
     assert metal["id"] == "metal_tunnel" and metal["part"] == "tunnel" and metal["direction"] == [0, 1, 0]
+    assert metal["material"] == "metal"
     assert metal["model"]["attach"]["start"]["point_mm"][1] == pytest.approx(12230, abs=0.2)
     assert model["bounds"]["max"][1] == pytest.approx(12230 + 6000, abs=1)
     start = metal["origin_mm"]

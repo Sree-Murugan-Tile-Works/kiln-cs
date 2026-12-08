@@ -61,6 +61,18 @@ parts:
     closed_start: true            # owner, chat #22: the tunnel's start face is closed (a 150 mm brick wall, assumed as thick as the other walls)
     note: "Starts 180 mm behind (+y of) the opening in the back wall of the brick track."
 
+  - id: airlock
+    label: Brick lining joining the track's opening to the tunnel's side opening
+    kind: rect_tube
+    material: brick                # owner (chat #23 to #25): "make it out of brick", "close this area with brick lining"
+    origin: [600, 595, 465]        # centre of the track's opening on its outer face (x = 600, the tunnel's +x face; y = 595; half of 930 up)
+    axis: "-x"                     # runs from the track's wall toward the tunnel
+    length: 152.8                  # from x = 600 to x = 447.2, where the tunnel's outer arch (radius 600) meets the top of the hole (z = 930):
+                                   # 600 - sqrt(600^2 - (930 - 530)^2). This joins the two selected edges (the track hole's top edge and the tunnel hole's top edge).
+    inside: [830, 930]             # the same hole as in the track wall (830 along the tunnel by 930 high)
+    wall: 150                      # ASSUMED, like the other brick walls
+    note: "Closes the wedge between the track's wall and the curved arch above the 530 mm straight side. Floor at the same level."
+
 openings:
   - id: tunnel_opening
     part: brick_track
@@ -90,6 +102,7 @@ imports:
   - id: metal_tunnel
     label: Metal duct with the grille slot, access hole and narrow throat (from the scan)
     source: scan_tunnel
+    material: metal                 # steel, like the other metal parts
     attach: {part: tunnel, end: end}
     offset: [0, 0, 0]
     note: "1060 mm square outside, 6000 mm long; the brick tunnel's inside is 900 x 980, so the metal duct is wider than the opening it meets."

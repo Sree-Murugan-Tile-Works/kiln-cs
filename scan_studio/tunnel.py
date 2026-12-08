@@ -105,10 +105,12 @@ def check_spec(raw) -> dict:
                 raise ScanError("access.across: wider than the wall")
     if spec["strips"] is not None:
         strips = spec["strips"]
-        spec["strips"] = {key: _number(strips.get(key), f"strips.{key}", True) for key in ("first_u", "length", "leg", "gap")}
+        spec["strips"] = {key: _number(strips.get(key), f"strips.{key}", True) for key in ("first_u", "length", "width", "gap")}
         spec["strips"]["count"] = int(_number(strips.get("count"), "strips.count", True))
-        if spec["strips"]["leg"] >= spec["size"] / 2 - spec["wall"]:
-            raise ScanError("strips.leg: longer than half the inside of the tunnel")
+        legs = spec["strips"]["width"] / np.sqrt(2)           # the plate is the hypotenuse of a 45 degree triangle: both legs are this long
+        if legs >= spec["size"] / 2 - spec["wall"]:
+            raise ScanError(f"strips.width: a plate {spec['strips']['width']:g} wide needs {legs:.0f} mm of wall on each side, "
+                            f"more than half the inside of the tunnel")
         first = spec["strips"]["first_u"]
         last = first + spec["strips"]["count"] * spec["strips"]["length"] + (spec["strips"]["count"] - 1) * spec["strips"]["gap"]
         if not _in_straight_square(spec, first, last):
@@ -223,22 +225,32 @@ def _box(x0, x1, y0, y1, z0, z1):
     return corners, faces
 
 
+def _plate(a, b, thickness_vector, u0, u1):
+    """A thin plate (corners, triangle faces): from the line a-b on the wall, `thickness_vector` thick, from u0 to u1 along the tunnel.
+    a and b are (x, z); the corners are numbered like `_box`."""
+    corners = np.array([[a[0] + i * (b[0] - a[0]) + k * thickness_vector[0], u1 if j else u0, a[1] + i * (b[1] - a[1]) + k * thickness_vector[1]]
+                        for i in (0, 1) for j in (0, 1) for k in (0, 1)], dtype=float)
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return corners, [(q[0], q[1], q[2]) for q in quads] + [(q[0], q[2], q[3]) for q in quads]
+
+
 def strip_boxes(spec: dict) -> list:
-    """Each strip is a pair of thin plates (an angle) in every inside corner: [(u0, u1, corner signs, leg plate boxes)]."""
+    """One flat plate across every inside corner, at 45 degrees: it is the long side of a triangle whose other two sides are
+    the walls (each `width / sqrt(2)` long), and it runs `length` along the tunnel. Returns [(corners, faces)]."""
     strips = spec["strips"]
     if not strips:
         return []
-    inner, leg, thick = spec["size"] / 2 - spec["wall"], strips["leg"], spec["wall"]
-    boxes = []
+    inner, leg = spec["size"] / 2 - spec["wall"], strips["width"] / np.sqrt(2)
+    plates = []
     for index in range(strips["count"]):
         u0 = strips["first_u"] + index * (strips["length"] + strips["gap"])
         u1 = u0 + strips["length"]
         for sx in (1, -1):
             for sz in (1, -1):
-                # the plate against the side wall, then the plate against the top / bottom wall
-                boxes.append(_box(*sorted((sx * inner, sx * (inner - thick))), u0, u1, *sorted((sz * (inner - leg), sz * inner))))
-                boxes.append(_box(*sorted((sx * (inner - leg), sx * inner)), u0, u1, *sorted((sz * inner, sz * (inner - thick)))))
-    return boxes
+                on_side_wall, on_top_wall = (sx * inner, sz * (inner - leg)), (sx * (inner - leg), sz * inner)
+                inward = np.array([-sx, -sz]) / np.sqrt(2) * spec["wall"]       # the plate is one wall thick, on the tunnel side
+                plates.append(_plate(on_side_wall, on_top_wall, inward, u0, u1))
+    return plates
 
 
 def _cut_by(spec: dict, u_mid: float, centroid_x: float, centroid_z: float) -> str | None:

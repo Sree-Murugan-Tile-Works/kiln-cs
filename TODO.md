@@ -12,6 +12,7 @@
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
+- [x] Corner plates (410 wide x 190 long at 45 degrees), metal material for the imported tunnel, and the brick `airlock` lining between the track and the tunnel (chat #23 to #25); tests `test_airlock.py`, plate tests in `test_tunnel.py`
 - [x] Metal tunnel attached in Duct Studio through `imports:` in `duct.yaml` (`duct_studio/imports.py`, `/shared/tunnel_model.js`); slot in the top wall only and a circular access hole from the scan; 34 new tests
 - [x] Scan Studio clean tunnel model, stages S1 to S4: `model/tunnel.yaml`, `tunnel.py`, `analyse.py`, `static/js/tunnel_model.js`, panel and routes, 46 new tests; Scan Studio suite 166 passed (the Playwright errors seen after the IDE crash are gone)
 - [x] Scan Studio: `scan_studio/clean.py` (merge and weld, remove debris, fill small holes, Taubin smoothing) with 12 tests; real scan goes from 437 pieces to 1, tap areas unchanged within 0.1 %

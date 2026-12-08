@@ -73,7 +73,7 @@ so that file is what Duct Studio takes to attach the tunnel at a tunnel opening 
 `python -m scan_studio.analyse` (or the panel's "Analyse against the scan") cuts the scan every 20 mm along the tunnel,
 reads the slot gap, the end of the square, the circles, the throat, the step back, the centre line and the bumps on the
 sides, and prints each next to the yaml value (`out/tunnel_analysis.json`). The scan shows the outside only, so it
-cannot confirm the corner strips.
+cannot confirm the corner plates.
 
 ## Files
 

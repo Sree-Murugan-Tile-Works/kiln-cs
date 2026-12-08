@@ -91,7 +91,8 @@ export class World {
 
   /** A ready-made model (positions already in spec mm): the metal tunnel. */
   _addImport(data) {
-    const group = buildTunnelModel(data.model);
+    const metal = this.materials.get(data.material);       // made of the model's material (metal), like the other parts
+    const group = buildTunnelModel(data.model, { shellMaterial: metal, plateMaterial: metal });
     group.userData.importId = data.id;
     this.group.add(group);
     this.imports.set(data.id, group);

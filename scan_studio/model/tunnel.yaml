@@ -29,12 +29,14 @@ slot:
   length: 190
   walls: [top]
 
-# Angle strips in the 4 inside corners: owner (legs 190, 410 long, first at 820 mm, the next 260 mm after the first ends).
+# Corner plates (owner, 2026-12-08): a flat plate 410 wide across each of the 4 inside corners at 45 degrees; with the two
+# walls it forms a triangle whose hypotenuse is the plate (legs about 290 each). It is 190 long along the tunnel: that is the
+# length welded to the metal. First plate 820 mm from the start, the next one 260 mm after the first ends.
 # The scan shows the outside only, so it cannot confirm these.
 strips:
   first_u: 820
-  length: 410
-  leg: 190
+  length: 190
+  width: 410
   gap: 260
   count: 2
 

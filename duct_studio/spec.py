@@ -109,6 +109,7 @@ class Import:
     part: str
     end: str                          # "end" (the face the part's axis points at) or "start"
     offset: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    material: str = "metal"           # one of the spec's materials: the metal tunnel taken from the scan is steel
     note: str = ""
 
 
@@ -287,7 +288,7 @@ def _parse_opening(raw: dict, index: int, parts: dict[str, Part]) -> Opening:
                    height_inner=height_inner, height_outer=height_outer, note=str(raw.get("note", "")))
 
 
-def _parse_import(raw: dict, index: int, parts: dict[str, Part]) -> Import:
+def _parse_import(raw: dict, index: int, parts: dict[str, Part], materials: dict) -> Import:
     if not isinstance(raw, dict):
         raise SpecError(f"imports[{index}]: expected a mapping")
     iid = raw.get("id")
@@ -307,8 +308,11 @@ def _parse_import(raw: dict, index: int, parts: dict[str, Part]) -> Import:
     if attach.get("end") not in ("start", "end"):
         raise SpecError(f"{where}.attach.end: must be 'start' or 'end', got {attach.get('end')!r}")
     offset = _vec(raw.get("offset", [0, 0, 0]), 3, f"{where}.offset")
+    material = raw.get("material", "metal")
+    if material not in materials:
+        raise SpecError(f"{where}.material: must be one of {sorted(materials)}, got {material!r}")
     return Import(id=iid, label=str(raw.get("label", iid)), source=raw["source"], part=part.id, end=attach["end"],
-                  offset=offset, note=str(raw.get("note", "")))
+                  offset=offset, material=material, note=str(raw.get("note", "")))
 
 
 def parse_spec(raw: dict) -> Spec:
@@ -345,7 +349,7 @@ def parse_spec(raw: dict) -> Spec:
     imports_raw = raw.get("imports") or []
     if not isinstance(imports_raw, list):
         raise SpecError("imports: needs a list")
-    imports = tuple(_parse_import(i, n, part_by_id) for n, i in enumerate(imports_raw))
+    imports = tuple(_parse_import(i, n, part_by_id, materials) for n, i in enumerate(imports_raw))
     import_ids = [i.id for i in imports]
     if len(set(import_ids)) != len(import_ids) or set(import_ids) & set(ids):
         raise SpecError(f"imports: ids must be unique and differ from the part ids, got {import_ids}")

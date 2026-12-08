@@ -86,7 +86,9 @@ grille slot, the circular access hole, the corner strips and the square to circl
 
 `duct_studio/imports.py` turns the model about Z and moves it in Python; the page draws the finished positions with Scan
 Studio's `tunnel_model.js` (served at `/shared/tunnel_model.js`). It sits with the inside of its floor on `floor_z`. These are
-assumptions until the owner says how the two tunnels really meet. An import is drawn only: no face selection, no dimension
+assumptions until the owner says how the two tunnels really meet. The import is drawn in the model's metal material (`material: metal`).
+
+The `airlock` part in `duct.yaml` is the brick lining that closes the gap between the track's opening and the tunnel's side opening (an 830 x 930 sleeve, 150 mm walls, 152.8 mm long: from the track's wall to where the tunnel's outer arch meets the top of the hole). An import is drawn only: no face selection, no dimension
 rows and no Fusion export for it yet.
 
 ## The scan
