@@ -17,6 +17,10 @@ Related documents: `project/simulation-report.md` (numbers and sensitivity table
 python -m sim.server
 ```
 
+> **Note 2026-12-08:** the real flow element is not an orifice plate. There is no plate: the narrowed metal duct is a
+> non-standard venturi-type nozzle (`project/hardware-overview.md` §2.1). The simulation still models an orifice plate, so
+> "orifice plate" below means the simulated element.
+
 | Page | Address | Shows |
 |---|---|---|
 | Exhaust path | http://127.0.0.1:5002 | Kiln outlet, fan, orifice plate, chimney, sky, and the flow control loop |

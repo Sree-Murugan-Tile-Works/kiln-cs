@@ -1,6 +1,7 @@
 # TODO
 
 ## In Progress
+- [ ] Orifice-plate wording and model left in code: `fan-ctrl/config.py` descriptions of `c`, `a2`, `z`, the sim pages' labels, and `sim/` physics (`plate_beta`, `plate_cd`): decide whether to model the venturi-type nozzle (`project/hardware-overview.md` §2.1)
 - [ ] Metal tunnel in Duct Studio: owner to look at it (Duct Studio, restart the server) and say how it really meets the brick tunnel's end (900 x 980 inside against 1060 outside; floor height), and confirm the access hole diameter (450, good to +-100) in `project/duct-studio-scan-model-plan.md`
 - [ ] Metal tunnel in Duct Studio: face selection and dimension rows for imports (drawn only today)
 - [ ] Flow simulation of the metal duct (Phase B in `project/duct-studio-fusion-plan.md`): owner's go-ahead, whether 690 mm is the inside or outside diameter, how the duct joins the brick tunnel

@@ -13,6 +13,10 @@ chimney dimensions given by the owner below.
 
 ---
 
+> **Note 2026-12-08:** the real flow element is not an orifice plate. There is no plate: the narrowed metal duct is a
+> non-standard venturi-type nozzle (`project/hardware-overview.md` §2.1). The simulation still models an orifice plate, so
+> "orifice plate" below means the simulated element.
+
 ## 1. Why
 
 The owner reviewed the first simulation (2026-11-16) and asked for:

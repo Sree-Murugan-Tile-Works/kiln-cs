@@ -15,7 +15,7 @@ code. Items that are inferred rather than directly confirmed are marked **(verif
 
 The system controls combustion-air / draft fan speed on a **Hoffman-type continuous kiln**,
 regulating the flow of exhaust gas leaving the kiln by varying fan RPM in response to a
-flow measurement taken across an orifice plate.
+flow measurement taken across a non-standard venturi-type nozzle (§2.1).
 
 ## 2. Hardware Inventory (current system, stays in service — see §10)
 
@@ -24,33 +24,49 @@ flow measurement taken across an orifice plate.
 | HMI | Weintek cMT3072XH | Local operator touch panel — independent of the `dashboard/` Flask app, talks to the PLC directly |
 | PLC | Omron CP2E-N30DT1-D | Field I/O concentrator; reads P1/P2/T sensors, drives the fan reference; the only thing `fan-ctrl/plc.py` talks to |
 | Fan drive | ABB ACS560-01-12A6-4 | VFD that actually spins the combustion-air fan motor at the commanded RPM |
-| Flow element | Orifice plate | Fixed restriction in the duct; the pressure drop it creates is the basis for the flow calculation in `calculation.calc_pv` |
-| Pressure transmitter 1 (P1) | unspecified **(verify)** | High side connected **upstream** of the orifice plate; low side vented to room/atmospheric pressure |
-| Pressure transmitter 2 (P2) | unspecified **(verify)** | High side connected **downstream** of the orifice plate; low side also vented to room/atmospheric pressure |
-| Temperature transmitter | Novus TxRail-USB (DIN rail, 4–20 mA / 0–10 V) — see §11.1 | Measures gas temperature at/near the orifice plate; feeds `T` in the flow equation. Probe type (Pt100 / thermocouple) and programmed range **(verify)** |
+| Flow element | Non-standard venturi-type nozzle (§2.1) | The narrowed metal duct itself, no plate; the pressure drop it creates is the basis for the flow calculation in `calculation.calc_pv` |
+| Pressure transmitter 1 (P1) | unspecified **(verify)** | High side connected **upstream** of the throat, on the narrowing part; low side vented to room/atmospheric pressure |
+| Pressure transmitter 2 (P2) | unspecified **(verify)** | High side connected **in the throat** (position from the scan marks); low side also vented to room/atmospheric pressure |
+| Temperature transmitter | Novus TxRail-USB (DIN rail, 4–20 mA / 0–10 V) — see §11.1 | Measures gas temperature at/near the nozzle; feeds `T` in the flow equation. Probe type (Pt100 / thermocouple) and programmed range **(verify)** |
+
+### 2.1 The flow element
+
+Owner, 2026-12-08: **there is no orifice plate; the narrowed metal duct itself is the restriction.** It is a
+non-standard venturi-type nozzle. From `scan_studio/model/tunnel.yaml`, distances from the start of the 6 m metal duct
+(1060 mm square outside, 5 mm wall):
+
+| From to (mm) | Shape |
+|---|---|
+| 2860 to 3300 | square blends into a 1030 mm circle |
+| 3300 to 3660 | cone down to 690 mm, about 25 degrees per side |
+| 3660 to 3800 | short round throat |
+| 3800 to 3920 | abrupt opening back to the square |
+
+P1 is marked at 3177 mm and P2 at 3676 mm. No standard (ISO 5167) covers this shape, so its discharge coefficient
+comes from calibration or simulation. Open: whether 690 mm is the inside or the outside diameter.
 
 ## 3. Physical Sensor Topology
 
 The two pressure transmitters are **not** a single differential-pressure (ΔP) transmitter
-straddling the orifice plate. They are two separate **gauge** transmitters:
+straddling the nozzle. They are two separate **gauge** transmitters:
 
 ```
         room pressure (vent)              room pressure (vent)
                 |                                  |
               [P1 lo]                            [P2 lo]
                 |                                  |
-duct  --------[P1 hi]---- orifice plate ----[P2 hi]--------  duct
-      (upstream)                           (downstream)
+duct  --------[P1 hi]---- narrowing duct ---[P2 hi]--------  duct
+      (upstream)                            (in the throat)
 ```
 
-- `P1` = upstream gauge pressure, `P2` = downstream gauge pressure, both relative to room
+- `P1` = upstream gauge pressure, `P2` = throat gauge pressure, both relative to room
   (atmospheric) pressure.
 - This matches the code: `calculation.calc_pv` takes `p1`/`p2` as independent readings and
   uses the ratio `p2/p1`, rather than consuming a single ΔP signal.
 - **Important nuance (see §7):** because both signals are *gauge*, not *absolute*,
   `p2/p1` is the ratio of two small numbers near zero (engineering range is configured as
   `±250` on each — see `config.parameters_definition`), not the ratio of two large
-  near-atmospheric absolute pressures. Whether the orifice-flow formula as coded expects
+  near-atmospheric absolute pressures. Whether the flow formula as coded expects
   gauge or absolute pressures here is worth double-checking — see §7.
 
 ## 4. PLC ↔ Python Link (`fan-ctrl/plc.py`) — stays, becomes the Pi-to-PLC link (see §10)
@@ -101,7 +117,7 @@ Two points from the 2026-11-16 review are still open (`connection-diagram.md` §
   existing signal, or a PLC serial option board with the Modbus-RTU Easy Master, would keep it
   out. To be decided before Phase 4.
 
-## 7. Orifice-Plate Flow Formula, Variable by Variable
+## 7. Flow Formula, Variable by Variable
 
 > **Resolved 2026-12-06 (points 1 and 2 below, and the open item in section 8):** the old LabVIEW program's logs
 > (2021-07 to 2026-11, 2.7 million rows) fit the formula to 0.18 % only with the pressure ratio taken on **absolute**
@@ -120,20 +136,20 @@ Q = C * A2 * sqrt(
 ```
 
 This is the standard compressible-flow-through-a-restriction equation (the same family used
-for orifice/nozzle gas flow metering). Each symbol, where it comes from physically, and its
+for nozzle gas flow metering). Each symbol, where it comes from physically, and its
 `config_params` name/default:
 
 | Symbol | Meaning | Physical source | Config name | Default |
 |---|---|---|---|---|
-| `C` | Discharge coefficient of the orifice plate (dimensionless, accounts for real vs. ideal flow through the opening) | Fixed property of the plate geometry/installation, normally from the plate's calibration sheet or a standard (ISO 5167 / similar) | `c` | `0.7` |
-| `A2` | Effective flow area term used by this formula | Orifice plate bore geometry | `a2` | `0.6096**2 ≈ 0.3716` |
+| `C` | Discharge coefficient of the nozzle (dimensionless, accounts for real vs. ideal flow through the opening) | Property of the duct shape; no standard value for this one, so only calibration or simulation gives it | `c` | `0.7` |
+| `A2` | Effective flow area term used by this formula | Throat area | `a2` | `0.6096**2 ≈ 0.3716` |
 | `Z` | Gas compressibility factor | Gas property, ~1.0 for near-ideal gas behavior | `z` | `0.981213836` |
 | `R` | Universal gas constant | Physical constant, `8.31446 J/(mol·K)` | `r` | `8.31445` |
-| `T` | Absolute gas temperature at the orifice | Temperature sensor reading | `cfg.t_eng_min/max` = `0`–`250` (looks like °C, not K — see caveat below) |
+| `T` | Absolute gas temperature at the nozzle | Temperature sensor reading | `cfg.t_eng_min/max` = `0`–`250` (looks like °C, not K — see caveat below) |
 | `M` | Molecular weight of the gas | Composition of the kiln exhaust gas | `m` | `89` |
 | `K` | Ratio of specific heats (Cp/Cv) | Gas property; `1.4` is the ideal-diatomic-gas value (air, N₂, O₂) | `k` | `1.4` |
 | `P1` | Upstream gauge pressure | Pressure transmitter 1 | scaled via `p1_eng_min/max = -250..250` |
-| `P2` | Downstream gauge pressure | Pressure transmitter 2 | scaled via `p2_eng_min/max = -250..250` |
+| `P2` | Throat gauge pressure | Pressure transmitter 2 | scaled via `p2_eng_min/max = -250..250` |
 
 All of these are editable live from the dashboard `/config` page (`config_params` table),
 not hardcoded — see `fan-ctrl/config.py: parameters_definition`.
