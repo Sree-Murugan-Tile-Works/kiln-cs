@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { applySpecTransform, MM, toScene } from './coords.js';
 import { addBrickUVs, makeMaterial } from './materials.js';
+import { buildTunnelModel } from '/shared/tunnel_model.js';   // Scan Studio's drawer for the metal tunnel (the server shares it)
 
 const EDGE_ANGLE_DEG = 25;
 
@@ -13,6 +14,7 @@ export class World {
     applySpecTransform(this.group);
     this.scene.add(this.group);
     this.parts = new Map();      // part id -> { data, mesh, edges, root }
+    this.imports = new Map();    // import id -> THREE.Group (ready-made models such as the metal tunnel; drawn only, not selectable)
     this.materials = new Map();  // material key -> THREE material
     this.model = null;
     this._addLights();
@@ -57,11 +59,17 @@ export class World {
       root.traverse((o) => { o.geometry?.dispose(); });
     }
     this.parts.clear();
+    for (const group of this.imports.values()) {
+      this.group.remove(group);
+      group.traverse((o) => { o.geometry?.dispose(); });
+    }
+    this.imports.clear();
     for (const m of this.materials.values()) { m.map?.dispose(); m.dispose(); }
     this.materials.clear();
     this.model = model;
     for (const [key, info] of Object.entries(model.materials)) this.materials.set(key, makeMaterial(key, info));
     for (const data of model.parts) this._addPart(data);
+    for (const data of model.imports ?? []) this._addImport(data);
     this._rebuildGrid(model.bounds, model.floor_z ?? 0);
   }
 
@@ -81,6 +89,14 @@ export class World {
     this.parts.set(data.id, { data, mesh, edges, root });
   }
 
+  /** A ready-made model (positions already in spec mm): the metal tunnel. */
+  _addImport(data) {
+    const group = buildTunnelModel(data.model);
+    group.userData.importId = data.id;
+    this.group.add(group);
+    this.imports.set(data.id, group);
+  }
+
   setPartVisible(id, visible) { this.parts.get(id).root.visible = visible; }
   setEdges(on) { for (const p of this.parts.values()) p.edges.visible = on; }
   setWireframe(on) { for (const m of this.materials.values()) m.wireframe = on; }
@@ -94,6 +110,7 @@ export class World {
     for (const [pid, p] of this.parts) {
       if (id ? pid === id : p.root.visible) box.union(new THREE.Box3().setFromObject(p.mesh));
     }
+    if (!id) for (const group of this.imports.values()) if (group.visible) box.union(new THREE.Box3().setFromObject(group));
     return box;
   }
 }

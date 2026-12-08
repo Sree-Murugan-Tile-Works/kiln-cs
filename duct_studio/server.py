@@ -22,6 +22,8 @@ PACKAGE_DIR = Path(__file__).resolve().parent
 DEFAULT_MODEL_DIR = PACKAGE_DIR / "model"
 DEFAULT_STATE_DIR = PACKAGE_DIR / "state"
 SPEC_FILE = "duct.yaml"
+SHARED_DIR = PACKAGE_DIR.parent / "scan_studio" / "static" / "js"
+SHARED_SCRIPTS = ("tunnel_model.js",)
 
 
 def create_app(model_dir: Path | str = DEFAULT_MODEL_DIR, state_dir: Path | str = DEFAULT_STATE_DIR) -> Flask:
@@ -46,6 +48,13 @@ def create_app(model_dir: Path | str = DEFAULT_MODEL_DIR, state_dir: Path | str 
     @app.get("/")
     def index():
         return send_from_directory(app.static_folder, "index.html")
+
+    @app.get("/shared/<name>")
+    def shared_script(name):
+        """Scripts that belong to another tool but draw something Duct Studio shows (the metal tunnel from Scan Studio)."""
+        if name not in SHARED_SCRIPTS:
+            return jsonify({"error": f"no shared script {name!r}"}), 404
+        return send_from_directory(SHARED_DIR, name, mimetype="text/javascript")
 
     @app.get("/favicon.ico")
     def favicon():

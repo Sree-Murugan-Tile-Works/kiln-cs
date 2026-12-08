@@ -22,6 +22,8 @@ tunnel on the +x side, turned a quarter turn, the hole in the track wall that fa
 | J2 | Openings in an arch_tube | `spec.py`/`geometry.py`: an opening in a straight side wall of an `arch_tube` (heights up to the arch springing), faces, dimensions, Fusion export, tests |
 | J3 | Cut the tunnel wall | the same hole through the tunnel's +x wall in `duct.yaml` so it is open into the tunnel, docs, README, TODO, log |
 
+Status: J1, J2, J3 done (2026-12-08).
+
 ## Open points
 
 - Whether the hole is wider/taller than the tunnel's straight side (inside 530 straight, then the arch): 930 high

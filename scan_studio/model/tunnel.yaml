@@ -1,0 +1,49 @@
+# The clean metal tunnel (plan: project/duct-studio-scan-model-plan.md). Millimetres.
+# Note: the scan is turned about 2.5 degrees about z against the tunnel (the centre drifts along it); this model is
+# straight, in its own frame, and the turn is not applied.
+# Tunnel frame: origin on the centre line at the middle of the START face; u (= y) runs along the tunnel, x across, z up.
+# Source of each value: owner = the owner's chat (2026-12-08); scan = read from the cleaned scan by
+# `python -m scan_studio.analyse`; ASSUMED = nobody has said, change it when known.
+
+start_scan_y: -3746          # owner: the start of the tunnel is scan y = -3746
+axis_scan_xz: [-22, -511]    # scan: centre line of the straight part, in the scan's model frame (x, z)
+length: 6000                 # scan: the scan ends 6000 mm after the start
+wall: 5                      # owner
+size: 1060                   # owner: 1060 x 1060. Taken as the OUTSIDE size: the scan's outside is about 1100 x 1050 with area 1.10 m2
+
+# The outline along the tunnel. Between two sections the shape is blended point by point (smooth by construction).
+sections:
+  - {u: 0, shape: square}
+  - {u: 2860, shape: square}                                   # scan: the square starts to narrow here
+  - {u: 3300, shape: circle, diameter: 1030}                   # owner: 1030 circle; scan: reached at u = 3300
+  - {u: 3660, shape: circle, diameter: 690, centre: [23, -14]} # owner: 690 small circle (the scan's outside is only about 623 to 638: open question);
+                                                               # centre: scan, small circle minus big circle (owner said 35 / 20 from the bottoms)
+  - {u: 3800, shape: circle, diameter: 690, centre: [23, -14]} # scan: the throat is flat from about 3680 to 3780
+  - {u: 3920, shape: square}                                   # scan: step back out to the square, mostly between 3860 and 3920
+  - {u: 6000, shape: square}
+
+# Grille slot: owner 190 mm long, in the TOP wall, across the full width (owner, chat 2026-12-08). Position from the scan: the top
+# plate is empty across the width from about u 290 to 410 (the scan loses the edges), centred near 350.
+slot:
+  u_from: 255
+  length: 190
+  walls: [top]
+
+# Angle strips in the 4 inside corners: owner (legs 190, 410 long, first at 820 mm, the next 260 mm after the first ends).
+# The scan shows the outside only, so it cannot confirm these.
+strips:
+  first_u: 820
+  length: 410
+  leg: 190
+  gap: 260
+  count: 2
+
+# Access hole for people: a circular hole in the TOP wall (owner). From the scan: the top plate bulges smoothly up by about
+# 120 mm over an oval patch about 360 wide and 450 to 500 long around u 2440, x about 45 in the scan (a dome the scan
+# makes over a hole). Taken as a circle of 450, 70 mm off the centre line (+x); the size is good to about +-60 mm.
+access:
+  wall: top
+  shape: circle
+  u_centre: 2440
+  across_centre: 70
+  diameter: 450

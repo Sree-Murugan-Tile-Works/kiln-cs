@@ -56,3 +56,19 @@ The existing `scarn_process/10_11_2026_cloud.*` files are 200k points **sampled 
 - 1.52 m x 1.51 m x 8.08 m, 4 meshes, 129,788 triangles. The long axis is **y in the spec frame** (glTF Z), so cut across the duct with axis `y`.
 - Cuts across the duct at y = -3000 to 3000 mm give 0.54 to 1.20 m2 (equivalent diameter 775 to 1213 mm); most are 1.10 to 1.20 m2 (about 1.18 m). Several cuts show holes or extra outlines (the value at y = 1000 mm, 0.54 m2, is likely a gap or a fitting). Ends (|y| = 4000 mm) are only scan edges.
 - This is larger than the old scan (0.73 to 0.77 m2), so it is probably another part of the duct or the outside surface. Scale and inside/outside are still unchecked (open questions 1 and 2). `up` and `offset_mm` unchanged.
+
+## Cleaning the scan (2026-12-08)
+
+`python -m scan_studio.clean` (`clean.py`) writes `scan/<name>_clean.glb` beside the original, which stays untouched;
+`--use` also points `scan.yaml` at it. Steps: merge the meshes and weld vertices closer than 1 mm; drop loose pieces
+below 1 % of the largest piece's area; fill holes outlined by up to 24 edges (a fan to the centre; bigger gaps are
+unscanned areas and stay open); light Taubin smoothing (5 rounds, no shrinking). Options: `--weld-mm`, `--debris`,
+`--max-hole-edges`, `--smooth`. Only geometry is written, so the cleaned file has no texture.
+
+Real scan (`07_12_2026.glb`, 2026-12-08): 437 pieces and 19,260 open edges became 1 piece and 1,114 open edges
+(the four meshes were mostly separated by seams, so welding did most of the work); 1,400 debris triangles removed; no
+hole of 24 edges or fewer was left (the smallest remaining outline has 25 edges, the largest about 317: the cut ends).
+Tap areas before / after: P1 943,501 / 943,620 mm2 outer, P2 318,014 / 317,702 mm2, the cut at y = 750 mm 1,098,360 /
+1,098,860 mm2, all within 0.1 %. The 8 to 10 % spread between planes at the taps is unchanged, so it comes from the
+shape (a fitting or a gap), not from scan noise.
+

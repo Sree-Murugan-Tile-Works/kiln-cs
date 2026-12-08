@@ -182,6 +182,31 @@ $('extract').addEventListener('click', async () => {
 });
 $('show-model').addEventListener('change', () => viewer.setModelVisible($('show-model').checked));
 
+// ---- clean tunnel model ----
+$('tunnel-show').addEventListener('click', async () => {
+  show($('tunnel-result'), 'Building...');
+  try {
+    state.tunnel = await api('/api/scan/tunnel.json');
+  } catch (error) { show($('tunnel-result'), error.message, true); return; }
+  viewer.showTunnel(state.tunnel);
+  viewer.setTunnelVisible($('show-tunnel').checked);
+  const t = state.tunnel;
+  const lines = [`${t.size_mm} mm square, ${t.length_mm} mm long, ${t.stations_mm.length} rings, ${t.indices.length / 3} triangles`];
+  if (t.realised.slot) lines.push(`slot ${t.realised.slot.u_from} to ${t.realised.slot.u_to} mm`);
+  if (t.realised.access) lines.push(`access opening ${t.realised.access.u_from} to ${t.realised.access.u_to} mm, ${t.realised.access.across_mm} mm across`);
+  show($('tunnel-result'), lines.join('\n'));
+  note('tunnelRings', String(t.stations_mm.length));
+});
+$('show-tunnel').addEventListener('change', () => viewer.setTunnelVisible($('show-tunnel').checked));
+$('tunnel-analyse').addEventListener('click', async () => {
+  show($('tunnel-result'), 'Cutting the scan every 20 mm...');
+  try {
+    const result = await send('/api/scan/tunnel/analyse', {});
+    show($('tunnel-result'), result.text);
+  } catch (error) { show($('tunnel-result'), error.message, true); }
+  note('tunnelAnalysed', '1');
+});
+
 // ---- view and files ----
 const cloudUrl = (format) => `/api/scan/points.${format}?n=${$('cloud-count').value}`;
 $('show-mesh').addEventListener('change', () => viewer.setMeshVisible($('show-mesh').checked));

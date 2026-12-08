@@ -1,6 +1,9 @@
 # TODO
 
 ## In Progress
+- [ ] Metal tunnel in Duct Studio: owner to look at it (Duct Studio, restart the server) and say how it really meets the brick tunnel's end (900 x 980 inside against 1060 outside; floor height), and confirm the access hole diameter (450, good to +-100) in `project/duct-studio-scan-model-plan.md`
+- [ ] Metal tunnel in Duct Studio: face selection, dimension rows and Fusion export for imports (drawn only today)
+- [ ] Scan Studio: look at `scan/07_12_2026_clean.glb` in the viewer (it has no texture); if it looks right run `python -m scan_studio.clean --use` to switch `scan.yaml` to it, then re-extract the model (`project/duct-studio-scan-plan.md`, "Cleaning the scan")
 - [ ] Duct Studio scan: check the scan's scale against a known dimension, decide whether it shows the inside or outside of the duct, set `offset_mm` in `duct_studio/scan/scan.yaml` to line it up with the model, and export a raw point cloud (PLY or LAS) from the scan app (`project/duct-studio-scan-plan.md`)
 - [ ] Duct Studio: run the generated Fusion 360 script once in real Fusion and report what it says (`duct_studio/README.md`); enter the real duct data from scratch (the model in `duct_studio/model/duct.yaml` is now empty; describe parts in the Duct Studio chat)
 - [ ] Reflash the CM5's built-in storage with Raspberry Pi OS 64-bit (desktop), hostname `KILNpi`, user `admin`: owner ran Imager 2026-12-02, flash **not yet verified**; next: confirm J2 is removed, connect Ethernet, SSH in and run the checks in `project/hardware-overview.md` §11.5.1 "Verifying the flash"
@@ -9,7 +12,12 @@
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
+- [x] Metal tunnel attached in Duct Studio through `imports:` in `duct.yaml` (`duct_studio/imports.py`, `/shared/tunnel_model.js`); slot in the top wall only and a circular access hole from the scan; 34 new tests
+- [x] Scan Studio clean tunnel model, stages S1 to S4: `model/tunnel.yaml`, `tunnel.py`, `analyse.py`, `static/js/tunnel_model.js`, panel and routes, 46 new tests; Scan Studio suite 166 passed (the Playwright errors seen after the IDE crash are gone)
+- [x] Scan Studio: `scan_studio/clean.py` (merge and weld, remove debris, fill small holes, Taubin smoothing) with 12 tests; real scan goes from 437 pieces to 1, tap areas unchanged within 0.1 %
+- [x] Duct Studio: fixed the arch cap tests and the closed-ends check for non-arch parts (plan 5, J4)
 - [x] Duct Studio: Poly scan of the orifice-plate duct section (2026-12-07): GLB mesh and point cloud in the viewer, cut anywhere for the cross-section area, cloud download as LAS/PLY/PTS/XYZ; `duct_studio/scan.py`, `pointcloud.py`, `scan/scan.yaml`, 39 tests in `tests/duct_studio/test_scan.py`; decisions and findings in `project/duct-studio-scan-plan.md`. Not committed yet (shares files with the plan 3 work)
+- [x] Duct Studio plan 3 stage E3 (selected edge length in mm, Note this length) and plan 5 (the brick track moved beside the tunnel's +x face, holes in the side of an arch_tube; commits fb75c63, 0022cfa, 330207d and the J3 commit) — 2026-12-08
 - [x] Duct Studio plan 4 (fold/hide panels, dividers, label declutter, orbit, view cube) and the arch_tube tunnel with the owner's 12230 mm brick tunnel — 2026-12-08, commits b38f2a9 to fd8f151, bbad140, a0f790f; 384 tests
 - [x] Duct Studio plan 2 (mm only, floor reference, openings with draft, Fusion cut) — 2026-12-07, stages A-E, commits b632cf9, b8a8467, 706e5f0, 3e5a755 and the stage E commit
 - [x] Duct Studio 3D duct tool, stages 0-9 (viewer, top/side views, see-inside, selection, sketch, chat bridge, live reload and history, measure, Fusion export) — 2026-12-07, commits e137552 to this stage, 210 tests in `tests/duct_studio`
@@ -153,3 +161,4 @@
 
 - [ ] Scan Studio: owner to mark the real P1 and P2 on the scan, measure the wall thickness (5 mm is a placeholder), and check the scan's scale against a known dimension
 - [ ] Scan Studio: add the extracted duct model (`scan_model.json` + `scan_model.js`) to Duct Studio (the owner said later)
+- [ ] Duct Studio: owner to confirm the plan 5 assumptions (hole 830 or 840 wide, the track's extent along the tunnel, wall thicknesses 150, floor slab) in `project/duct-studio-plan-5-side-junction.md`

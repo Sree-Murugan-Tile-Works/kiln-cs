@@ -11,7 +11,6 @@ from werkzeug.serving import make_server
 
 from scan_studio.server import create_app
 
-SOFTWARE_GL = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]  # WebGL without a GPU
 
 
 def hollow_box() -> trimesh.Trimesh:
@@ -44,25 +43,14 @@ def serve(app):
     return server
 
 
-@pytest.fixture(scope="session")
-def browser():
-    sync_api = pytest.importorskip("playwright.sync_api")
-    with sync_api.sync_playwright() as playwright:
-        try:
-            instance = playwright.chromium.launch(channel="chrome", args=SOFTWARE_GL)
-        except Exception as exc:  # no Chrome installed
-            pytest.skip(f"Chrome not available: {exc}")
-        yield instance
-        instance.close()
-
-
 def open_page(browser, app):
     """Open a new page on the app and wait until the scan is shown; returns (context, page, errors)."""
     context = browser.new_context(viewport={"width": 1400, "height": 900})
     pg = context.new_page()
     errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    # a refused request (HTTP 4xx) is logged by the browser itself; the page shows the server's message, and tests check that
+    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and not m.text.startswith("Failed to load resource") else None)
     pg.goto(app.config["BASE_URL"] + "/")
     pg.wait_for_selector("body[data-ready='1']", timeout=30000)
     return context, pg, errors

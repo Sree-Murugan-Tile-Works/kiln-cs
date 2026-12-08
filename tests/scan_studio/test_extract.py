@@ -51,6 +51,13 @@ def test_round_duct_is_fitted_to_a_circle(tmp_path):
     assert station["flow_area_mm2"] == pytest.approx(np.pi * 195**2, rel=1e-2)
 
 
+def test_flow_area_is_never_bigger_than_the_outer_area(tmp_path):
+    # a 24-sided duct: its bounding circle is bigger than the outline, which once made the flow area exceed the outer
+    folder = write_scan(tmp_path / "round", "up: z", mesh=prism([(0.2 * np.cos(a), 0.2 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 24, endpoint=False)], 1.0))
+    for station in model_of(folder, axis="z", step_mm=250)["stations"]:
+        assert station["flow_area_mm2"] < station["outer_area_mm2"]
+
+
 def test_other_shapes_are_kept_as_simplified_outlines(tmp_path):
     folder = write_scan(tmp_path / "tri", "up: z\nunits: mm", mesh=prism([(0, 0), (800, 0), (0, 600)], 2000))   # a triangular duct, mm
     station = next(s for s in model_of(folder, axis="z", step_mm=500)["stations"] if 400 < s["s_mm"] < 1600)

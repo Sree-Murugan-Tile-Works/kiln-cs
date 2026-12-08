@@ -52,6 +52,9 @@ class Part:
     size: tuple[float, float] | None = None
     size_end: tuple[float, float] | None = None
     note: str = ""
+    # arch_tube: a closed end is a solid cap, one wall thick, across the tunnel (the tunnel is open at both ends otherwise)
+    closed_start: bool = False
+    closed_end: bool = False
 
     # Inside sizes: what the owner measures and cares about. Equal to the outside size for a solid part.
     @property
@@ -92,6 +95,23 @@ class Opening:
     note: str = ""
 
 
+IMPORT_SOURCES = ("scan_tunnel",)       # models built outside Duct Studio: the metal tunnel from Scan Studio's model/tunnel.yaml
+HORIZONTAL_AXES = ("+x", "-x", "+y", "-y")
+
+
+@dataclass(frozen=True)
+class Import:
+    """A ready-made model placed on the end face of a part: its start face sits on that face, and it runs away from the part.
+    Only horizontal parts can be attached to. `offset` shifts it afterwards (x, y, z in the model frame)."""
+    id: str
+    label: str
+    source: str
+    part: str
+    end: str                          # "end" (the face the part's axis points at) or "start"
+    offset: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    note: str = ""
+
+
 @dataclass(frozen=True)
 class Spec:
     name: str
@@ -101,6 +121,7 @@ class Spec:
     centerline: tuple[tuple[float, float, float], ...] = ()
     floor_z: float = 0.0     # Z of the floor, mm: heights "above the floor" are measured from here
     openings: tuple[Opening, ...] = ()
+    imports: tuple[Import, ...] = ()
     raw: dict = field(default_factory=dict, compare=False)
 
     def part(self, part_id: str) -> Part:
@@ -151,7 +172,14 @@ def _parse_arch(raw: dict, where: str, common: dict) -> Part:
     if height < width / 2:
         raise SpecError(f"{where}.inside: the height {height} must be at least half the width ({width / 2}): the arch is a half circle")
     size = (width + 2 * wall, height + 2 * wall)
-    return Part(**common, size=size, size_end=size)
+    caps = {}
+    for key in ("closed_start", "closed_end"):
+        caps[key] = raw.get(key, False)
+        if not isinstance(caps[key], bool):
+            raise SpecError(f"{where}.{key}: expected true or false, got {caps[key]!r}")
+    if (caps["closed_start"] + caps["closed_end"]) * wall >= common["length"]:
+        raise SpecError(f"{where}: the closed ends leave no tunnel in a {common['length']} mm length")
+    return Part(**common, size=size, size_end=size, **caps)
 
 
 def _parse_part(raw: dict, index: int, materials: dict) -> Part:
@@ -175,6 +203,11 @@ def _parse_part(raw: dict, index: int, materials: dict) -> Part:
     wall = _num(raw.get("wall", 0), f"{where}.wall", positive=False)
     common = dict(id=pid, label=str(raw.get("label", pid)), kind=kind, material=material,
                   origin=origin, axis=axis, length=length, wall=wall, note=str(raw.get("note", "")))
+
+    if kind != "arch_tube":
+        for key in ("closed_start", "closed_end"):
+            if key in raw:
+                raise SpecError(f"{where}.{key}: only an arch_tube has closed ends")
 
     if kind == "round_tube":
         if "od" not in raw and "bore" in raw:   # the owner gave the inside diameter and the wall: outside follows
@@ -254,6 +287,30 @@ def _parse_opening(raw: dict, index: int, parts: dict[str, Part]) -> Opening:
                    height_inner=height_inner, height_outer=height_outer, note=str(raw.get("note", "")))
 
 
+def _parse_import(raw: dict, index: int, parts: dict[str, Part]) -> Import:
+    if not isinstance(raw, dict):
+        raise SpecError(f"imports[{index}]: expected a mapping")
+    iid = raw.get("id")
+    if not isinstance(iid, str) or not iid or "/" in iid or " " in iid:
+        raise SpecError(f"imports[{index}].id: needs a non-empty text without spaces or '/', got {iid!r}")
+    where = f"import '{iid}'"
+    if raw.get("source") not in IMPORT_SOURCES:
+        raise SpecError(f"{where}.source: must be one of {IMPORT_SOURCES}, got {raw.get('source')!r}")
+    attach = raw.get("attach")
+    if not isinstance(attach, dict):
+        raise SpecError(f"{where}.attach: needs part and end, for example {{part: tunnel, end: end}}")
+    part = parts.get(attach.get("part"))
+    if part is None:
+        raise SpecError(f"{where}.attach.part: must be one of {sorted(parts)}, got {attach.get('part')!r}")
+    if part.axis not in HORIZONTAL_AXES:
+        raise SpecError(f"{where}.attach: '{part.id}' runs {part.axis}; only horizontal parts ({', '.join(HORIZONTAL_AXES)}) can be attached to")
+    if attach.get("end") not in ("start", "end"):
+        raise SpecError(f"{where}.attach.end: must be 'start' or 'end', got {attach.get('end')!r}")
+    offset = _vec(raw.get("offset", [0, 0, 0]), 3, f"{where}.offset")
+    return Import(id=iid, label=str(raw.get("label", iid)), source=raw["source"], part=part.id, end=attach["end"],
+                  offset=offset, note=str(raw.get("note", "")))
+
+
 def parse_spec(raw: dict) -> Spec:
     """Validate a spec mapping (already loaded from YAML) and return a Spec."""
     if not isinstance(raw, dict):
@@ -285,8 +342,15 @@ def parse_spec(raw: dict) -> Spec:
         used_ids.add(o.id)
         used_walls.add((o.part, o.wall))
         _check_opening_height(o, part_by_id[o.part], floor_z)
+    imports_raw = raw.get("imports") or []
+    if not isinstance(imports_raw, list):
+        raise SpecError("imports: needs a list")
+    imports = tuple(_parse_import(i, n, part_by_id) for n, i in enumerate(imports_raw))
+    import_ids = [i.id for i in imports]
+    if len(set(import_ids)) != len(import_ids) or set(import_ids) & set(ids):
+        raise SpecError(f"imports: ids must be unique and differ from the part ids, got {import_ids}")
     return Spec(name=str(raw.get("name", "Duct")), units="mm", materials=materials, parts=parts,
-                centerline=centerline, floor_z=floor_z, openings=openings, raw=raw)
+                centerline=centerline, floor_z=floor_z, openings=openings, imports=imports, raw=raw)
 
 
 def _check_opening_height(opening: Opening, part: Part, floor_z: float) -> None:

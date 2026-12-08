@@ -1,0 +1,318 @@
+"""The clean metal tunnel: read `model/tunnel.yaml` (the owner's numbers) and build its surface as plain lists.
+
+Plan: `project/duct-studio-scan-model-plan.md`. Everything is millimetres in the TUNNEL frame: origin on the centre line
+at the middle of the start face, `y` along the tunnel (`u` in the yaml = y), `x` across, `z` up. The yaml's
+`start_scan_y` and `axis_scan_xz` say where that frame sits in the scan's model frame (so the model can be laid over
+the scan, or attached to the tunnel opening in Duct Studio with one transform).
+
+The surface is the OUTER shell of the metal (the wall thickness is data, not drawn): rings of `RING_POINTS` points
+along the tunnel, joined by quads. A ring blends between its neighbouring sections (square to circle, circle to
+circle), so the transition is smooth by construction. Openings (the grille slot, the access opening) are left out of
+the quad grid: stations are placed on their edges in length, and across the wall they snap to the nearest ring point
+(`realised` in the output says what was cut). Corner strips are small boxes inside the tunnel.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import trimesh
+import yaml
+
+from .scan import ScanError
+
+DEFAULT_SPEC = Path(__file__).resolve().parent / "model" / "tunnel.yaml"
+RING_POINTS = 192             # a multiple of 8, so the four corners of the square are ring points
+CIRCLE_STEP_MM = 15.0         # rings this far apart through a circular opening
+BLEND_STEP_MM = 25.0          # stations at most this far apart where the outline changes
+SHAPES = ("square", "circle")
+# wall name -> its angle band (degrees, from +x towards +z)
+WALL_BANDS = {"+x": (-45.0, 45.0), "top": (45.0, 135.0), "-x": (135.0, 225.0), "bottom": (225.0, 315.0)}
+WALL_ALONG = {"top": 0, "bottom": 0, "+x": 2, "-x": 2}    # which coordinate runs along the wall: x for top / bottom, z for the sides
+
+
+def _number(value, where: str, positive: bool = False) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value):
+        raise ScanError(f"{where}: expected a number, got {value!r}")
+    if positive and value <= 0:
+        raise ScanError(f"{where}: must be above zero, got {value}")
+    return float(value)
+
+
+def _pair(value, where: str) -> list:
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
+        raise ScanError(f"{where}: expected two numbers [x, z]")
+    return [_number(v, where) for v in value]
+
+
+def _walls(value, where: str) -> list:
+    if not isinstance(value, list) or not value or any(w not in WALL_BANDS for w in value):
+        raise ScanError(f"{where}: expected a list of walls from {sorted(WALL_BANDS)}")
+    return list(value)
+
+
+def check_spec(raw) -> dict:
+    """Check the yaml content and return it cleaned (numbers as floats). Raises ScanError with the key at fault."""
+    if not isinstance(raw, dict):
+        raise ScanError("tunnel.yaml: expected key: value pairs")
+    spec = {"start_scan_y": _number(raw.get("start_scan_y"), "start_scan_y"),
+            "axis_scan_xz": _pair(raw.get("axis_scan_xz"), "axis_scan_xz"),
+            "length": _number(raw.get("length"), "length", True), "wall": _number(raw.get("wall"), "wall", True),
+            "size": _number(raw.get("size"), "size", True)}
+    if spec["wall"] * 2 >= spec["size"]:
+        raise ScanError(f"wall: {spec['wall']} leaves no opening in a {spec['size']} mm tunnel")
+    sections = raw.get("sections")
+    if not isinstance(sections, list) or len(sections) < 2:
+        raise ScanError("sections: need at least two (the start and the end)")
+    spec["sections"] = []
+    for i, item in enumerate(sections):
+        where = f"sections[{i}]"
+        if not isinstance(item, dict) or item.get("shape") not in SHAPES:
+            raise ScanError(f"{where}: needs shape: square or circle")
+        section = {"u": _number(item.get("u"), f"{where}.u"), "shape": item["shape"], "diameter": None, "centre": [0.0, 0.0]}
+        if item["shape"] == "circle":
+            section["diameter"] = _number(item.get("diameter"), f"{where}.diameter", True)
+            section["centre"] = _pair(item.get("centre", [0, 0]), f"{where}.centre")
+            reach = section["diameter"] / 2 + max(abs(section["centre"][0]), abs(section["centre"][1]))
+            if reach > spec["size"] / 2 + 1e-9:
+                raise ScanError(f"{where}: the circle (diameter {section['diameter']}, centre {section['centre']}) does not fit "
+                                f"inside the {spec['size']} mm square")
+        spec["sections"].append(section)
+    us = [s["u"] for s in spec["sections"]]
+    if us[0] != 0 or us[-1] != spec["length"] or any(b <= a for a, b in zip(us, us[1:])):
+        raise ScanError(f"sections: u must rise from 0 to the length {spec['length']:g}, got {us}")
+    for name in ("slot", "strips", "access"):
+        spec[name] = raw.get(name)
+    if spec["slot"] is not None:
+        slot = spec["slot"]
+        spec["slot"] = {"u_from": _number(slot.get("u_from"), "slot.u_from"), "length": _number(slot.get("length"), "slot.length", True),
+                        "walls": _walls(slot.get("walls"), "slot.walls")}
+    if spec["access"] is not None:
+        access = spec["access"]
+        shape = access.get("shape", "rect")
+        if shape not in ("rect", "circle") or access.get("wall") not in WALL_BANDS:
+            raise ScanError(f"access: needs wall from {sorted(WALL_BANDS)} and shape rect or circle")
+        inside = spec["size"] - 2 * spec["wall"]
+        spec["access"] = {"wall": access["wall"], "shape": shape, "u_centre": _number(access.get("u_centre"), "access.u_centre"),
+                          "across_centre": _number(access.get("across_centre", 0), "access.across_centre")}
+        if shape == "circle":
+            spec["access"]["diameter"] = _number(access.get("diameter"), "access.diameter", True)
+            if abs(spec["access"]["across_centre"]) + spec["access"]["diameter"] / 2 >= inside / 2:
+                raise ScanError("access: the circle does not fit inside the wall")
+        else:
+            spec["access"].update(along=_number(access.get("along"), "access.along", True), across=_number(access.get("across"), "access.across", True))
+            if spec["access"]["across"] >= inside:
+                raise ScanError("access.across: wider than the wall")
+    if spec["strips"] is not None:
+        strips = spec["strips"]
+        spec["strips"] = {key: _number(strips.get(key), f"strips.{key}", True) for key in ("first_u", "length", "leg", "gap")}
+        spec["strips"]["count"] = int(_number(strips.get("count"), "strips.count", True))
+        if spec["strips"]["leg"] >= spec["size"] / 2 - spec["wall"]:
+            raise ScanError("strips.leg: longer than half the inside of the tunnel")
+        first = spec["strips"]["first_u"]
+        last = first + spec["strips"]["count"] * spec["strips"]["length"] + (spec["strips"]["count"] - 1) * spec["strips"]["gap"]
+        if not _in_straight_square(spec, first, last):
+            raise ScanError(f"strips: from {first:g} to {last:g} mm they must lie in a straight square part of the tunnel {square_spans(spec)}")
+    for name in ("slot", "access"):
+        feature = spec[name]
+        if feature:
+            start, end = _u_range(name, feature)
+            if not _in_straight_square(spec, start, end):
+                raise ScanError(f"{name}: from {start:g} to {end:g} mm must lie in a straight square part of the tunnel {square_spans(spec)}")
+    if spec["slot"] and spec["access"]:
+        (a0, a1), (b0, b1) = _u_range("slot", spec["slot"]), _u_range("access", spec["access"])
+        if a0 < b1 and b0 < a1:
+            raise ScanError("slot and access overlap along the tunnel")
+    return spec
+
+
+def square_spans(spec: dict) -> list:
+    """(u_from, u_to) of every straight square part: where two neighbouring sections are both squares."""
+    spans = []
+    for a, b in zip(spec["sections"], spec["sections"][1:]):
+        if a["shape"] == b["shape"] == "square":
+            if spans and spans[-1][1] == a["u"]:
+                spans[-1] = (spans[-1][0], b["u"])
+            else:
+                spans.append((a["u"], b["u"]))
+    return spans
+
+
+def _in_straight_square(spec: dict, start: float, end: float) -> bool:
+    return any(low - 1e-9 <= start and end <= high + 1e-9 for low, high in square_spans(spec))
+
+
+def _u_range(name: str, feature: dict) -> tuple:
+    if name == "slot":
+        return feature["u_from"], feature["u_from"] + feature["length"]
+    half = feature["diameter"] / 2 if feature.get("shape") == "circle" else feature["along"] / 2
+    return feature["u_centre"] - half, feature["u_centre"] + half
+
+
+def load_spec(path: Path | str = DEFAULT_SPEC) -> dict:
+    path = Path(path)
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        raise ScanError(f"cannot read {path.name}: {exc}") from exc
+    return check_spec(raw)
+
+
+# ---------------------------------------------------------------- outlines
+
+def _angles() -> np.ndarray:
+    return np.arange(RING_POINTS) * (2 * np.pi / RING_POINTS)
+
+
+def section_points(section: dict, size: float) -> np.ndarray:
+    """(RING_POINTS, 2) outline points (x, z) of a section, one per ring angle."""
+    theta = _angles()
+    if section["shape"] == "square":
+        radius = (size / 2) / np.maximum(np.abs(np.cos(theta)), np.abs(np.sin(theta)))
+        return np.column_stack([radius * np.cos(theta), radius * np.sin(theta)])
+    radius = section["diameter"] / 2
+    return np.array(section["centre"]) + radius * np.column_stack([np.cos(theta), np.sin(theta)])
+
+
+def _differs(a: dict, b: dict) -> bool:
+    return (a["shape"], a["diameter"], a["centre"]) != (b["shape"], b["diameter"], b["centre"])
+
+
+def station_positions(spec: dict) -> list:
+    """Where rings are placed: every section, the edges of the openings, and a ring every BLEND_STEP_MM where the outline changes."""
+    marks = {s["u"] for s in spec["sections"]}
+    for name in ("slot", "access"):
+        if spec[name]:
+            marks.update(_u_range(name, spec[name]))
+    if spec["access"] and spec["access"]["shape"] == "circle":       # rings through the circle, so its edge is smooth
+        low, high = _u_range("access", spec["access"])
+        count = int(np.ceil((high - low) / CIRCLE_STEP_MM))
+        marks.update(low + (high - low) * i / count for i in range(1, count))
+    for a, b in zip(spec["sections"], spec["sections"][1:]):
+        if _differs(a, b):
+            count = int(np.ceil((b["u"] - a["u"]) / BLEND_STEP_MM))
+            marks.update(a["u"] + (b["u"] - a["u"]) * i / count for i in range(1, count))
+    return sorted(round(m, 6) for m in marks)
+
+
+def ring_at(spec: dict, u: float) -> np.ndarray:
+    """(RING_POINTS, 2) outline at position u: the two neighbouring sections blended point by point."""
+    sections = spec["sections"]
+    for a, b in zip(sections, sections[1:]):
+        if a["u"] <= u <= b["u"]:
+            t = (u - a["u"]) / (b["u"] - a["u"])
+            return (1 - t) * section_points(a, spec["size"]) + t * section_points(b, spec["size"])
+    raise ScanError(f"u = {u} is outside the tunnel")
+
+
+def wall_of(x: float, z: float) -> str:
+    """Which wall of the square a point (relative to the centre line) belongs to."""
+    angle = np.degrees(np.arctan2(z, x)) % 360.0
+    for name, (low, high) in WALL_BANDS.items():
+        if low <= angle < high or low <= angle - 360.0 < high:
+            return name
+    raise ScanError("no wall for this angle")
+
+
+# ---------------------------------------------------------------- the mesh
+
+def _box(x0, x1, y0, y1, z0, z1):
+    corners = np.array([[x, y, z] for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], dtype=float)
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    faces = [(q[0], q[1], q[2]) for q in quads] + [(q[0], q[2], q[3]) for q in quads]
+    return corners, faces
+
+
+def strip_boxes(spec: dict) -> list:
+    """Each strip is a pair of thin plates (an angle) in every inside corner: [(u0, u1, corner signs, leg plate boxes)]."""
+    strips = spec["strips"]
+    if not strips:
+        return []
+    inner, leg, thick = spec["size"] / 2 - spec["wall"], strips["leg"], spec["wall"]
+    boxes = []
+    for index in range(strips["count"]):
+        u0 = strips["first_u"] + index * (strips["length"] + strips["gap"])
+        u1 = u0 + strips["length"]
+        for sx in (1, -1):
+            for sz in (1, -1):
+                # the plate against the side wall, then the plate against the top / bottom wall
+                boxes.append(_box(*sorted((sx * inner, sx * (inner - thick))), u0, u1, *sorted((sz * (inner - leg), sz * inner))))
+                boxes.append(_box(*sorted((sx * (inner - leg), sx * inner)), u0, u1, *sorted((sz * inner, sz * (inner - thick)))))
+    return boxes
+
+
+def _cut_by(spec: dict, u_mid: float, centroid_x: float, centroid_z: float) -> str | None:
+    """'slot' or 'access' when a quad with this centre is part of that opening, else None."""
+    slot, access = spec["slot"], spec["access"]
+    if slot and slot["u_from"] <= u_mid <= slot["u_from"] + slot["length"] and wall_of(centroid_x, centroid_z) in slot["walls"]:
+        return "slot"
+    if access and wall_of(centroid_x, centroid_z) == access["wall"]:
+        along = (centroid_x, 0, centroid_z)[WALL_ALONG[access["wall"]]] - access["across_centre"]
+        if access["shape"] == "circle":
+            if np.hypot(along, u_mid - access["u_centre"]) <= access["diameter"] / 2:
+                return "access"
+        else:
+            start, end = _u_range("access", access)
+            if start <= u_mid <= end and abs(along) <= access["across"] / 2:
+                return "access"
+    return None
+
+
+def build_tunnel(spec: dict) -> dict:
+    """The model dict (JSON-ready): outer shell with the openings left out, the strips, the attach points."""
+    us = station_positions(spec)
+    rings = np.array([ring_at(spec, u) for u in us])                       # (stations, RING_POINTS, 2)
+    count = RING_POINTS
+    positions = np.zeros((len(us) * count, 3))
+    positions[:, 0] = rings[:, :, 0].ravel()
+    positions[:, 1] = np.repeat(us, count)
+    positions[:, 2] = rings[:, :, 1].ravel()
+    indices, access_quads = [], []
+    for i in range(len(us) - 1):
+        u_mid = (us[i] + us[i + 1]) / 2
+        for k in range(count):
+            a, b = i * count + k, i * count + (k + 1) % count
+            c, d = (i + 1) * count + k, (i + 1) * count + (k + 1) % count
+            quad = positions[[a, b, c, d]]
+            opening = _cut_by(spec, u_mid, quad[:, 0].mean(), quad[:, 2].mean())
+            if opening:
+                if opening == "access":
+                    access_quads.append(quad)
+                continue
+            indices += [a, c, b, b, c, d]       # counter-clockwise seen from outside: the normals point away from the centre line
+    boxes = strip_boxes(spec)
+    strip_positions, strip_indices, offset = [], [], 0
+    for corners, faces in boxes:
+        strip_positions.append(corners)
+        strip_indices += [offset + v for face in faces for v in face]
+        offset += len(corners)
+    size = spec["size"]
+    realised = {}
+    for name in ("slot", "access"):
+        if spec[name]:
+            start, end = _u_range(name, spec[name])
+            realised[name] = {"u_from": start, "u_to": end}
+    if access_quads:       # how big the cut really is after snapping to the rings and ring points
+        along = WALL_ALONG[spec["access"]["wall"]]
+        across = np.concatenate([q[:, along] for q in access_quads])
+        length = np.concatenate([q[:, 1] for q in access_quads])
+        realised["access"].update(across_mm=round(float(across.max() - across.min()), 1), along_mm=round(float(length.max() - length.min()), 1))
+    return {"frame": {"origin_in_scan_mm": [spec["axis_scan_xz"][0], spec["start_scan_y"], spec["axis_scan_xz"][1]],
+                      "note": "x across, y along the tunnel from the start face, z up; the origin is on the centre line at the start face"},
+            "size_mm": size, "wall_mm": spec["wall"], "length_mm": spec["length"], "ring_points": count,
+            "stations_mm": us, "positions": positions.round(1).ravel().tolist(), "indices": indices,
+            "strips": {"positions": np.vstack(strip_positions).round(1).ravel().tolist() if strip_positions else [], "indices": strip_indices},
+            "sections": spec["sections"], "slot": spec["slot"], "access": spec["access"], "strip_spec": spec["strips"],
+            "realised": realised,
+            "attach": {"start": {"point_mm": [0.0, 0.0, 0.0], "normal": [0.0, -1.0, 0.0], "size_mm": size},
+                       "end": {"point_mm": [0.0, spec["length"], 0.0], "normal": [0.0, 1.0, 0.0], "size_mm": size}}}
+
+
+def tunnel_mesh(model: dict) -> trimesh.Trimesh:
+    """The shell and the strips as one trimesh (tunnel frame, mm), for tests and exports."""
+    shell = trimesh.Trimesh(np.array(model["positions"]).reshape(-1, 3), np.array(model["indices"]).reshape(-1, 3), process=False)
+    strips = model["strips"]
+    if not strips["indices"]:
+        return shell
+    plates = trimesh.Trimesh(np.array(strips["positions"]).reshape(-1, 3), np.array(strips["indices"]).reshape(-1, 3), process=False)
+    return trimesh.util.concatenate([shell, plates])
