@@ -140,7 +140,7 @@ def test_tunnel_model_is_drawn_over_the_scan_and_can_be_hidden(studio):
     pg.wait_for_function("document.body.dataset.tunnelRings")
     assert int(pg.evaluate("document.body.dataset.tunnelRings")) > 10
     text = pg.inner_text("#tunnel-result")
-    assert "1060 mm square" in text and "slot" in text and "access opening" in text
+    assert "1060 mm square" in text and "slot" in text and "service hatch" in text
     assert pg.evaluate("window.scanStudio.viewer.tunnel.children.length") >= 4     # shell, strips, two end lines
     frame = pg.evaluate("window.scanStudio.viewer.tunnel.userData.frameInScan")
     assert pg.evaluate("window.scanStudio.viewer.tunnel.position.toArray()") == frame

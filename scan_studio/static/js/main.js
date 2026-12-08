@@ -193,7 +193,8 @@ $('tunnel-show').addEventListener('click', async () => {
   const t = state.tunnel;
   const lines = [`${t.size_mm} mm square, ${t.length_mm} mm long, ${t.stations_mm.length} rings, ${t.indices.length / 3} triangles`];
   if (t.realised.slot) lines.push(`slot ${t.realised.slot.u_from} to ${t.realised.slot.u_to} mm`);
-  if (t.realised.access) lines.push(`access opening ${t.realised.access.u_from} to ${t.realised.access.u_to} mm, ${t.realised.access.across_mm} mm across`);
+  if (t.realised.access) lines.push(t.realised.access.closed ? `service hatch ${t.realised.access.u_from} to ${t.realised.access.u_to} mm: closed, green cover on top`
+    : `access opening ${t.realised.access.u_from} to ${t.realised.access.u_to} mm, ${t.realised.access.across_mm} mm across`);
   show($('tunnel-result'), lines.join('\n'));
   note('tunnelRings', String(t.stations_mm.length));
 });

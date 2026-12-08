@@ -94,7 +94,12 @@ def check_spec(raw) -> dict:
             raise ScanError(f"access: needs wall from {sorted(WALL_BANDS)} and shape rect or circle")
         inside = spec["size"] - 2 * spec["wall"]
         spec["access"] = {"wall": access["wall"], "shape": shape, "u_centre": _number(access.get("u_centre"), "access.u_centre"),
-                          "across_centre": _number(access.get("across_centre", 0), "access.across_centre")}
+                          "across_centre": _number(access.get("across_centre", 0), "access.across_centre"),
+                          "closed": access.get("closed", False)}
+        if not isinstance(spec["access"]["closed"], bool):
+            raise ScanError("access.closed: expected true or false")
+        if spec["access"]["closed"] and access["wall"] != "top":
+            raise ScanError("access.closed: the cover is only built on the top wall")
         if shape == "circle":
             spec["access"]["diameter"] = _number(access.get("diameter"), "access.diameter", True)
             if abs(spec["access"]["across_centre"]) + spec["access"]["diameter"] / 2 >= inside / 2:
@@ -324,7 +329,7 @@ def _cut_by(spec: dict, u_mid: float, centroid_x: float, centroid_z: float) -> s
     slot, access = spec["slot"], spec["access"]
     if slot and slot["u_from"] <= u_mid <= slot["u_from"] + slot["length"] and wall_of(centroid_x, centroid_z) in slot["walls"]:
         return "slot"
-    if access and wall_of(centroid_x, centroid_z) == access["wall"]:
+    if access and not access["closed"] and wall_of(centroid_x, centroid_z) == access["wall"]:
         along = (centroid_x, 0, centroid_z)[WALL_ALONG[access["wall"]]] - access["across_centre"]
         if access["shape"] == "circle":
             if np.hypot(along, u_mid - access["u_centre"]) <= access["diameter"] / 2:
@@ -334,6 +339,34 @@ def _cut_by(spec: dict, u_mid: float, centroid_x: float, centroid_z: float) -> s
             if start <= u_mid <= end and abs(along) <= access["across"] / 2:
                 return "access"
     return None
+
+
+COVER_MARGIN_MM = 40.0        # the cover reaches this far past the edge of the hole it closes
+COVER_SEGMENTS = 96
+
+
+def cover_boxes(spec: dict) -> list:
+    """The service hatch cover when `access.closed` is set: a flat lid one wall thick lying on the OUTSIDE of the top wall over
+    the access hole, `COVER_MARGIN_MM` bigger than the hole all round. [(corners, faces)], empty when the hole is open."""
+    access = spec["access"]
+    if not access or not access["closed"]:
+        return []
+    z0, z1 = spec["size"] / 2, spec["size"] / 2 + spec["wall"]
+    cx, cu = access["across_centre"], access["u_centre"]
+    if access["shape"] == "rect":
+        half_x, half_u = access["across"] / 2 + COVER_MARGIN_MM, access["along"] / 2 + COVER_MARGIN_MM
+        return [_box(cx - half_x, cx + half_x, cu - half_u, cu + half_u, z0, z1)]
+    radius = access["diameter"] / 2 + COVER_MARGIN_MM
+    angles = np.linspace(0, 2 * np.pi, COVER_SEGMENTS, endpoint=False)
+    rim = np.column_stack([cx + radius * np.cos(angles), cu + radius * np.sin(angles)])
+    corners = np.vstack([[[cx, cu, z0]], [[cx, cu, z1]], np.column_stack([rim, np.full(COVER_SEGMENTS, z0)]), np.column_stack([rim, np.full(COVER_SEGMENTS, z1)])])
+    corners = corners[:, [0, 1, 2]]
+    faces = []
+    for k in range(COVER_SEGMENTS):
+        a, b = 2 + k, 2 + (k + 1) % COVER_SEGMENTS                       # two neighbouring rim points on the bottom face
+        c, d = 2 + COVER_SEGMENTS + k, 2 + COVER_SEGMENTS + (k + 1) % COVER_SEGMENTS      # and on the top face
+        faces += [(1, c, d), (0, b, a), (a, b, d), (a, d, c)]            # top fan, bottom fan, the rim
+    return [(corners, faces)]
 
 
 def _flat_lists(boxes: list) -> dict:
@@ -387,12 +420,15 @@ def build_tunnel(spec: dict, taps: dict | None = None) -> dict:
             indices += [a, c, b, b, c, d]       # counter-clockwise seen from outside: the normals point away from the centre line
     strips = _flat_lists(strip_boxes(spec))
     grille = _flat_lists(grille_boxes(spec))
+    cover = _flat_lists(cover_boxes(spec))
     size = spec["size"]
     realised = {}
     for name in ("slot", "access"):
         if spec[name]:
             start, end = _u_range(name, spec[name])
             realised[name] = {"u_from": start, "u_to": end}
+    if spec["access"] and spec["access"]["closed"]:
+        realised["access"]["closed"] = True
     if access_quads:       # how big the cut really is after snapping to the rings and ring points
         along = WALL_ALONG[spec["access"]["wall"]]
         across = np.concatenate([q[:, along] for q in access_quads])
@@ -402,7 +438,7 @@ def build_tunnel(spec: dict, taps: dict | None = None) -> dict:
                       "note": "x across, y along the tunnel from the start face, z up; the origin is on the centre line at the start face"},
             "size_mm": size, "wall_mm": spec["wall"], "length_mm": spec["length"], "ring_points": count,
             "stations_mm": us, "positions": positions.round(1).ravel().tolist(), "indices": indices,
-            "strips": strips, "grille": grille,
+            "strips": strips, "grille": grille, "cover": cover,
             "sections": spec["sections"], "slot": spec["slot"], "access": spec["access"], "strip_spec": spec["strips"],
             "rear_strip_spec": spec["rear_strips"], "grille_spec": spec["grille"],
             "realised": realised, "taps": tap_markers(spec, taps),
@@ -413,7 +449,7 @@ def build_tunnel(spec: dict, taps: dict | None = None) -> dict:
 def tunnel_mesh(model: dict) -> trimesh.Trimesh:
     """The shell, the corner plates and the grille as one trimesh (tunnel frame, mm), for tests and exports."""
     meshes = [trimesh.Trimesh(np.array(model["positions"]).reshape(-1, 3), np.array(model["indices"]).reshape(-1, 3), process=False)]
-    for key in ("strips", "grille"):
+    for key in ("strips", "grille", "cover"):
         part = model[key]
         if part["indices"]:
             meshes.append(trimesh.Trimesh(np.array(part["positions"]).reshape(-1, 3), np.array(part["indices"]).reshape(-1, 3), process=False))

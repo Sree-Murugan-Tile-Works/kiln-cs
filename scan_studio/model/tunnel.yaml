@@ -67,3 +67,5 @@ access:
   u_centre: 2440
   across_centre: 70
   diameter: 450
+  closed: true             # owner (chat #30): close the service hole but keep it marked: the wall stays whole and a green lid
+                           # 40 mm wider than the hole all round lies on top (set false to see the open hole again)

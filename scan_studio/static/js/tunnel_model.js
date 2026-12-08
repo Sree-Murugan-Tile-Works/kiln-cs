@@ -11,6 +11,7 @@ import * as THREE from 'three';
 const SHELL_COLOR = 0xffb454;
 const STRIP_COLOR = 0xff6b6b;
 const EDGE_COLOR = 0xfff0d6;
+const COVER_COLOR = 0x2ecc71;    // the service hatch cover: always green, so it stands out from the metal
 
 function surface(positions, indices, material) {
   const geometry = new THREE.BufferGeometry();
@@ -18,6 +19,23 @@ function surface(positions, indices, material) {
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return new THREE.Mesh(geometry, material);
+}
+
+/** A text label (sprite) a little above the middle of a mesh's top, given as a flat positions list (mm). */
+export function labelSprite(text, colour, positions, lift = 150) {
+  let x = 0, y = 0, top = -Infinity;
+  const count = positions.length / 3;
+  for (let i = 0; i < count; i++) { x += positions[3 * i]; y += positions[3 * i + 1]; top = Math.max(top, positions[3 * i + 2]); }
+  const canvas = Object.assign(document.createElement('canvas'), { width: 512, height: 96 });
+  const ctx = canvas.getContext('2d');
+  ctx.font = 'bold 56px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 8; ctx.strokeStyle = '#000'; ctx.strokeText(text, 256, 50);
+  ctx.fillStyle = '#' + colour.toString(16).padStart(6, '0'); ctx.fillText(text, 256, 50);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), depthTest: false }));
+  sprite.scale.set(800, 150, 1);
+  sprite.position.set(x / count, y / count, top + lift);
+  sprite.renderOrder = 11;
+  return sprite;
 }
 
 /** A THREE.Group: the shell, the corner plates, the grille, and a line round each end of the tunnel. Scan Studio draws the shell translucent
@@ -34,6 +52,11 @@ export function buildTunnelModel(model, { opacity = 0.5, shellMaterial = null, p
   if (model.grille && model.grille.indices.length) {       // the flow grille standing in the slot, same material as the plates
     group.add(surface(model.grille.positions, model.grille.indices,
       plateMaterial ?? new THREE.MeshStandardMaterial({ color: STRIP_COLOR, side: THREE.DoubleSide })));
+  }
+  if (model.cover && model.cover.indices.length) {         // the closed service hatch: its own colour, whatever the metal looks like
+    const lid = surface(model.cover.positions, model.cover.indices, new THREE.MeshStandardMaterial({ color: COVER_COLOR, side: THREE.DoubleSide }));
+    lid.name = 'service hatch cover';
+    group.add(lid, labelSprite('SERVICE HATCH', COVER_COLOR, model.cover.positions));
   }
   const n = model.ring_points;
   const lines = new THREE.LineBasicMaterial({ color: EDGE_COLOR });

@@ -246,7 +246,8 @@ def test_the_real_tunnel_yaml_builds():
     assert real["size_mm"] == 1060 and real["length_mm"] == 6000 and real["wall_mm"] == 5
     assert real["realised"]["slot"]["u_to"] - real["realised"]["slot"]["u_from"] == 190
     assert real["access"]["shape"] == "circle" and real["access"]["wall"] == "top" and real["slot"]["walls"] == ["top"]
-    assert real["realised"]["access"]["along_mm"] == pytest.approx(450, abs=20)
+    cover = np.array(real["cover"]["positions"]).reshape(-1, 3)
+    assert np.ptp(cover[:, 1]) == pytest.approx(450 + 80, abs=0.5)         # the hole is closed (not cut); the lid is 40 mm wider all round
     assert len(real["strips"]["indices"]) > 0 and len(real["stations_mm"]) > 10
 
 
@@ -330,3 +331,31 @@ def test_tap_markers_are_moved_into_the_tunnel_frame_and_off_tunnel_ones_dropped
     tap = built["taps"][0]
     assert tap["point_mm"] == [5, 1200, 40] and tap["u_mm"] == 1200 and len(tap["ring"]) == RING_POINTS * 3
     assert build_tunnel(spec())["taps"] == []
+
+
+# ---------------------------------------------------------------- the closed service hatch
+
+def test_a_closed_access_keeps_the_wall_whole_and_adds_a_cover_on_top():
+    open_hole = build_tunnel(spec(access={"wall": "top", "shape": "circle", "u_centre": 2400, "across_centre": 20, "diameter": 200}))
+    closed = build_tunnel(spec(access={"wall": "top", "shape": "circle", "u_centre": 2400, "across_centre": 20, "diameter": 200, "closed": True}))
+    assert open_hole["cover"]["indices"] == [] and len(closed["indices"]) > len(open_hole["indices"])      # the hole is not cut
+    pos = np.array(closed["cover"]["positions"]).reshape(-1, 3)
+    assert pos[:, 2].min() == SIZE / 2 and pos[:, 2].max() == SIZE / 2 + WALL            # a lid one wall thick on the outside
+    assert pos[:, 0].max() - pos[:, 0].min() == pytest.approx(2 * (100 + 40), abs=0.2)   # 40 mm wider than the hole all round
+    assert (pos[:, 0].max() + pos[:, 0].min()) / 2 == pytest.approx(20, abs=0.2) and sorted(set(pos[:, 1]))[0] == pytest.approx(2400 - 140, abs=0.2)
+    assert closed["realised"]["access"]["closed"] is True
+    assert tunnel_mesh(closed).vertices.shape[0] > len(closed["positions"]) // 3          # the cover is part of the mesh
+
+
+def test_a_cover_only_goes_on_the_top_wall():
+    with pytest.raises(ScanError, match="only built on the top wall"):
+        spec(access={"wall": "+x", "shape": "circle", "u_centre": 2400, "diameter": 100, "closed": True})
+    with pytest.raises(ScanError, match="true or false"):
+        spec(access={"wall": "top", "shape": "circle", "u_centre": 2400, "diameter": 100, "closed": "yes"})
+
+
+def test_the_real_tunnel_has_its_service_hatch_closed_and_marked():
+    built = build_tunnel(load_spec())
+    pos = np.array(built["cover"]["positions"]).reshape(-1, 3)
+    assert built["realised"]["access"]["closed"] is True and len(pos) > 0
+    assert pos[:, 2].min() == 530 and pos[:, 1].min() == pytest.approx(2440 - 265, abs=0.2)

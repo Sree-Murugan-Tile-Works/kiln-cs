@@ -12,6 +12,7 @@
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
+- [x] Service hatch closed but marked (green lid + label, `access.closed` in `tunnel.yaml`), P1 / P2 marked in Duct Studio, flue given the tunnel's arch profile; full suite 1339 passed (2026-12-08)
 - [x] Rear corner plates (u 4240 and 5480), flow grille in the slot, brick flue (9100) and tapered brick chimney (1060 to 1000, 38.1 m assumed) added; 8 new tests, suite 1333 passed (2026-12-08). Owner to confirm: reference u 3850, inside vs outside sizes, chimney height, how the flue meets the chimney
 - [x] Corner plates (410 wide x 190 long at 45 degrees), metal material for the imported tunnel, and the brick `airlock` lining between the track and the tunnel (chat #23 to #25); tests `test_airlock.py`, plate tests in `test_tunnel.py`
 - [x] Metal tunnel attached in Duct Studio through `imports:` in `duct.yaml` (`duct_studio/imports.py`, `/shared/tunnel_model.js`); slot in the top wall only and a circular access hole from the scan; 34 new tests

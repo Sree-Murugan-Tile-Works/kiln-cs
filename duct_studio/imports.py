@@ -63,7 +63,7 @@ def place_import(spec: Spec, item: Import, tunnel_yaml=None) -> dict:
 
     placed = dict(model)
     placed["positions"] = move(model["positions"])
-    for key in ("strips", "grille"):
+    for key in ("strips", "grille", "cover"):
         placed[key] = {"positions": move(model[key]["positions"]), "indices": model[key]["indices"]}
     placed["taps"] = [{**tap, "point_mm": move(tap["point_mm"]), "ring": move(tap["ring"])} for tap in model["taps"]]
     start, end = model["attach"]["start"], model["attach"]["end"]
