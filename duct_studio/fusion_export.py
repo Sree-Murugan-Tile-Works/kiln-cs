@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from .geometry import arch_segments, build_part_mesh, opening_cutter
+from .imports import fusion_imports
 from .sketches import SKETCHES_FILE, load_sketches
 from .spec import AXES, Part, Spec, load_spec
 
@@ -140,7 +141,7 @@ def export_data(spec: Spec, sketches: list[dict] | None = None) -> dict:
         parts.append(data)
         parameters += params
     return {"name": spec.name, "units": "mm", "parts": parts, "parameters": parameters,
-            "sketches": _sketch_data(spec, sketches or [])}
+            "sketches": _sketch_data(spec, sketches or []), "metal": fusion_imports(spec)}
 
 
 def generate_script(spec: Spec, sketches: list[dict] | None = None) -> str:

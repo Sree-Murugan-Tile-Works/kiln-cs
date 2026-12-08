@@ -9,8 +9,8 @@ duct model's frame (millimetres, Z up) and only draws them (`scan_studio/static/
 
 Vertically the tunnel sits with the inside of its floor on the model's floor (`floor_z`), the same way the owner measures
 heights. That, and the end face it sits on, are assumptions until the owner says how the two tunnels really meet.
-These imports appear in the viewer only: the face selection, the dimension table and the Fusion 360 export do not
-include them yet.
+These imports appear in the viewer and in the Fusion 360 export (`fusion_metal.py`); the face selection and the
+dimension table do not include them yet.
 """
 from __future__ import annotations
 
@@ -48,14 +48,37 @@ def attach_point(spec: Spec, item: Import) -> tuple[np.ndarray, np.ndarray]:
     return frame.origin.copy(), -frame.axis
 
 
+def placement(spec: Spec, item: Import, size: float, wall: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(turn, origin, direction): a point p of the imported model lands at `turn @ p + origin` in the duct model."""
+    point, direction = attach_point(spec, item)
+    # inside of the floor on the model's floor: the centre line is half the outside size, less the wall, above it
+    lift = spec.floor_z + size / 2 - wall
+    return _rotation(direction), np.array([point[0], point[1], lift]) + np.array(item.offset), direction
+
+
+def fusion_imports(spec: Spec, tunnel_yaml=None) -> list:
+    """Every import as build steps for the Fusion 360 script (see `fusion_metal.py`)."""
+    if not spec.imports:
+        return []
+    from scan_studio.scan import load_taps                                    # imported here: Scan Studio stays optional
+    from scan_studio.server import DEFAULT_SCAN_DIR
+    from scan_studio.tunnel import DEFAULT_SPEC, load_spec
+
+    from .fusion_metal import metal_data
+    tunnel = load_spec(tunnel_yaml or DEFAULT_SPEC)
+    out = []
+    for item in spec.imports:                                                 # the only source is the scan tunnel
+        turn, origin, _ = placement(spec, item, tunnel["size"], tunnel["wall"])
+        frame = {"origin_mm": origin.round(4).tolist(), "x": (turn @ [-1.0, 0.0, 0.0] + 0.0).tolist(),
+                 "y": [0.0, 0.0, 1.0], "z": (turn @ [0.0, 1.0, 0.0] + 0.0).tolist()}
+        out.append(metal_data(item.id, item.material, tunnel, frame, load_taps(DEFAULT_SCAN_DIR)))
+    return out
+
+
 def place_import(spec: Spec, item: Import, tunnel_yaml=None) -> dict:
     """The import as a JSON-ready dict: the model with all positions already in the duct model's frame."""
     model = SOURCE_BUILDERS[item.source](tunnel_yaml)
-    point, direction = attach_point(spec, item)
-    turn = _rotation(direction)
-    # inside of the floor on the model's floor: the centre line is half the outside size, less the wall, above it
-    lift = spec.floor_z + model["size_mm"] / 2 - model["wall_mm"]
-    origin = np.array([point[0], point[1], lift]) + np.array(item.offset)
+    turn, origin, direction = placement(spec, item, model["size_mm"], model["wall_mm"])
 
     def move(flat) -> list:
         local = np.array(flat, dtype=float).reshape(-1, 3)
