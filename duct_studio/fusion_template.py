@@ -46,19 +46,19 @@ def add_parameters(design):
             design.userParameters.add(item["name"], expression(value), "mm", item["comment"])
 
 
-def place(occurrence, frame):
-    """Move a component so that its local X, Y, Z axes become the given world axes at the given origin."""
+def placement(frame):
+    """The transform that turns a component's local X, Y, Z into the given world axes at the given origin."""
     matrix = adsk.core.Matrix3D.create()
     origin = frame["origin_mm"]
     matrix.setWithCoordinateSystem(point(*origin), adsk.core.Vector3D.create(*frame["x"]),
                                    adsk.core.Vector3D.create(*frame["y"]), adsk.core.Vector3D.create(*frame["z"]))
-    occurrence.transform2 = matrix
+    return matrix
 
 
 def new_component(root, name, frame):
-    occurrence = root.occurrences.addNewComponent(adsk.core.Matrix3D.create())
+    # created already in place: moving an occurrence afterwards is lost in a parametric design unless a snapshot is taken
+    occurrence = root.occurrences.addNewComponent(placement(frame))
     occurrence.component.name = name
-    place(occurrence, frame)
     return occurrence.component
 
 
