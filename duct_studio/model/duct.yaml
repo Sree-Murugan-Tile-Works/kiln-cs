@@ -74,15 +74,15 @@ parts:
     note: "Closes the wedge between the track's wall and the curved arch above the 530 mm straight side. Floor at the same level."
 
   - id: brick_flue
-    label: Brick flue leading on from the metal duct to the chimney
-    kind: rect_tube
-    material: brick                # owner (chat #26): "another same dimension of brick flue for 9100 mm"
-    origin: [0, 18230, 530]        # centre of the start face: the metal duct's end (y = 12230 + 6000); 530 up so the inside floor is at the floor (z = 0)
+    label: Brick flue leading on from the metal duct to the chimney, same arch profile as the brick tunnel
+    kind: arch_tube
+    material: brick                # owner (chat #26, #28): "another same dimension of brick flue for 9100 mm", same semicircle-on-box profile as the brick tunnel
+    origin: [0, 18230, 0]          # floor level, centre of the start face: the metal duct's end (y = 12230 + 6000)
     axis: "+y"
     length: 9100                   # owner
-    inside: [1060, 1060]           # ASSUMED: "same dimension" as the metal duct, taken as the INSIDE size (1060 x 1060)
-    wall: 150                      # ASSUMED, like the other brick walls
-    note: "Runs on from the end of the metal duct to the chimney's wall; the metal duct's inside is 1050 x 1050, so there is a 5 mm step."
+    inside: [900, 980]             # the brick tunnel's profile: 900 wide, 980 high including the arch (half circle, radius 450)
+    wall: 150                      # ASSUMED, like the brick tunnel
+    note: "Runs on from the end of the metal duct to the chimney's wall; the metal duct is 1060 square outside, so it is wider than this flue's 900 x 980 inside."
 
   - id: brick_chimney
     label: Brick chimney, 1060 square at the base narrowing to 1000 at the top
@@ -139,6 +139,6 @@ centerline:
   - [1165, 595, 470]
   - [0, 595, 470]
   - [0, 12230, 470]
-  - [0, 18230, 525]
-  - [0, 28010, 525]
+  - [0, 18230, 470]
+  - [0, 28010, 470]
   - [0, 28010, 38100]

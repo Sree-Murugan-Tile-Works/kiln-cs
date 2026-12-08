@@ -90,10 +90,35 @@ export class World {
   }
 
   /** A ready-made model (positions already in spec mm): the metal tunnel. */
+  /** P1 / P2 pressure taps: a dot, a ring round the cross-section it is in, and a name above it. Drawn on top of the walls. */
+  _addTaps(group, taps) {
+    for (const tap of taps) {
+      const colour = tap.name === 'p1' ? 0xff3b30 : 0x2f80ff;
+      const [x, y, z] = tap.point_mm;
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(18, 16, 12), new THREE.MeshBasicMaterial({ color: colour, depthTest: false }));
+      dot.position.set(x, y, z);
+      dot.renderOrder = 10;
+      const ring = new THREE.LineLoop(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(tap.ring, 3)),
+        new THREE.LineBasicMaterial({ color: colour, depthTest: false }));
+      ring.renderOrder = 10;
+      const canvas = Object.assign(document.createElement('canvas'), { width: 128, height: 64 });
+      const ctx = canvas.getContext('2d');
+      ctx.font = 'bold 48px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 6; ctx.strokeStyle = '#000'; ctx.strokeText(tap.name.toUpperCase(), 64, 34);
+      ctx.fillStyle = '#' + colour.toString(16).padStart(6, '0'); ctx.fillText(tap.name.toUpperCase(), 64, 34);
+      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), depthTest: false }));
+      label.scale.set(260, 130, 1);
+      label.position.set(x, y, z + 150);
+      label.renderOrder = 11;
+      group.add(dot, ring, label);
+    }
+  }
+
   _addImport(data) {
     const metal = this.materials.get(data.material);       // made of the model's material (metal), like the other parts
     const group = buildTunnelModel(data.model, { shellMaterial: metal, plateMaterial: metal });
     group.userData.importId = data.id;
+    this._addTaps(group, data.model.taps ?? []);
     this.group.add(group);
     this.imports.set(data.id, group);
   }

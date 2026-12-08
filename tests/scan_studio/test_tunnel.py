@@ -322,3 +322,11 @@ def test_the_real_tunnel_has_the_owners_plates_and_grille():
     grille = np.array(built["grille"]["positions"]).reshape(-1, 3)
     assert grille[:, 0].max() - grille[:, 0].min() == 1020 and grille[:, 2].max() - grille[:, 2].min() == 1060
     assert sorted(set(grille[:, 1])) == [255, 445]
+
+
+def test_tap_markers_are_moved_into_the_tunnel_frame_and_off_tunnel_ones_dropped():
+    built = build_tunnel(spec(), {"p1": [10 + 5, -500 + 1200, -30 + 40], "p2": None, "extra": [0, -9999, 0]})
+    assert [t["name"] for t in built["taps"]] == ["p1"]
+    tap = built["taps"][0]
+    assert tap["point_mm"] == [5, 1200, 40] and tap["u_mm"] == 1200 and len(tap["ring"]) == RING_POINTS * 3
+    assert build_tunnel(spec())["taps"] == []

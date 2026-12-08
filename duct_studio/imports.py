@@ -23,9 +23,11 @@ SOURCE_BUILDERS = {}
 
 
 def _scan_tunnel(tunnel_yaml=None) -> dict:
-    """The metal tunnel model from Scan Studio, in its own frame."""
+    """The metal tunnel model from Scan Studio, in its own frame, with the P1 / P2 markers saved in Scan Studio."""
+    from scan_studio.scan import load_taps
+    from scan_studio.server import DEFAULT_SCAN_DIR
     from scan_studio.tunnel import DEFAULT_SPEC, build_tunnel, load_spec     # imported here: Scan Studio stays optional
-    return build_tunnel(load_spec(tunnel_yaml or DEFAULT_SPEC))
+    return build_tunnel(load_spec(tunnel_yaml or DEFAULT_SPEC), load_taps(DEFAULT_SCAN_DIR))
 
 
 SOURCE_BUILDERS["scan_tunnel"] = _scan_tunnel
@@ -63,6 +65,7 @@ def place_import(spec: Spec, item: Import, tunnel_yaml=None) -> dict:
     placed["positions"] = move(model["positions"])
     for key in ("strips", "grille"):
         placed[key] = {"positions": move(model[key]["positions"]), "indices": model[key]["indices"]}
+    placed["taps"] = [{**tap, "point_mm": move(tap["point_mm"]), "ring": move(tap["ring"])} for tap in model["taps"]]
     start, end = model["attach"]["start"], model["attach"]["end"]
     placed["attach"] = {
         "start": {**start, "point_mm": (np.array(start["point_mm"]) @ turn.T + origin).round(1).tolist(),

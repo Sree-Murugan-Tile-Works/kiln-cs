@@ -16,8 +16,12 @@ def test_the_flue_runs_9100_on_from_the_end_of_the_metal_duct(spec):
     flue, tunnel, metal = spec.part("brick_flue"), spec.part("tunnel"), spec.imports[0]
     assert flue.material == "brick" and flue.length == 9100 and flue.axis == "+y"
     assert flue.origin[1] == tunnel.origin[1] + tunnel.length + 6000          # the metal duct is 6000 long
-    assert flue.inside_size == (1060, 1060) and metal.part == "tunnel"
-    assert flue.origin[2] - flue.inside_size[1] / 2 == spec.floor_z           # its inside floor is on the floor
+    assert metal.part == "tunnel" and flue.origin[2] == spec.floor_z                 # floor level, like the brick tunnel
+
+
+def test_the_flue_has_the_same_arch_profile_as_the_brick_tunnel(spec):
+    flue, tunnel = spec.part("brick_flue"), spec.part("tunnel")
+    assert flue.kind == "arch_tube" and flue.inside_size == tunnel.inside_size == (900, 980) and flue.wall == tunnel.wall
 
 
 def test_the_chimney_is_a_tapered_vertical_brick_square(spec):
@@ -26,7 +30,7 @@ def test_the_chimney_is_a_tapered_vertical_brick_square(spec):
     assert chimney.inside_size == (1060, 1060) and chimney.inside_size_end == (1000, 1000)
     assert chimney.length == 38100
     flue_end = flue.origin[1] + flue.length
-    assert chimney.origin[1] - chimney.size[0] / 2 == pytest.approx(flue_end + 0)        # its outer wall starts where the flue ends
+    assert chimney.origin[1] - chimney.size[0] / 2 == pytest.approx(flue_end)        # its outer wall starts where the flue ends
 
 
 def test_the_chimney_mesh_narrows_to_the_top(spec):

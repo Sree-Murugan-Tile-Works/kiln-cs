@@ -346,7 +346,24 @@ def _flat_lists(boxes: list) -> dict:
     return {"positions": np.vstack(positions).round(1).ravel().tolist() if positions else [], "indices": indices}
 
 
-def build_tunnel(spec: dict) -> dict:
+def tap_markers(spec: dict, taps: dict | None) -> list:
+    """The P1 / P2 markers (scan frame, from taps.yaml) in the tunnel frame: [{name, point_mm, u_mm, ring}], where `ring` is the
+    tunnel's outline at the marker's position (flat x, y, z list), so a viewer can show the cross-section the tap is in.
+    Markers that are not on the tunnel (before its start or after its end) are left out."""
+    markers = []
+    for name, scan_point in (taps or {}).items():
+        if scan_point is None:
+            continue
+        x, y, z = (scan_point[0] - spec["axis_scan_xz"][0], scan_point[1] - spec["start_scan_y"], scan_point[2] - spec["axis_scan_xz"][1])
+        if not 0 <= y <= spec["length"]:
+            continue
+        ring = ring_at(spec, y)
+        flat = np.column_stack([ring[:, 0], np.full(len(ring), y), ring[:, 1]]).round(1).ravel().tolist()
+        markers.append({"name": name, "point_mm": [round(x, 1), round(y, 1), round(z, 1)], "u_mm": round(y, 1), "ring": flat})
+    return markers
+
+
+def build_tunnel(spec: dict, taps: dict | None = None) -> dict:
     """The model dict (JSON-ready): outer shell with the openings left out, the strips, the attach points."""
     us = station_positions(spec)
     rings = np.array([ring_at(spec, u) for u in us])                       # (stations, RING_POINTS, 2)
@@ -388,7 +405,7 @@ def build_tunnel(spec: dict) -> dict:
             "strips": strips, "grille": grille,
             "sections": spec["sections"], "slot": spec["slot"], "access": spec["access"], "strip_spec": spec["strips"],
             "rear_strip_spec": spec["rear_strips"], "grille_spec": spec["grille"],
-            "realised": realised,
+            "realised": realised, "taps": tap_markers(spec, taps),
             "attach": {"start": {"point_mm": [0.0, 0.0, 0.0], "normal": [0.0, -1.0, 0.0], "size_mm": size},
                        "end": {"point_mm": [0.0, spec["length"], 0.0], "normal": [0.0, 1.0, 0.0], "size_mm": size}}}
 

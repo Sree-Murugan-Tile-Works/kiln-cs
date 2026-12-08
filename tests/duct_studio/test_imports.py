@@ -156,3 +156,13 @@ def test_the_shared_script_is_served(client):
 def test_other_shared_names_are_refused(client):
     assert client.get("/shared/viewer.js").status_code == 404
     assert client.get("/shared/..%2Fserver.py").status_code in (404, 400)
+
+
+def test_the_real_model_carries_the_p1_and_p2_markers_in_model_coordinates():
+    from tests.duct_studio.test_side_junction import MODEL
+    taps = {t["name"]: t for t in build_model(load_spec(MODEL))["imports"][0]["model"]["taps"]}
+    assert set(taps) == {"p1", "p2"}
+    assert taps["p1"]["u_mm"] == pytest.approx(3177, abs=1) and taps["p2"]["u_mm"] == pytest.approx(3676, abs=1)
+    assert taps["p1"]["point_mm"][1] == pytest.approx(12230 + 3177, abs=1)       # the metal duct starts at y = 12230
+    assert taps["p2"]["point_mm"][1] - taps["p1"]["point_mm"][1] == pytest.approx(499.3, abs=1)    # the distance along the duct from the report
+    assert len(taps["p1"]["ring"]) == 192 * 3
