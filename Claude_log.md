@@ -597,3 +597,8 @@
 - The tests check the geometry against the viewer's and the Fusion calls against a mock.
 - Real Fusion run through the owner's Fusion MCP server (127.0.0.1:27182), into a new unsaved design: all 11 components built, 177 timeline items none unhealthy, 30 dimensions driven by the 25 user parameters. README says how to connect Claude to it.
 - A `DuctStudio` script was also put in Fusion's Scripts folder (outside the repository).
+
+## 2026-12-08 - Local copy of the PLC / HMI / fan learning artifact
+- Copied the artifact "Kiln PLC and HMI Prep" (version 1796631545-27fd) to `learning/kiln-prep/` (`index.html` and 59 images); open `index.html` in a browser.
+- `learning/` is git-ignored (owner agreed): the pages show Bleier, Omron and Weintek page images and the GitHub repo is public.
+- No PDF to add: all project PDFs were already tracked and on `origin/main`.

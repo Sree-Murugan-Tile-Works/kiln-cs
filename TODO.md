@@ -13,6 +13,7 @@
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
+- [x] Copied the "Kiln PLC and HMI Prep" learning artifact to `learning/kiln-prep/` (local only, git-ignored: it holds manual and book page images and the repo is public); all PDFs were already tracked (2026-12-08)
 - [x] Fusion 360 export of the metal duct, stages A1 to A5 (`project/duct-studio-fusion-plan.md`), commits f8f194f, 60befd5, 08f8edd, ee95cd0 and the docs commit; built in real Fusion through its MCP server, no unhealthy features (2026-12-08)
 - [x] Service hatch closed but marked (green lid + label, `access.closed` in `tunnel.yaml`), P1 / P2 marked in Duct Studio, flue given the tunnel's arch profile; full suite 1339 passed (2026-12-08)
 - [x] Rear corner plates (u 4240 and 5480), flow grille in the slot, brick flue (9100) and tapered brick chimney (1060 to 1000, 38.1 m assumed) added; 8 new tests, suite 1333 passed (2026-12-08). Owner to confirm: reference u 3850, inside vs outside sizes, chimney height, how the flue meets the chimney
