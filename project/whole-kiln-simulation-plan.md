@@ -3,6 +3,10 @@
 **Status:** draft for team review, 2026-11-17. Nothing in this plan is implemented.
 **Stage 1** is `project/simulation-upgrade-plan.md` (fan, orifice plate, chimney, visuals). Stage 2
 starts after stage 1 is built and builds on it.
+> **Note 2026-12-08:** the real flow element is not an orifice plate. There is no plate: the narrowed metal duct is a
+> non-standard venturi-type nozzle (`project/hardware-overview.md` §2.1). The simulation still models an orifice plate, so
+> "orifice plate" below means the simulated element.
+
 **Scope:** simulation on the dev machine only. No change to `fan-ctrl/`, `dashboard/` or hardware.
 
 **Source of kiln knowledge:** the VelKilnMaster repository

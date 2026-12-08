@@ -607,3 +607,9 @@
 - Took ranges of P1, P2, P1 - P2 and T from the LabVIEW logs (2021-07 on, running rows, 10-minute medians). No project code changed; the analysis script was temporary.
 - Chose a table over P1 - P2 and T as two 1-D tables (12 + 4 points), `Q = H x G`, piecewise linear. Replay on logged minutes: 0.25 % worst against the formula (calculation only, sensor error not included).
 - Added `project/hardware-overview.md` §10.6.1 (marked proposed; older P2/P1 text kept) and a TODO item. Not programmed or tested on the PLC.
+
+## 2026-12-08 - The flow element is a venturi-type nozzle, not an orifice plate
+- Owner: there is no plate; the narrowed metal duct itself is the restriction, a non-standard venturi-type nozzle.
+- Documents corrected (CLAUDE.md, hardware-overview with a new §2.1, process-description, connection-diagram, test plan, scan plans); simulation documents carry a note because `sim/` still models an orifice plate. Dated log entries left as written.
+- Also fixed two statements in connection-diagram that still put the flow element before the fan.
+- Not changed: `calc_pv`, its constants, the simulation, the sim pages and the config descriptions.

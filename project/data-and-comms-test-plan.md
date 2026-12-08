@@ -19,7 +19,7 @@ convenient, 3 last because it needs the Pi, PLC and cabling together.
 ## 1. Duct, tunnel and chimney survey
 
 **Why:** the simulation report (`project/simulation-report.md`) ranks the placeholder parameters; duct diameter,
-plate bore, gas molar mass, plate Cd, chimney height and gas temperature at the plate matter most. Real numbers
+throat size, gas molar mass, discharge coefficient, chimney height and gas temperature at the nozzle matter most. Real numbers
 replace placeholders in `sim/` and tighten every conclusion drawn from it.
 
 **Measure and record** (write units next to every number, note the method and the date):
@@ -27,8 +27,8 @@ replace placeholders in `sim/` and tighten every conclusion drawn from it.
 | Item | What to record | Used for |
 |------|----------------|----------|
 | Main flue to the fan | inner dimensions (diameter, or width x height if rectangular), wall thickness, material, insulation, length | draft loss, heat loss, gas velocity |
-| Duct from the fan to the plate and from the plate to the chimney | same as above, plus the straight length before and after the plate | plate accuracy (straight-run rule), pressure drop |
-| Orifice plate | bore diameter, plate thickness, bevel, tap positions, pipe inner diameter at the plate | `calc_pv` constants `a2`, beta ratio, Cd |
+| Duct from the fan to the nozzle and from the nozzle to the chimney | same as above, plus the straight length before and after the nozzle | measurement accuracy, pressure drop |
+| Venturi-type nozzle (no plate) | throat inside diameter and length, inlet cone length, inside size at P1, tap positions | `calc_pv` constants `a2`, `c` |
 | Bends, dampers, transitions, tees | count, angle, radius, size change, position along the run | loss coefficients |
 | Tunnel / firing-ring connection | cross-section, length, how it joins the flue, damper positions | whole-kiln model |
 | Chimney | height (the docs disagree: 120 or 125 ft, so measure), base and top inner size (tapered square, 5 ft base to 3 ft top per `simulation-upgrade-plan.md`), wall thickness, material, any cap | stack effect, draft |
@@ -42,7 +42,7 @@ frame; sketch the run with distances between features; note anything unreachable
 **Claude's step after the numbers arrive:**
 1. Put the data in a new `project/site-survey.md` (table plus the sketch), flagging each value measured / estimated.
 2. Update `sim/` parameters, re-run `python -m sim.report`, and report which conclusions change.
-3. Check the plate against the straight-run and beta-ratio rules and say if the plate is outside its valid range.
+3. No standard covers this nozzle, so say what calibration or simulation is needed to fix its discharge coefficient.
 
 ---
 

@@ -69,7 +69,7 @@ Changed: `duct_studio/scan.py`, `duct_studio/server.py`, `duct_studio/static/js/
 
 1. Wall thickness: 5 mm is a placeholder. Measure it, and say if there is insulation or cladding on the scan.
 2. Are P1 and P2 taps on the duct wall itself (one marker each) or on pipes that come off it?
-3. Does the area belong at the tap, or at the orifice plate bore (the value the flow equation really uses)?
+3. Does the area belong at the tap, or at the nozzle throat (the value the flow equation really uses)?
    If the plate bore, a marker for the plate is a better third point.
 4. Is a raw point cloud (PLY or LAS) available from the scan app? It would replace the sampled cloud in the slab check.
 5. Order of build: A (placement), B (markers), C (measure) is the suggested order; each is testable on its own.

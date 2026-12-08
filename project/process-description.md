@@ -17,30 +17,30 @@ confirmed are marked **(verify)**; unanswered questions are in §8.
   2. **The fan** — used when natural draft is not enough to achieve and control the required
      flow. The fan's effect on flow is therefore not constant: it depends on how much natural
      draft exists at that moment (weather, kiln temperature, chimney conditions).
-- Gas flow is measured across an **orifice plate** in the duct, **between the fan and the chimney**
+- Gas flow is measured across a **non-standard venturi-type nozzle** (the narrowed metal duct, no plate) in the duct, **between the fan and the chimney**
   (owner correction, 2026-11-16; earlier versions of this document had it upstream of the fan).
 
 ```
-kiln and flues --> fan --> [short duct] --> orifice plate (P1 | P2, T) --> chimney
+kiln and flues --> fan --> [short duct] --> nozzle (P1 | P2, T) --> chimney
 ```
 
-Because the plate is on the fan's discharge side, P1 and P2 are positive when the fan pushes hard
+Because the nozzle is on the fan's discharge side, P1 and P2 are positive when the fan pushes hard
 and would be negative on natural draft alone. One site reading (LabVIEW screen, 17-03-2026) shows
 P1 119.2 Pa and P2 87 Pa at 130.4 degC and 380 rpm. The chimney is 125 ft tall and square, 5 ft at
 the base and 3 ft at the top (owner, 2026-11-16; another document says 120 ft).
 
 Heat reuse happens inside the kiln's own tunnels, before the fan (owner, 2026-11-14). It is not of
 interest for the flow control and is no longer modelled in the simulation. What sits between the
-plate and the chimney is **(verify)**: the site reading implies about 200 Pa of loss there that the
+nozzle and the chimney is **(verify)**: the site reading implies about 200 Pa of loss there that the
 chimney dimensions do not explain. See `project/simulation-report.md` §3.
 
 ## 2. Instruments
 
 | Signal | Measures | Notes |
 |---|---|---|
-| P1 | Duct pressure upstream of the plate | Differential transmitter, low side open to room. Reads **gauge** pressure (`P_duct - P_room`) |
-| P2 | Duct pressure downstream of the plate | Same arrangement as P1 |
-| T | Gas temperature in the duct | Hot flue gas, at/near the plate |
+| P1 | Duct pressure upstream of the throat | Differential transmitter, low side open to room. Reads **gauge** pressure (`P_duct - P_room`) |
+| P2 | Duct pressure in the throat | Same arrangement as P1 |
+| T | Gas temperature in the duct | Hot flue gas, at/near the nozzle |
 | Ambient T | Room/ambient temperature | Additional sensor. Intended use not yet decided (§8) |
 
 The owner describes P1/P2 as "used as absolute pressure sensors". Physically they are
@@ -50,7 +50,7 @@ term "gauge-via-DP" in docs and code comments so nobody assumes the values are a
 
 Consequences:
 
-- The plate pressure drop `P1 - P2` is unaffected (room pressure cancels).
+- The nozzle pressure drop `P1 - P2` is unaffected (room pressure cancels).
 - Anything that needs true absolute pressure must add `P_atm` (a configured constant or a
   barometer reading, **not yet available**).
 - If the duct is under suction, P1/P2 can be near zero or negative, so a bare ratio `P2/P1`
@@ -58,7 +58,7 @@ Consequences:
 
 ## 3. The flow equation is empirical
 
-`fan-ctrl/calculation.py: calc_pv` looks like the standard compressible-flow orifice equation,
+`fan-ctrl/calculation.py: calc_pv` looks like the standard compressible-flow nozzle equation,
 but it is **not** a clean engineering calculation. Per the owner, it was tweaked about 20+
 years ago in the previous control system until it gave the desired results. Some constants
 are tuned values and are **not** in exact engineering units or calibration.
@@ -81,10 +81,10 @@ Rules that follow:
 
 ## 4. Operating considerations (hardware side)
 
-- Tar and condensate can foul or block impulse lines and plate bores in wood flue gas,
+- Tar and condensate can foul or block impulse lines and tap holes in wood flue gas,
   causing drifting or stuck pressure readings. Software should eventually flag stuck or
   implausible readings (see the existing `plc_ai_error` sentinel handling).
-- The temperature at the plate is only valid at the plate; heat extraction elsewhere changes
+- The temperature at the nozzle is only valid at the nozzle; heat extraction elsewhere changes
   the temperature downstream.
 
 ## 5. Scope of the current change
@@ -126,14 +126,14 @@ available.
 
 ## 8. Open questions (unanswered)
 
-- [x] Position of the plate: answered 2026-11-16 — between the fan and the chimney. Heat reuse is
+- [x] Position of the nozzle: answered 2026-11-16 — between the fan and the chimney. Heat reuse is
   inside the kiln tunnels, before the fan (2026-11-14).
-- [ ] What is between the plate and the chimney, and are the chimney's 3 ft and 5 ft inside or outside
+- [ ] What is between the nozzle and the chimney, and are the chimney's 3 ft and 5 ft inside or outside
   dimensions? (About 200 Pa of unexplained loss, `project/simulation-report.md` §3.)
-- [ ] Realistic temperature range at the plate (one reading: 130.4 degC).
+- [ ] Realistic temperature range at the nozzle (one reading: 130.4 degC).
 - [x] Transmitter ranges: P1 and P2 are 0-250 Pa (VelKilnMaster `docs/Kiln-Domain.md`). The `±250`
   defaults in `fan-ctrl/config.py` do not match and need a decision.
-- [x] Is the duct pressure at the plate negative (suction)? No at normal speed: P1 119.2 Pa and P2 87 Pa
+- [x] Is the duct pressure at the nozzle negative (suction)? No at normal speed: P1 119.2 Pa and P2 87 Pa
   at 380 rpm. The simulation suggests it turns negative below about 245 rpm, where a 0-250 Pa
   transmitter cannot read it.
 - [ ] What did the old system feed into the equation (pressure units, T in C or K)?

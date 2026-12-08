@@ -9,6 +9,10 @@ or the defaults and the numbers below update.
 > Trust the **directions, the relative sizes and the interactions**. Do not quote flows, pressures or rpm as
 > predictions for the real kiln. §9 lists what the model leaves out.
 
+> **Note 2026-12-08:** the real flow element is not an orifice plate. There is no plate: the narrowed metal duct is a
+> non-standard venturi-type nozzle (`project/hardware-overview.md` §2.1). The simulation still models an orifice plate, so
+> "orifice plate" below means the simulated element.
+
 ## 1. The system being modelled
 
 The orifice plate sits **between the fan and the chimney** (owner, 2026-11-16). Heat reuse inside the kiln is not

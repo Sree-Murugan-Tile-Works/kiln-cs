@@ -71,7 +71,7 @@ Tests: `pytest` from the project root (`tests/fan_ctrl`, `tests/dashboard`, `tes
 |------|------|
 | `fan-ctrl/main.py` | Entry point; spawns the DAQ/PID thread, DB-writer thread, and queue-monitor thread; handles `SIGINT`/`SIGTERM` for clean shutdown |
 | `fan-ctrl/plc.py` | `KilnPLC` — intended Omron FINS/TCP client (`fins` package) for the Pi-to-PLC link; reads the P1/P2/T counts the PLC holds, scales them, computes flow. **Under the 2026-11-14 architecture** it will write the flow and a heartbeat back to the PLC (not a commanded RPM) and read the demanded RPM and status for logging; still fully stubbed, and it needs a simulated twin (see `project/hardware-overview.md` §10) |
-| `fan-ctrl/calculation.py` | `Scaler` (raw↔engineering unit conversion), `MovingAverage` (rolling buffer), `calc_pv` (orifice-plate flow equation) |
+| `fan-ctrl/calculation.py` | `Scaler` (raw↔engineering unit conversion), `MovingAverage` (rolling buffer), `calc_pv` (nozzle-form flow equation) |
 | `fan-ctrl/pid.py` | `PIDController` — standard proportional/integral/derivative control |
 | `fan-ctrl/fan_drive.py` | `FanDrive` — converts a PID % output or a manual RPM request into a clamped commanded RPM |
 | `fan-ctrl/command.py` | Parses the `cur_cmd` config string (`"PID <setpoint>"` / `"MAN <rpm>"` / `"OFF"`) into a `Command` |
@@ -148,7 +148,7 @@ There is no explicit sim/real toggle today. `KilnPLC.connect()`, `read_all()`, `
 
 ## Process Context
 
-The system measures and controls the exhaust flow of a wood-fired kiln. The exhaust is hot flue gas (N2, CO2, water vapour and other combustion products), ducted on to heat-reuse stages. Flow is driven partly by natural draft (buoyancy and chimney stack effect) and partly by the fan, which makes up the difference. An ambient temperature sensor exists in addition to the duct temperature and P1/P2 sensors. The plate, instruments, kiln and chimney are unchanged; **Architecture (agreed 2026-11-14, supersedes the earlier "Pi replaces PLC/HMI/VFD" idea):** the Omron PLC, Weintek HMI and ABB ACS560 **stay**; a **Raspberry Pi 5 Compute Module is added** as a supervisor. The PLC reads P1/P2/T and runs the PID. The Pi runs `calc_pv` (the PLC has no square root), writes the flow and a heartbeat back to the PLC, logs, and serves the Flask UI. If the Pi fails, the PLC falls back to a 2-D flow lookup table over (P2/P1, T) generated from `calc_pv`. The HMI bridges the demanded RPM to the drive over RS-485 Modbus; run/stop and E-stop are hardwired and the Pi never stops the fan. A visual GUI simulation is planned afterwards. Every driver gets a simulated twin so work stays testable on the dev machine. See `project/hardware-overview.md` §10 (design, fail-safe plan, phases). Full detail and open questions: `project/process-description.md`.
+The system measures and controls the exhaust flow of a wood-fired kiln. The exhaust is hot flue gas (N2, CO2, water vapour and other combustion products), ducted on to heat-reuse stages. Flow is driven partly by natural draft (buoyancy and chimney stack effect) and partly by the fan, which makes up the difference. An ambient temperature sensor exists in addition to the duct temperature and P1/P2 sensors. The flow element is a **non-standard venturi-type nozzle**: the narrowed metal duct itself, with **no orifice plate** (owner, 2026-12-08). The nozzle, instruments, kiln and chimney are unchanged; **Architecture (agreed 2026-11-14, supersedes the earlier "Pi replaces PLC/HMI/VFD" idea):** the Omron PLC, Weintek HMI and ABB ACS560 **stay**; a **Raspberry Pi 5 Compute Module is added** as a supervisor. The PLC reads P1/P2/T and runs the PID. The Pi runs `calc_pv` (the PLC has no square root), writes the flow and a heartbeat back to the PLC, logs, and serves the Flask UI. If the Pi fails, the PLC falls back to a 2-D flow lookup table over (P2/P1, T) generated from `calc_pv`. The HMI bridges the demanded RPM to the drive over RS-485 Modbus; run/stop and E-stop are hardwired and the Pi never stops the fan. A visual GUI simulation is planned afterwards. Every driver gets a simulated twin so work stays testable on the dev machine. See `project/hardware-overview.md` §10 (design, fail-safe plan, phases). Full detail and open questions: `project/process-description.md`.
 
 ---
 
@@ -159,7 +159,7 @@ The system measures and controls the exhaust flow of a wood-fired kiln. The exha
 - `fan_drive.FanDrive(cfg)` — `set_output_percent(percent)`, `set_rpm(rpm)`, `off()`; always clamps to `[motor_min_rpm, motor_max_rpm]` via `clamp_motor_rpm`.
 - `config.load_config_from_db(db_path) -> AttrDict`, `config.init_config_db(db_path)`, `config.get_param`/`set_param`, `config.conf_validate(cfg)`.
 - `dbwriter.create_data_tables(db)` — creates the `kiln_data` table; `dbwriter.db_writer(queue, stop_event, db)` / `dbwriter.queue_monitor(queue, stop_event, high_level)`.
-- `calculation.calc_pv(cfg, kiln_data)` — orifice-plate flow equation (see Key Conventions).
+- `calculation.calc_pv(cfg, kiln_data)` — nozzle-form flow equation (see Key Conventions).
 
 ---
 
@@ -198,7 +198,7 @@ The system measures and controls the exhaust flow of a wood-fired kiln. The exha
 - `dashboard` depends on Flask + matplotlib, using the `Agg` backend so it runs headless.
 - No real hardware I/O happens yet — `plc.py` is fully stubbed. Once implemented it will need a TCP path to the PLC's FINS port (config default `9600`).
 - **Target hardware (2026-11-14):** the existing PLC, HMI and drive stay; a Raspberry Pi 5 Compute Module is added as gateway between the company LAN and the PLC's control network (decided 2026-12-03, so it needs two Ethernet ports). The Pi needs no ADC and no RS-485 (sensors stay on the PLC, the HMI is the drive's Modbus master); its carrier board needs two Ethernet ports, 24 V input, RTC, hardware watchdog, DIN rail and eMMC/NVMe. See `project/hardware-overview.md` §10 and §11.5.
-- Field hardware that stays: HMI Weintek cMT3072XH (operator panel and drive bridge, independent of `dashboard/`), PLC Omron CP2E-N30DT1-D with a CP1W-AD041 analog input unit (FINS/TCP), fan drive ABB ACS560-01-12A6-4 (VFD, Modbus RTU on X5), an orifice-plate flow element with two gauge-pressure transmitters (P1 upstream / P2 downstream, both vented to atmosphere) and one temperature transmitter (Novus TxRail-USB). Full detail, including open wiring/comms questions, in `project/hardware-overview.md`.
+- Field hardware that stays: HMI Weintek cMT3072XH (operator panel and drive bridge, independent of `dashboard/`), PLC Omron CP2E-N30DT1-D with a CP1W-AD041 analog input unit (FINS/TCP), fan drive ABB ACS560-01-12A6-4 (VFD, Modbus RTU on X5), a non-standard venturi-type nozzle (the narrowed metal duct; no plate) with two gauge-pressure transmitters (P1 upstream / P2 in the throat, both vented to atmosphere) and one temperature transmitter (Novus TxRail-USB). Full detail, including open wiring/comms questions, in `project/hardware-overview.md`.
 
 ---
 

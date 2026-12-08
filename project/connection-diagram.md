@@ -63,8 +63,8 @@ Do not wire or commission from this document until the [V] items in §9 are clos
                                           fan motor --> fan --> chimney
 ```
 
-Process order (owner, 2026-11-14): kiln with heat-reuse tunnels, duct, orifice plate
-(P1 upstream, P2 downstream, T), fan, chimney.
+Process order (owner, 2026-11-14, corrected 2026-11-16): kiln with heat-reuse tunnels, duct, fan, venturi-type nozzle
+(P1 upstream, P2 in the throat, T), chimney. There is no orifice plate.
 
 ### 1.1 Network revision (decided 2026-12-03, replaces the Pi position drawn above)
 
@@ -147,7 +147,7 @@ with the real one from the PLC program.
 |---|---|---|---|---|
 | IN1 | P1, upstream gauge pressure | GEMS 5266250LBHT1C, ±250 Pa **[O]** | 4-20 mA **[O]** | `10` (4-20 mA) |
 | IN2 | P2, downstream gauge pressure | GEMS 5266250LBHT1C, ±250 Pa **[O]** | 4-20 mA **[O]** | `10` |
-| IN3 | T, gas temperature at the plate | Novus TxRail-USB (RTD input) | today 0-10 V (deck slide 1, code `01`); **to be changed to 4-20 mA [O]** | `10` after the change |
+| IN3 | T, gas temperature at the nozzle | Novus TxRail-USB (RTD input) | today 0-10 V (deck slide 1, code `01`); **to be changed to 4-20 mA [O]** | `10` after the change |
 | IN4 | Ambient temperature | unknown **[V]** | 4-20 mA **[O]** (owner: all four are 4-20 mA) | `10` **[V]** |
 
 The channel order is still the assumption above; only the signal types and the two pressure
@@ -476,8 +476,8 @@ joined to the drive's DGND/DCOM.
 
 5. `calc_pv` raises on ordinary inputs: P1 = 0 (division by zero), P2/P1 above 1 or negative
    (square root of a negative number). `KilnPLC.read_all` does not catch it.
-6. The plate is on the fan's suction side, where both gauge pressures would be negative and
-   P2 the more negative, giving a ratio above 1. The `__main__` example uses positive values
+6. If the gauge pressures go negative (the nozzle is on the fan's discharge side, so this is natural draft or low rpm),
+   with P2 the more negative, giving a ratio above 1. The `__main__` example uses positive values
    (143.24 and 103). The real sign convention must be known before the fallback table is built.
 7. `calculation.py`'s `__main__` example and `config.py`'s defaults disagree (`a2` 0.6096
    against 0.6096², different `z` and `r`, and T = 408 against a 0-250 range). Decide which is

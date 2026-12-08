@@ -73,7 +73,7 @@ positions, the area at each station against the scan within a stated tolerance);
    long near 5000 from start.
 4. **Grille slot:** top or side, and the position from the start. Hypothesis from the scan: about 200 to 400.
 5. **Offset direction of the two circles:** which way is the 20 mm vertical and the 35 mm horizontal.
-6. **The step back** at 3800 to 3900 from start: real (the orifice plate holder) or a scan gap?
+6. **The step back** at 3800 to 3900 from start: real or a scan gap? (There is no plate: owner, 2026-12-08.)
 7. **The part after the throat** (3900 to the end): is it the same 1060 square all the way, and where does it end?
 
 ## Not in this plan
