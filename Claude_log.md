@@ -613,3 +613,7 @@
 - Documents corrected (CLAUDE.md, hardware-overview with a new §2.1, process-description, connection-diagram, test plan, scan plans); simulation documents carry a note because `sim/` still models an orifice plate. Dated log entries left as written.
 - Also fixed two statements in connection-diagram that still put the flow element before the fan.
 - Not changed: `calc_pv`, its constants, the simulation, the sim pages and the config descriptions.
+
+## 2026-12-09 - Branch tidy-up
+- Merged pull request #6. Deleted the merged branches `docs-venturi-nozzle`, `duct-fusion-metal` and, on the owner's choice, `showcase` (local and GitHub). `host` stays as the publishing branch, now fed by a pull request from `main`.
+- Updated the publishing guide, README, CLAUDE.md, the workflow comment, TODO and the one test that named `showcase`. The site itself was not republished.

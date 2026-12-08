@@ -44,5 +44,5 @@ def test_only_githubs_own_actions_are_used_and_none_runs_unpinned_code_from_else
 
 def test_publishing_guide_lists_the_one_time_settings():
     guide = (REPO / "project" / "publishing.md").read_text(encoding="utf-8")
-    for needle in ("Source: GitHub Actions", "Deployment branches", "`host`", "`showcase`", "pull request"):
+    for needle in ("Source: GitHub Actions", "Deployment branches", "`host`", "`main`", "pull request"):
         assert needle in guide, needle
