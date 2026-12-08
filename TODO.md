@@ -2,7 +2,8 @@
 
 ## In Progress
 - [ ] Metal tunnel in Duct Studio: owner to look at it (Duct Studio, restart the server) and say how it really meets the brick tunnel's end (900 x 980 inside against 1060 outside; floor height), and confirm the access hole diameter (450, good to +-100) in `project/duct-studio-scan-model-plan.md`
-- [ ] Metal tunnel in Duct Studio: face selection, dimension rows and Fusion export for imports (drawn only today)
+- [ ] Metal tunnel in Duct Studio: face selection and dimension rows for imports (drawn only today)
+- [ ] Fusion 360 export of the metal duct, stages A1 to A5 (`project/duct-studio-fusion-plan.md`)
 - [ ] Scan Studio: look at `scan/07_12_2026_clean.glb` in the viewer (it has no texture); if it looks right run `python -m scan_studio.clean --use` to switch `scan.yaml` to it, then re-extract the model (`project/duct-studio-scan-plan.md`, "Cleaning the scan")
 - [ ] Duct Studio scan: check the scan's scale against a known dimension, decide whether it shows the inside or outside of the duct, set `offset_mm` in `duct_studio/scan/scan.yaml` to line it up with the model, and export a raw point cloud (PLY or LAS) from the scan app (`project/duct-studio-scan-plan.md`)
 - [ ] Duct Studio: run the generated Fusion 360 script once in real Fusion and report what it says (`duct_studio/README.md`); enter the real duct data from scratch (the model in `duct_studio/model/duct.yaml` is now empty; describe parts in the Duct Studio chat)
