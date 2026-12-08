@@ -23,8 +23,10 @@ Choices:
 
 Not in this phase: the opening where the flue enters the tapered chimney (not cut today); STEP export.
 
-Done when the owner has run the script in Fusion without warnings. The mock cannot show that Fusion accepts the lofts,
-joins and cuts, or that the solids are right.
+**Status 2026-12-08:** A1 to A5 built and committed on branch `duct-fusion-metal`. Run in real Fusion the same day through its MCP server:
+all components built, 177 timeline items, none unhealthy. The owner still has to check the model itself.
+
+Done when the owner agrees the Fusion model matches the real duct.
 
 ## Phase B: flow simulation (later, needs its own go-ahead)
 
@@ -34,7 +36,8 @@ Duct Studio. Check: simulated P1 - P2 against logged values.
 Tap areas (owner, 2026-12-08):
 - **P1** (3177 mm along the metal duct, in the narrowing square): use the scan's section.
 - **P2** (3676 mm, in the throat): the scan's section there is not good. Either refine it, or use the owner's own figure,
-  a 690 mm circle. The 690 circle is the starting choice.
+  a 690 mm circle. The 690 circle is the starting choice. (For comparison, the scan's flow area measured at P2 was
+  0.307 m2, and at P1 0.926 m2.)
 
 Open questions:
 1. Is 690 mm the inside (flow) diameter or the outside? The model draws it as the outside (inside 680, 0.363 m2). As the

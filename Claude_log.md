@@ -588,3 +588,12 @@
 - Chat #28: the owner wanted the flue to have the same semicircle-on-box profile as the brick tunnel, not a 1060 square. `brick_flue` is now an arch_tube, 900 x 980 inside, wall 150, floor level; centreline follows z 470. Test added.
 - Chat #29: plotted the cross-section at each tap (`scan_studio/out/tap_sections.png`): P1 outer 943,620 / flow 925,898 mm2 at scan y -569, P2 outer 317,702 / flow 307,111 mm2 at y -70 (planes differ 7.8 % / 10.5 %, the P2 slab check is unusable: almost no points). Marked P1 and P2 in Duct Studio: `tunnel.tap_markers` moves the saved taps into the tunnel frame (u 3177 and 3676), `imports.py` places them, `world.js` draws a dot, a ring round the section and a label. Tests added.
 - Chat #30: the service (access) hole in the metal duct is closed but kept marked: `access.closed: true` in `tunnel.yaml` leaves the top wall whole and adds a green lid (`tunnel.cover_boxes`, 40 mm wider than the hole all round, one wall thick, on the outside) with a "SERVICE HATCH" label (`tunnel_model.js`, both studios). The lid has its own colour, whatever the metal material. `closed: false` brings the open hole back. Tests added.
+
+## 2026-12-08 - Fusion 360 export of the metal duct (branch duct-fusion-metal)
+- Owner: start with the Fusion work, as a multi-commit plan, and execute. Plan: `project/duct-studio-fusion-plan.md`.
+- New `duct_studio/fusion_metal.py`; `fusion_template.py` builds the shell (throat, grille slot), grille, corner plates, access cover and P1 / P2 circles; `imports.py` gives the placement to both the viewer and the export.
+- Fixed a likely fault: components are now created already in place instead of being moved afterwards (a parametric design can drop such a move). Not seen in real Fusion, only reasoned.
+- Owner on tap areas: P1 from the scan; the scan at P2 is not good, so refine it or use the 690 mm circle. Recorded for the flow simulation; `calc_pv` unchanged.
+- The tests check the geometry against the viewer's and the Fusion calls against a mock.
+- Real Fusion run through the owner's Fusion MCP server (127.0.0.1:27182), into a new unsaved design: all 11 components built, 177 timeline items none unhealthy, 30 dimensions driven by the 25 user parameters. README says how to connect Claude to it.
+- A `DuctStudio` script was also put in Fusion's Scripts folder (outside the repository).

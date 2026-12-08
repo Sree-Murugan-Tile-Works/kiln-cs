@@ -3,16 +3,17 @@
 ## In Progress
 - [ ] Metal tunnel in Duct Studio: owner to look at it (Duct Studio, restart the server) and say how it really meets the brick tunnel's end (900 x 980 inside against 1060 outside; floor height), and confirm the access hole diameter (450, good to +-100) in `project/duct-studio-scan-model-plan.md`
 - [ ] Metal tunnel in Duct Studio: face selection and dimension rows for imports (drawn only today)
-- [ ] Fusion 360 export of the metal duct, stages A1 to A5 (`project/duct-studio-fusion-plan.md`)
+- [ ] Flow simulation of the metal duct (Phase B in `project/duct-studio-fusion-plan.md`): owner's go-ahead, whether 690 mm is the inside or outside diameter, how the duct joins the brick tunnel
 - [ ] Scan Studio: look at `scan/07_12_2026_clean.glb` in the viewer (it has no texture); if it looks right run `python -m scan_studio.clean --use` to switch `scan.yaml` to it, then re-extract the model (`project/duct-studio-scan-plan.md`, "Cleaning the scan")
 - [ ] Duct Studio scan: check the scan's scale against a known dimension, decide whether it shows the inside or outside of the duct, set `offset_mm` in `duct_studio/scan/scan.yaml` to line it up with the model, and export a raw point cloud (PLY or LAS) from the scan app (`project/duct-studio-scan-plan.md`)
-- [ ] Duct Studio: run the generated Fusion 360 script once in real Fusion and report what it says (`duct_studio/README.md`); enter the real duct data from scratch (the model in `duct_studio/model/duct.yaml` is now empty; describe parts in the Duct Studio chat)
+- [ ] Fusion model: owner to check it against the real duct (built 2026-12-08, `duct_studio/README.md`)
 - [ ] Reflash the CM5's built-in storage with Raspberry Pi OS 64-bit (desktop), hostname `KILNpi`, user `admin`: owner ran Imager 2026-12-02, flash **not yet verified**; next: confirm J2 is removed, connect Ethernet, SSH in and run the checks in `project/hardware-overview.md` §11.5.1 "Verifying the flash"
 
 - [ ] Pi Wi-Fi (`LRL-Home`): static 192.168.1.230 on 2.4 GHz works but drops every few minutes (signal about -79 dBm); best-effort only, use Ethernet 192.168.100.20. Findings in `Claude_log.md` 2026-12-04. Optional: better signal (position, antenna, USB adapter) and a router-side reservation for .230
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
+- [x] Fusion 360 export of the metal duct, stages A1 to A5 (`project/duct-studio-fusion-plan.md`), commits f8f194f, 60befd5, 08f8edd, ee95cd0 and the docs commit; built in real Fusion through its MCP server, no unhealthy features (2026-12-08)
 - [x] Service hatch closed but marked (green lid + label, `access.closed` in `tunnel.yaml`), P1 / P2 marked in Duct Studio, flue given the tunnel's arch profile; full suite 1339 passed (2026-12-08)
 - [x] Rear corner plates (u 4240 and 5480), flow grille in the slot, brick flue (9100) and tapered brick chimney (1060 to 1000, 38.1 m assumed) added; 8 new tests, suite 1333 passed (2026-12-08). Owner to confirm: reference u 3850, inside vs outside sizes, chimney height, how the flue meets the chimney
 - [x] Corner plates (410 wide x 190 long at 45 degrees), metal material for the imported tunnel, and the brick `airlock` lining between the track and the tunnel (chat #23 to #25); tests `test_airlock.py`, plate tests in `test_tunnel.py`
