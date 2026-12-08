@@ -1,15 +1,17 @@
-"""The metal tunnel in the Fusion 360 script: its geometry against the viewer's."""
+"""The metal tunnel in the Fusion 360 script: its geometry against the viewer's, and the calls on a mocked Fusion."""
 import copy
+from unittest import mock
 
 import numpy as np
 import pytest
 
-from duct_studio.fusion_export import export_data
+from duct_studio.fusion_export import export_data, generate_script
 from duct_studio.fusion_metal import metal_data
 from duct_studio.imports import build_imports
 from duct_studio.server import DEFAULT_MODEL_DIR, SPEC_FILE
 from duct_studio.spec import load_spec
 from scan_studio.tunnel import grille_boxes, load_spec as load_tunnel, strip_boxes
+from tests.duct_studio.test_fusion_export import fusion  # noqa: F401 - the mocked adsk fixture
 
 FRAME = {"origin_mm": [0, 0, 0], "x": [-1, 0, 0], "y": [0, 0, 1], "z": [0, 1, 0]}
 
@@ -30,6 +32,28 @@ def world(frame, local):
 
 def prism_corners(prisms):
     return [[x, y, u] for p in prisms for x, y in p["points"] for u in (p["u0"], p["u1"])]
+
+
+def message(core):
+    return core.Application.get.return_value.userInterface.messageBox.call_args.args[0]
+
+
+def planes_report_their_offset(design, core):
+    """The script reads back where an offset plane landed; let the mocked planes answer with the offset asked for."""
+    comp = design.rootComponent.occurrences.addNewComponent.return_value.component
+    asked = []
+    core.ValueInput.createByString.side_effect = lambda text: text
+    comp.constructionPlanes.createInput.return_value.setByOffset.side_effect = lambda base, value: asked.append(value)
+
+    def add(_):
+        plane = mock.MagicMock()
+        number = asked[-1].removesuffix(" mm")
+        if asked[-1].endswith(" mm"):
+            plane.geometry.origin.x = plane.geometry.origin.y = plane.geometry.origin.z = float(number) * 0.1
+        return plane
+
+    comp.constructionPlanes.add.side_effect = add
+    return comp
 
 
 def test_the_frame_is_a_proper_rotation(duct):
@@ -91,3 +115,25 @@ def test_taps_are_placed_along_the_tunnel(tunnel):
     start = tunnel["start_scan_y"]
     data = metal_data("m", "metal", tunnel, FRAME, {"p1": [-22, start + 100, -511], "p2": None})
     assert data["taps"] == [{"name": "P1", "u": 100.0, "point": [0.0, 0.0]}]
+
+
+def test_script_builds_the_metal_duct(duct, fusion):  # noqa: F811
+    run, design, core, fusion_mod = fusion
+    comp = planes_report_their_offset(design, core)
+    run(generate_script(duct))
+    metal = export_data(duct)["metal"][0]
+    names = len(duct.parts) + 4 + bool(metal["taps"])          # shell, grille, corner plates, access cover (and taps)
+    assert design.rootComponent.occurrences.addNewComponent.call_count == names
+    assert "failed" not in message(core) and "Metal ducts: 1." in message(core)
+    operations = [c.args[-1] for c in comp.features.extrudeFeatures.createInput.call_args_list]
+    assert operations.count(fusion_mod.FeatureOperations.JoinFeatureOperation) >= len(metal["grille"]) - 1
+    assert len(operations) > len(metal["grille"]) + len(metal["plates"])
+
+
+def test_a_failing_loft_is_reported_and_the_grille_is_still_built(duct, fusion):  # noqa: F811
+    run, design, core, _ = fusion
+    comp = planes_report_their_offset(design, core)
+    comp.features.loftFeatures.add.side_effect = RuntimeError("boom")
+    run(generate_script(duct))
+    assert "metal_tunnel shell at 2860.0 mm: failed" in message(core)
+    assert "grille 1: failed" not in message(core)
