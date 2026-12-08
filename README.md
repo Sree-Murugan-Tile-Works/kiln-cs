@@ -16,8 +16,7 @@ https://sree-murugan-tile-works.github.io/kiln-cs/
 
 ## Branches
 
-- `showcase` - where the work and development happen.
-- `host` - production; changes only by a pull request from `showcase`. Merging it publishes the site.
+- `host` - production; changes only by a pull request from `main`. Merging it publishes the site.
 - `main` - the project's main line.
 
 See `.claude/CLAUDE.md` for the project overview and `TODO.md` for open tasks.

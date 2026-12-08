@@ -1,7 +1,7 @@
 # Publishes the browser-only simulation (tools/build_pages.py) to GitHub Pages.
 #
-# Branches:  `showcase` is where the work happens.  `host` is production: it only changes through a pull request
-# from `showcase`.  Every pull request to `host` runs the tests and a build; only a push to `host` deploys.
+# Branches:  `main` holds the work.  `host` is production: it only changes through a pull request
+# from `main`.  Every pull request to `host` runs the tests and a build; only a push to `host` deploys.
 #
 # One-time settings (repository Settings, needs an admin) are listed in project/publishing.md.
 name: Publish simulation

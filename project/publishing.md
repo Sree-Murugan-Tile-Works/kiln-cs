@@ -29,9 +29,10 @@ server, nothing to keep running, and every visitor has their own private simulat
 
 | Branch | Purpose |
 |---|---|
-| `showcase` | Where all work and development happens. |
-| `host` | Production. Changes only by a pull request from `showcase`. A push to `host` publishes the site. |
-| `main` | The project's main line, as before. |
+| `main` | The project's main line; work reaches it through feature branches. |
+| `host` | Production. Changes only by a pull request from `main`. A push to `host` publishes the site. |
+
+The separate `showcase` work branch was removed on 2026-12-09 (owner).
 
 Every pull request to `host` runs the whole test suite and a build (`.github/workflows/pages.yml`) but does not publish.
 Merging the pull request is the publish step. To roll back, revert the merge on `host`.
@@ -50,8 +51,8 @@ These cannot be done from the code; GitHub only lets repository admins change th
 
 ## Updating the live site
 
-1. Work and commit on `showcase`; run `python -m pytest` and preview with the build script.
-2. Open a pull request `showcase` → `host`. Wait for the check to pass.
+1. Get the work into `main`; run `python -m pytest` and preview with the build script.
+2. Open a pull request `main` → `host`. Wait for the check to pass.
 3. Merge it. The workflow publishes; the run shows the address.
 
 ## Things to know
@@ -66,6 +67,6 @@ These cannot be done from the code; GitHub only lets repository admins change th
 - The published pages are a snapshot of the code on `host`. The About page is a copy of the design documents and must be
   refreshed when they change.
 - The workflow runs the full test suite on Linux. The tests were written and run on Windows, so a first run on Linux may
-  show failures that never appeared here; fix them on `showcase` rather than skipping them.
+  show failures that never appeared here; fix them on `main` rather than skipping them.
 - Browsers needed: any recent Chrome, Edge, Firefox or Safari with WebAssembly and module workers. Checked so far only in
   headless Chrome on the dev machine, not on the real host and not on the other browsers.
