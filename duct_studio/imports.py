@@ -61,7 +61,8 @@ def place_import(spec: Spec, item: Import, tunnel_yaml=None) -> dict:
 
     placed = dict(model)
     placed["positions"] = move(model["positions"])
-    placed["strips"] = {"positions": move(model["strips"]["positions"]), "indices": model["strips"]["indices"]}
+    for key in ("strips", "grille"):
+        placed[key] = {"positions": move(model[key]["positions"]), "indices": model[key]["indices"]}
     start, end = model["attach"]["start"], model["attach"]["end"]
     placed["attach"] = {
         "start": {**start, "point_mm": (np.array(start["point_mm"]) @ turn.T + origin).round(1).tolist(),

@@ -578,3 +578,10 @@
 ## 2026-12-08 - Corner plates, metal import, brick airlock lining
 - Owner: corner plate is flat 410 wide x 190 long at 45 degrees across each corner; the part taken from the scan is metal; chat #23 to #25: close the opening between the track and the tunnel with a brick lining (airlock). Done: `tunnel.py` plates (`strips.width`), `material` on imports drawn with the model's metal (tunnel_model.js takes optional materials), `airlock` rect_tube in `duct.yaml` (152.8 long, 830 x 930 inside, wall 150 assumed). Tests added; docs updated.
 - Hardware impact: none.
+
+## 2026-12-08 - Rear corner plates, flow grille, brick flue and chimney
+- Owner (chat #26, #27): second set of 190 mm plates after the circle, first 390 mm then 1630 mm; a brick flue of the same size, 9100 mm; then a brick chimney 1060 square at the base, 1000 at the top; the flow grille (5 x 5 cells of 200, 190 long, 1060 tall, 1020 long) that goes into the slot. Owner said go ahead with my defaults.
+- `tunnel.yaml` / `tunnel.py`: new `rear_strips` (from_u 3850, offsets [390, 1630], 410 x 190; plates at u 4240 and 5480, matching the scan's torn patches) and `grille` (5 x 5, 200 cells, 5 mm dividers = grid exactly 1020, 1060 tall with a 20 mm bar above and below, as long as the slot). Model dict has `grille`; `tunnel_model.js` and `imports.py` draw and place it.
+- `duct.yaml`: `brick_flue` (rect_tube +y, 9100, 1060 inside, wall 150, from y = 18230) and `brick_chimney` (vertical, 1060 to 1000 inside, wall 150, 38100 high = 125 ft from the old notes, centred 680 past the flue's end); centreline extended. No opening is cut where the flue arrives (tapered tubes cannot take openings).
+- `test_empty_model` no longer forbids the words chimney, flue and 38100 (the owner has now given real parts). Tests: new `test_flue_chimney.py`, rear plate and grille tests in `test_tunnel.py`; full suite 1333 passed.
+- Assumed, to confirm: reference u 3850 for the 390 / 1630; 1060 taken as inside size for flue and chimney; wall 150; chimney height 38.1 m (docs also say 120 ft); grille centred on the centre line with 5 mm dividers. Hardware impact: none.

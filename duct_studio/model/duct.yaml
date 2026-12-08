@@ -73,6 +73,29 @@ parts:
     wall: 150                      # ASSUMED, like the other brick walls
     note: "Closes the wedge between the track's wall and the curved arch above the 530 mm straight side. Floor at the same level."
 
+  - id: brick_flue
+    label: Brick flue leading on from the metal duct to the chimney
+    kind: rect_tube
+    material: brick                # owner (chat #26): "another same dimension of brick flue for 9100 mm"
+    origin: [0, 18230, 530]        # centre of the start face: the metal duct's end (y = 12230 + 6000); 530 up so the inside floor is at the floor (z = 0)
+    axis: "+y"
+    length: 9100                   # owner
+    inside: [1060, 1060]           # ASSUMED: "same dimension" as the metal duct, taken as the INSIDE size (1060 x 1060)
+    wall: 150                      # ASSUMED, like the other brick walls
+    note: "Runs on from the end of the metal duct to the chimney's wall; the metal duct's inside is 1050 x 1050, so there is a 5 mm step."
+
+  - id: brick_chimney
+    label: Brick chimney, 1060 square at the base narrowing to 1000 at the top
+    kind: rect_tube
+    material: brick                # owner (chat #26): brick
+    origin: [0, 28010, 0]          # centre of the base: stands on the floor against the flue's end (y = 18230 + 9100 = 27330, plus the 150 wall and half of 1060)
+    axis: "+z"
+    length: 38100                  # ASSUMED 125 ft (38.1 m) from the older project notes, which also say 120 ft: owner to confirm
+    inside: [1060, 1060]           # owner: 1060 x 1060 at the base (taken as the INSIDE size)
+    inside_end: [1000, 1000]       # owner: 1000 x 1000 at the top
+    wall: 150                      # ASSUMED
+    note: "No opening is cut where the flue arrives: an opening cannot be cut in a tapered tube yet."
+
 openings:
   - id: tunnel_opening
     part: brick_track
@@ -105,7 +128,7 @@ imports:
     material: metal                 # steel, like the other metal parts
     attach: {part: tunnel, end: end}
     offset: [0, 0, 0]
-    note: "1060 mm square outside, 6000 mm long; the brick tunnel's inside is 900 x 980, so the metal duct is wider than the opening it meets."
+    note: "1060 mm square outside, 6000 mm long, with the grille in its slot and 4 + 4 corner plates; the brick tunnel's inside is 900 x 980, so the metal duct is wider than the opening it meets."
 
 # Flow path for the fly-through camera: a list of [x, y, z] points, for example
 # centerline:
@@ -116,3 +139,6 @@ centerline:
   - [1165, 595, 470]
   - [0, 595, 470]
   - [0, 12230, 470]
+  - [0, 18230, 525]
+  - [0, 28010, 525]
+  - [0, 28010, 38100]

@@ -141,7 +141,7 @@ def test_the_real_model_attaches_the_metal_tunnel_to_the_brick_tunnel():
     assert metal["id"] == "metal_tunnel" and metal["part"] == "tunnel" and metal["direction"] == [0, 1, 0]
     assert metal["material"] == "metal"
     assert metal["model"]["attach"]["start"]["point_mm"][1] == pytest.approx(12230, abs=0.2)
-    assert model["bounds"]["max"][1] == pytest.approx(12230 + 6000, abs=1)
+    assert model["bounds"]["max"][1] == pytest.approx(28010 + 680, abs=1)       # the far wall of the chimney, past the flue
     start = metal["origin_mm"]
     assert start[0] == 0 and start[2] == pytest.approx(525)
 

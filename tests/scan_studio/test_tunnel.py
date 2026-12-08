@@ -216,7 +216,7 @@ def test_each_plate_is_the_long_side_of_a_45_degree_triangle_with_the_walls(mode
 def test_the_real_plates_are_410_wide_and_190_long_at_820_then_1270():
     real = build_tunnel(load_spec())
     pos = np.array(real["strips"]["positions"]).reshape(-1, 3)
-    assert sorted(set(pos[:, 1])) == [820, 1010, 1270, 1460]
+    assert sorted(set(pos[:, 1])) == [820, 1010, 1270, 1460, 4240, 4430, 5480, 5670]
     one = pos[:8]
     face = one[one[:, 1] == 820][:, [0, 2]]
     assert np.linalg.norm(face[0] - face[2]) == pytest.approx(410, abs=0.2)
@@ -271,3 +271,54 @@ def test_a_broken_yaml_gives_a_readable_error(tmp_path):
 
 def test_the_analysis_route_has_nothing_before_it_is_run(client):
     assert client.get("/api/scan/tunnel/analysis.json").status_code == 404
+
+
+# ---------------------------------------------------------------- rear plates and the grille
+
+def test_rear_strips_are_placed_by_distance_from_a_reference():
+    built = build_tunnel(spec(strips=None, rear_strips={"from_u": 1900, "length": 50, "width": 120, "offsets": [100, 700]}))
+    pos = np.array(built["strips"]["positions"]).reshape(-1, 3)
+    assert len(pos) == 2 * 4 * 8
+    assert sorted(set(pos[:, 1])) == [2000, 2050, 2600, 2650]
+
+
+def test_rear_strips_must_lie_in_a_straight_square_part():
+    with pytest.raises(ScanError, match="rear_strips.*straight square"):
+        spec(rear_strips={"from_u": 1000, "length": 50, "width": 120, "offsets": [100]})
+    with pytest.raises(ScanError, match="rear_strips.offsets"):
+        spec(rear_strips={"from_u": 1900, "length": 50, "width": 120, "offsets": []})
+
+
+GRILLE = {"cells": 3, "cell": 40, "divider": 5, "height": 380}
+
+
+def test_the_grille_is_a_grid_of_equal_open_cells_in_the_slot():
+    built = build_tunnel(spec(grille=GRILLE))
+    pos = np.array(built["grille"]["positions"]).reshape(-1, 3)
+    grid = 3 * 40 + 2 * 5
+    assert sorted(set(pos[:, 1])) == [300, 400]                              # as long as the slot, 100
+    assert pos[:, 0].min() == -grid / 2 and pos[:, 0].max() == grid / 2     # the grid is centred across
+    assert pos[:, 2].min() == -190 and pos[:, 2].max() == 190               # the bars bring it to the full height
+    cells = [-grid / 2 + 40 * i + 5 * i for i in range(3)]
+    for edge in cells[1:]:                                                   # a divider starts after every cell but the last
+        assert (edge - 5) in set(pos[:, 0])
+    assert len(pos) == 8 * (2 + 2 * 2)                                       # two bars and 2 + 2 dividers
+
+
+def test_the_grille_needs_a_slot_and_fits_inside():
+    with pytest.raises(ScanError, match="needs a slot"):
+        spec(slot=None, grille=GRILLE)
+    with pytest.raises(ScanError, match="more than the"):
+        spec(grille={**GRILLE, "cell": 200})
+    with pytest.raises(ScanError, match="less than the grid"):
+        spec(grille={**GRILLE, "height": 100})
+    assert build_tunnel(spec(grille=None))["grille"]["indices"] == []
+
+
+def test_the_real_tunnel_has_the_owners_plates_and_grille():
+    built = build_tunnel(load_spec())
+    pos = np.array(built["strips"]["positions"]).reshape(-1, 3)
+    assert {4240, 4430, 5480, 5670} <= set(pos[:, 1])
+    grille = np.array(built["grille"]["positions"]).reshape(-1, 3)
+    assert grille[:, 0].max() - grille[:, 0].min() == 1020 and grille[:, 2].max() - grille[:, 2].min() == 1060
+    assert sorted(set(grille[:, 1])) == [255, 445]

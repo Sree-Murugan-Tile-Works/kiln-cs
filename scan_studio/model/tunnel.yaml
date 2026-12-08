@@ -40,6 +40,24 @@ strips:
   gap: 260
   count: 2
 
+# Corner plates on the far side of the throat (owner, 2026-12-08): the same kind of plate (410 wide, 190 long). "After the circle the
+# first one is 390 mm, then the next one is 1630": each distance counted from the end of the throat (ASSUMED reference u 3850, the
+# scan's step back to the square). The scan's torn patches at u 4240 and about 5420 agree with 3850 + 390 and + 1630.
+rear_strips:
+  from_u: 3850
+  offsets: [390, 1630]
+  length: 190
+  width: 410
+
+# Flow grille (owner, 2026-12-08): pushed into the slot to even out the flow. 5 x 5 open cells of 200 x 200, walls between them
+# 5 mm (= the metal wall, ASSUMED), which makes the grid exactly 1020 across and up; 190 long (the slot); 1060 tall in all.
+# ASSUMED: centred on the centre line, so a plain 20 mm bar closes it above and below the grid.
+grille:
+  cells: 5
+  cell: 200
+  divider: 5
+  height: 1060
+
 # Access hole for people: a circular hole in the TOP wall (owner). From the scan: the top plate bulges smoothly up by about
 # 120 mm over an oval patch about 360 wide and 450 to 500 long around u 2440, x about 45 in the scan (a dome the scan
 # makes over a hole). Taken as a circle of 450, 70 mm off the centre line (+x); the size is good to about +-60 mm.

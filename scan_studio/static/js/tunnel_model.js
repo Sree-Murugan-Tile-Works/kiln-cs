@@ -1,5 +1,5 @@
 // Draws the clean metal tunnel (GET /api/scan/tunnel.json, built by scan_studio/tunnel.py from model/tunnel.yaml).
-// All the geometry is made in Python: the shell with the openings already left out, and the corner strips. This file
+// All the geometry is made in Python: the shell with the openings already left out, and the corner strips and the flow grille. This file
 // only turns those lists into a three.js group, so it can be copied to Duct Studio as it is.
 //
 // Units and axes are the tunnel frame's: millimetres, origin on the centre line at the middle of the START face,
@@ -20,7 +20,7 @@ function surface(positions, indices, material) {
   return new THREE.Mesh(geometry, material);
 }
 
-/** A THREE.Group: the shell, the corner plates, and a line round each end of the tunnel. Scan Studio draws the shell translucent
+/** A THREE.Group: the shell, the corner plates, the grille, and a line round each end of the tunnel. Scan Studio draws the shell translucent
  *  (orange, over the scan); a caller that has its own materials (Duct Studio's metal) passes `shellMaterial` / `plateMaterial`. */
 export function buildTunnelModel(model, { opacity = 0.5, shellMaterial = null, plateMaterial = null } = {}) {
   const group = new THREE.Group();
@@ -29,6 +29,10 @@ export function buildTunnelModel(model, { opacity = 0.5, shellMaterial = null, p
     new THREE.MeshStandardMaterial({ color: SHELL_COLOR, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false })));
   if (model.strips.indices.length) {
     group.add(surface(model.strips.positions, model.strips.indices,
+      plateMaterial ?? new THREE.MeshStandardMaterial({ color: STRIP_COLOR, side: THREE.DoubleSide })));
+  }
+  if (model.grille && model.grille.indices.length) {       // the flow grille standing in the slot, same material as the plates
+    group.add(surface(model.grille.positions, model.grille.indices,
       plateMaterial ?? new THREE.MeshStandardMaterial({ color: STRIP_COLOR, side: THREE.DoubleSide })));
   }
   const n = model.ring_points;

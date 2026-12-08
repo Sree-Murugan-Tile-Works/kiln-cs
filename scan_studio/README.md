@@ -81,3 +81,5 @@ cannot confirm the corner plates.
 `server.py` (routes), `static/` (page, `viewer.js`, `scan_model.js`). All geometry is in Python; the page only draws.
 API: `/api/scan`, `/api/scan/mesh.glb`, `/points.<fmt>`, `/section`, `POST /move`, `/placement`, `/wall`,
 `GET|PUT /taps`, `/taps/report[.csv]`, `POST /extract`, `GET /model.json`.
+
+**Rear plates and flow grille.** `tunnel.yaml` also has `rear_strips` (plates at given distances after a reference point, `from_u` plus `offsets`) and `grille` (`cells`, `cell`, `divider`, `height`; it fills the slot). Both are drawn with the corner plates.

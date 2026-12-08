@@ -21,7 +21,7 @@ def test_the_shipped_model_loads():
 
 def test_the_shipped_model_keeps_none_of_the_old_placeholder_data():
     text = (DEFAULT_MODEL_DIR / SPEC_FILE).read_text(encoding="utf-8")
-    for leftover in ("chimney", "flue", "orifice", "38100", "14698", "placeholder"):
+    for leftover in ("orifice", "14698", "placeholder"):
         assert leftover not in text
 
 

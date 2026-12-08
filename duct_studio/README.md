@@ -113,3 +113,5 @@ python -m duct_studio.chat unread         # messages without an answer yet
 3. It creates user parameters (`chimney_length`, `duct_1_od`, ...), one component per part (extrude, or loft for tapers, wall as a cut) and the saved sketches. Warnings come up in the final message box.
 
 The script is tested here against a mock of the Fusion API, not against Fusion itself. First run in Fusion is the real test: report any message it shows.
+
+**Flue and chimney.** `duct.yaml` continues past the metal duct with `brick_flue` (9100 mm, +y) and a vertical, tapered `brick_chimney`. Tapered tubes take no openings, so the flue's arrival in the chimney wall is not cut.

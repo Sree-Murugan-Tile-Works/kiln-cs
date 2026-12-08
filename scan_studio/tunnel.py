@@ -9,7 +9,7 @@ The surface is the OUTER shell of the metal (the wall thickness is data, not dra
 along the tunnel, joined by quads. A ring blends between its neighbouring sections (square to circle, circle to
 circle), so the transition is smooth by construction. Openings (the grille slot, the access opening) are left out of
 the quad grid: stations are placed on their edges in length, and across the wall they snap to the nearest ring point
-(`realised` in the output says what was cut). Corner strips are small boxes inside the tunnel.
+(`realised` in the output says what was cut). Corner strips (two groups) and the flow grille in the slot are small boxes inside the tunnel.
 """
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ def check_spec(raw) -> dict:
     us = [s["u"] for s in spec["sections"]]
     if us[0] != 0 or us[-1] != spec["length"] or any(b <= a for a, b in zip(us, us[1:])):
         raise ScanError(f"sections: u must rise from 0 to the length {spec['length']:g}, got {us}")
-    for name in ("slot", "strips", "access"):
+    for name in ("slot", "strips", "rear_strips", "access", "grille"):
         spec[name] = raw.get(name)
     if spec["slot"] is not None:
         slot = spec["slot"]
@@ -107,14 +107,22 @@ def check_spec(raw) -> dict:
         strips = spec["strips"]
         spec["strips"] = {key: _number(strips.get(key), f"strips.{key}", True) for key in ("first_u", "length", "width", "gap")}
         spec["strips"]["count"] = int(_number(strips.get("count"), "strips.count", True))
-        legs = spec["strips"]["width"] / np.sqrt(2)           # the plate is the hypotenuse of a 45 degree triangle: both legs are this long
-        if legs >= spec["size"] / 2 - spec["wall"]:
-            raise ScanError(f"strips.width: a plate {spec['strips']['width']:g} wide needs {legs:.0f} mm of wall on each side, "
-                            f"more than half the inside of the tunnel")
         first = spec["strips"]["first_u"]
         last = first + spec["strips"]["count"] * spec["strips"]["length"] + (spec["strips"]["count"] - 1) * spec["strips"]["gap"]
-        if not _in_straight_square(spec, first, last):
-            raise ScanError(f"strips: from {first:g} to {last:g} mm they must lie in a straight square part of the tunnel {square_spans(spec)}")
+        _check_plates("strips", spec, spec["strips"]["width"], spec["strips"]["length"], [(first, last)])
+    if spec["rear_strips"] is not None:
+        rear = spec["rear_strips"]
+        offsets = rear.get("offsets")
+        if not isinstance(offsets, list) or not offsets:
+            raise ScanError("rear_strips.offsets: expected a list of distances from `from_u` to the start of each plate")
+        spec["rear_strips"] = {"from_u": _number(rear.get("from_u"), "rear_strips.from_u"), "length": _number(rear.get("length"), "rear_strips.length", True),
+                               "width": _number(rear.get("width"), "rear_strips.width", True),
+                               "offsets": [_number(v, f"rear_strips.offsets[{i}]") for i, v in enumerate(offsets)]}
+        rear = spec["rear_strips"]
+        starts = [rear["from_u"] + v for v in rear["offsets"]]
+        _check_plates("rear_strips", spec, rear["width"], rear["length"], [(a, a + rear["length"]) for a in starts])
+    if spec["grille"] is not None:
+        spec["grille"] = _check_grille(spec)
     for name in ("slot", "access"):
         feature = spec[name]
         if feature:
@@ -126,6 +134,33 @@ def check_spec(raw) -> dict:
         if a0 < b1 and b0 < a1:
             raise ScanError("slot and access overlap along the tunnel")
     return spec
+
+
+def _check_plates(name: str, spec: dict, width: float, length: float, spans: list) -> None:
+    """A corner plate is the hypotenuse of a 45 degree triangle (both legs `width / sqrt(2)`); every span must be in a straight square part."""
+    legs = width / np.sqrt(2)
+    if legs >= spec["size"] / 2 - spec["wall"]:
+        raise ScanError(f"{name}.width: a plate {width:g} wide needs {legs:.0f} mm of wall on each side, more than half the inside of the tunnel")
+    for start, end in spans:
+        if not _in_straight_square(spec, start, end):
+            raise ScanError(f"{name}: from {start:g} to {end:g} mm they must lie in a straight square part of the tunnel {square_spans(spec)}")
+
+
+def _check_grille(spec: dict) -> dict:
+    """The flow grille that is pushed into the slot: a frame `height` tall holding `cells` x `cells` open squares of `cell`
+    separated by `divider` thick walls. Its length along the tunnel is the slot's (it fills the slot)."""
+    raw = spec["grille"]
+    if not spec["slot"]:
+        raise ScanError("grille: needs a slot (the grille is pushed into it)")
+    grille = {"cells": int(_number(raw.get("cells"), "grille.cells", True)), "cell": _number(raw.get("cell"), "grille.cell", True),
+              "divider": _number(raw.get("divider"), "grille.divider", True), "height": _number(raw.get("height"), "grille.height", True)}
+    grille["grid"] = grille["cells"] * grille["cell"] + (grille["cells"] - 1) * grille["divider"]      # width and height of the grid
+    inside = spec["size"] - 2 * spec["wall"]
+    if grille["grid"] > inside:
+        raise ScanError(f"grille: the grid is {grille['grid']:g} mm across, more than the {inside:g} mm inside of the tunnel")
+    if grille["grid"] > grille["height"]:
+        raise ScanError(f"grille.height: {grille['height']:g} is less than the grid ({grille['grid']:g})")
+    return grille
 
 
 def square_spans(spec: dict) -> list:
@@ -234,23 +269,54 @@ def _plate(a, b, thickness_vector, u0, u1):
     return corners, [(q[0], q[1], q[2]) for q in quads] + [(q[0], q[2], q[3]) for q in quads]
 
 
+def _corner_plates(spec: dict, width: float, u0: float, u1: float) -> list:
+    """The four plates (one per inside corner) between u0 and u1: [(corners, faces)]."""
+    inner, leg = spec["size"] / 2 - spec["wall"], width / np.sqrt(2)
+    plates = []
+    for sx in (1, -1):
+        for sz in (1, -1):
+            on_side_wall, on_top_wall = (sx * inner, sz * (inner - leg)), (sx * (inner - leg), sz * inner)
+            inward = np.array([-sx, -sz]) / np.sqrt(2) * spec["wall"]       # the plate is one wall thick, on the tunnel side
+            plates.append(_plate(on_side_wall, on_top_wall, inward, u0, u1))
+    return plates
+
+
 def strip_boxes(spec: dict) -> list:
     """One flat plate across every inside corner, at 45 degrees: it is the long side of a triangle whose other two sides are
-    the walls (each `width / sqrt(2)` long), and it runs `length` along the tunnel. Returns [(corners, faces)]."""
-    strips = spec["strips"]
-    if not strips:
-        return []
-    inner, leg = spec["size"] / 2 - spec["wall"], strips["width"] / np.sqrt(2)
+    the walls (each `width / sqrt(2)` long), and it runs `length` along the tunnel. Two groups: `strips` (evenly spaced, near
+    the start) and `rear_strips` (at given distances after a reference point, on the far side of the throat). Returns [(corners, faces)]."""
     plates = []
-    for index in range(strips["count"]):
-        u0 = strips["first_u"] + index * (strips["length"] + strips["gap"])
-        u1 = u0 + strips["length"]
-        for sx in (1, -1):
-            for sz in (1, -1):
-                on_side_wall, on_top_wall = (sx * inner, sz * (inner - leg)), (sx * (inner - leg), sz * inner)
-                inward = np.array([-sx, -sz]) / np.sqrt(2) * spec["wall"]       # the plate is one wall thick, on the tunnel side
-                plates.append(_plate(on_side_wall, on_top_wall, inward, u0, u1))
+    strips, rear = spec["strips"], spec["rear_strips"]
+    if strips:
+        for index in range(strips["count"]):
+            u0 = strips["first_u"] + index * (strips["length"] + strips["gap"])
+            plates += _corner_plates(spec, strips["width"], u0, u0 + strips["length"])
+    if rear:
+        for offset in rear["offsets"]:
+            u0 = rear["from_u"] + offset
+            plates += _corner_plates(spec, rear["width"], u0, u0 + rear["length"])
     return plates
+
+
+def grille_boxes(spec: dict) -> list:
+    """The flow grille standing in the slot: [(corners, faces)] boxes, all `slot.length` long along the tunnel.
+    Across (x) and up (z) it is centred on the tunnel's centre line: `height` tall in all, a plain bar of what is left over
+    above and below the grid, and in between the grid: `cells` open squares with `divider` thick walls in both directions."""
+    grille = spec["grille"]
+    if not grille:
+        return []
+    u0, u1 = spec["slot"]["u_from"], spec["slot"]["u_from"] + spec["slot"]["length"]
+    half_grid, half_height = grille["grid"] / 2, grille["height"] / 2
+    boxes = []
+    for z0, z1 in ((half_grid, half_height), (-half_height, -half_grid)):         # the bars above and below the grid
+        if z1 > z0:
+            boxes.append(_box(-half_grid, half_grid, u0, u1, z0, z1))
+    pitch = grille["cell"] + grille["divider"]
+    for k in range(grille["cells"] - 1):                                               # the dividers between the cells
+        edge = -half_grid + grille["cell"] + k * pitch
+        boxes.append(_box(edge, edge + grille["divider"], u0, u1, -half_grid, half_grid))        # up and down (a wall across x)
+        boxes.append(_box(-half_grid, half_grid, u0, u1, edge, edge + grille["divider"]))        # side to side (a wall across z)
+    return boxes
 
 
 def _cut_by(spec: dict, u_mid: float, centroid_x: float, centroid_z: float) -> str | None:
@@ -268,6 +334,16 @@ def _cut_by(spec: dict, u_mid: float, centroid_x: float, centroid_z: float) -> s
             if start <= u_mid <= end and abs(along) <= access["across"] / 2:
                 return "access"
     return None
+
+
+def _flat_lists(boxes: list) -> dict:
+    """[(corners, faces)] as one {positions, indices} pair of flat lists (empty lists when there are no boxes)."""
+    positions, indices, offset = [], [], 0
+    for corners, faces in boxes:
+        positions.append(corners)
+        indices += [offset + v for face in faces for v in face]
+        offset += len(corners)
+    return {"positions": np.vstack(positions).round(1).ravel().tolist() if positions else [], "indices": indices}
 
 
 def build_tunnel(spec: dict) -> dict:
@@ -292,12 +368,8 @@ def build_tunnel(spec: dict) -> dict:
                     access_quads.append(quad)
                 continue
             indices += [a, c, b, b, c, d]       # counter-clockwise seen from outside: the normals point away from the centre line
-    boxes = strip_boxes(spec)
-    strip_positions, strip_indices, offset = [], [], 0
-    for corners, faces in boxes:
-        strip_positions.append(corners)
-        strip_indices += [offset + v for face in faces for v in face]
-        offset += len(corners)
+    strips = _flat_lists(strip_boxes(spec))
+    grille = _flat_lists(grille_boxes(spec))
     size = spec["size"]
     realised = {}
     for name in ("slot", "access"):
@@ -313,18 +385,19 @@ def build_tunnel(spec: dict) -> dict:
                       "note": "x across, y along the tunnel from the start face, z up; the origin is on the centre line at the start face"},
             "size_mm": size, "wall_mm": spec["wall"], "length_mm": spec["length"], "ring_points": count,
             "stations_mm": us, "positions": positions.round(1).ravel().tolist(), "indices": indices,
-            "strips": {"positions": np.vstack(strip_positions).round(1).ravel().tolist() if strip_positions else [], "indices": strip_indices},
+            "strips": strips, "grille": grille,
             "sections": spec["sections"], "slot": spec["slot"], "access": spec["access"], "strip_spec": spec["strips"],
+            "rear_strip_spec": spec["rear_strips"], "grille_spec": spec["grille"],
             "realised": realised,
             "attach": {"start": {"point_mm": [0.0, 0.0, 0.0], "normal": [0.0, -1.0, 0.0], "size_mm": size},
                        "end": {"point_mm": [0.0, spec["length"], 0.0], "normal": [0.0, 1.0, 0.0], "size_mm": size}}}
 
 
 def tunnel_mesh(model: dict) -> trimesh.Trimesh:
-    """The shell and the strips as one trimesh (tunnel frame, mm), for tests and exports."""
-    shell = trimesh.Trimesh(np.array(model["positions"]).reshape(-1, 3), np.array(model["indices"]).reshape(-1, 3), process=False)
-    strips = model["strips"]
-    if not strips["indices"]:
-        return shell
-    plates = trimesh.Trimesh(np.array(strips["positions"]).reshape(-1, 3), np.array(strips["indices"]).reshape(-1, 3), process=False)
-    return trimesh.util.concatenate([shell, plates])
+    """The shell, the corner plates and the grille as one trimesh (tunnel frame, mm), for tests and exports."""
+    meshes = [trimesh.Trimesh(np.array(model["positions"]).reshape(-1, 3), np.array(model["indices"]).reshape(-1, 3), process=False)]
+    for key in ("strips", "grille"):
+        part = model[key]
+        if part["indices"]:
+            meshes.append(trimesh.Trimesh(np.array(part["positions"]).reshape(-1, 3), np.array(part["indices"]).reshape(-1, 3), process=False))
+    return meshes[0] if len(meshes) == 1 else trimesh.util.concatenate(meshes)
