@@ -14,7 +14,7 @@ including the ones not yet answered. Nothing here has been built or checked on s
 | # | Topic | Status |
 |---|---|---|
 | D1 | Network security: Pi reachable from the company LAN, PLC not (Idea 3, Pi as gateway) | **decided** 2026-12-03 |
-| D2 | PID control moves back to the Pi, with a fallback when the Pi fails | **proposed** (owner raised it; fallback and questions open) |
+| D2 | PID control moves back to the Pi; when the Pi fails the PLC PID runs on a lookup-table flow | **decided** 2026-12-09 (details and questions still open, see D2.7) |
 | D3 | Sensors move to the process, all four loops 4-20 mA, shielded twisted pair | **decided** 2026-12-02, details in `connection-diagram.md` §3.4-§3.6 |
 
 Related files: `project/hardware-overview.md` §10 (architecture), `project/connection-diagram.md`
@@ -198,7 +198,7 @@ No default gateway on the control side: the Pi's default route stays on the comp
 
 ---
 
-## D2. PID control back on the Pi (proposed)
+## D2. PID control back on the Pi (decided 2026-12-09, see D2.7)
 
 The owner proposed moving the PID from the PLC back to the Pi, and asked what happens when the
 Pi fails. This reverses decision 8 of the 2026-11-14 log (`hardware-overview.md` §10.7), so it
@@ -291,6 +291,20 @@ map in `connection-diagram.md` §10 (block A would carry the demanded RPM, not t
 `.claude/CLAUDE.md` data-flow diagram; and the `fan-ctrl/plc.py` write path, which then
 writes RPM and heartbeat, close to the code that exists today. None of these is changed yet.
 
+### D2.7 Owner decision 2026-12-09 (**decided**)
+
+"PID on the Pi first. If the Pi fails, the PLC takes over the PID and the lookup table."
+
+- Normal running: Pi runs `calc_pv` and the PID, writes an RPM request and a heartbeat.
+- Pi failure (stale heartbeat): the PLC runs its own PIDAT on the lookup-table flow
+  (`hardware-overview.md` §10.6.1). This replaces the fallback order of 2026-12-03 (manual RPM
+  on the HMI first, table second) and answers Q-P0 and Q-P5.
+- The memory map for this design is `project/plc-memory-map.md`.
+- Still open: the takeover step (PIDAT has no bumpless transfer; proposed: keep the PLC PID
+  running on table flow all the time), who owns the setpoint (proposed: the Pi), whether the
+  kiln is attended during a failure (Q-P2 answers: attended 24 h but not reliable), hold time
+  before takeover (Q-P3), and the RPM path (Q-P4).
+
 ---
 
 ## D3. Sensors moved to the process (summary)
@@ -330,11 +344,11 @@ specification, scaling and loop-voltage check: `connection-diagram.md` §3.4-§3
 
 | # | Question | Status |
 |---|---|---|
-| Q-P0 | Is "PID on the Pi" decided, or still under discussion? | **open** |
+| Q-P0 | Is "PID on the Pi" decided, or still under discussion? | answered 2026-12-09: decided, PLC PID plus lookup table as fallback (D2.7) |
 | Q-P2 | Is the kiln attended 24 hours a day (decides whether Option A alone is enough)? | answered 2026-12-03: attended 24 h but cannot be relied on fully; Option A first, Option B second if possible |
 | Q-P3 | On Pi failure: hold the last RPM, drop to a fixed safe RPM, or hold a few minutes and then go safe? How long may a hold last (sets N and the safe-RPM delay)? | **open** |
 | Q-P4 | Does the RPM travel Pi to PLC to HMI to drive, or Pi to HMI to drive? | **open** |
-| Q-P5 | What happens to the existing PLC PID: removed, kept as a manual option, or left alone? | partly answered 2026-12-03: kept; whether it becomes the flow-table fallback is decided at the next step |
+| Q-P5 | What happens to the existing PLC PID: removed, kept as a manual option, or left alone? | answered 2026-12-09: kept, and it becomes the fallback, running on the lookup-table flow (D2.7) |
 
 The owner said on 2026-12-03 that the open questions will be answered later. Until then the
 documents treat them as open. Earlier open items (safe RPM value, timeouts, PLC-failure

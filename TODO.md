@@ -1,6 +1,7 @@
 # TODO
 
 ## In Progress
+- [ ] PLC memory map and PID-on-Pi design (decided 2026-12-09, `project/plc-memory-map.md`): get the CX-Programmer project (`.cxp`, or a text/PDF export) to fix the real D addresses; owner to answer setpoint owner, warm vs cold PLC PID at takeover, safe RPM, heartbeat timeout, RPM unit (Hz vs RPM); check ST support for the CP2E in CX-Programmer 9.81
 - [ ] Orifice-plate wording and model left in code: `fan-ctrl/config.py` descriptions of `c`, `a2`, `z`, the sim pages' labels, and `sim/` physics (`plate_beta`, `plate_cd`): decide whether to model the venturi-type nozzle (`project/hardware-overview.md` §2.1)
 - [ ] Metal tunnel in Duct Studio: owner to look at it (Duct Studio, restart the server) and say how it really meets the brick tunnel's end (900 x 980 inside against 1060 outside; floor height), and confirm the access hole diameter (450, good to +-100) in `project/duct-studio-scan-model-plan.md`
 - [ ] Metal tunnel in Duct Studio: face selection and dimension rows for imports (drawn only today)
@@ -170,3 +171,7 @@
 - [ ] Scan Studio: owner to mark the real P1 and P2 on the scan, measure the wall thickness (5 mm is a placeholder), and check the scan's scale against a known dimension
 - [ ] Scan Studio: add the extracted duct model (`scan_model.json` + `scan_model.js`) to Duct Studio (the owner said later)
 - [ ] Duct Studio: owner to confirm the plan 5 assumptions (hole 830 or 840 wide, the track's extent along the tunnel, wall thicknesses 150, floor slab) in `project/duct-studio-plan-5-side-junction.md`
+
+## Not Started (added 2026-12-09)
+- [ ] Cover part 2: confirm what the part is with the owner, then build a clean model (plates, ribs, round opening) and attach to part 1 (dimensions given by owner)
+- [ ] scan_studio.clean: make it work on 1M+ triangle scans with embedded textures (memory)

@@ -421,8 +421,8 @@ held end value reads Q several percent low).
 | 12 | HMI bridges the demanded RPM to the drive over Modbus | decided |
 | 13 | PLC fallback is a 2-D flow table over (P2/P1, T) | decided |
 | 14 | Network (2026-12-03): Pi reachable from the company LAN and the only gateway (two Ethernet ports); PLC on a physically separate control network with no route to the company LAN | decided (`network-and-control-decisions.md` D1) |
-| 15 | PID moves back to the Pi; on Pi failure the PLC falls back to a manual RPM on the HMI and/or a lookup table (2026-12-02/03). Would supersede decisions 8 and 13 | **proposed**, owner to confirm (`network-and-control-decisions.md` D2) |
-| 15a | Fallback order if decision 15 is confirmed (2026-12-03): manual RPM on the HMI first, lookup table second if possible; PLC PID is kept; Pi robustness ideas in `project/pi-robustness-plan.md` | owner choice, recorded |
+| 15 | PID moves back to the Pi; on Pi failure the PLC takes over the PID, running on the lookup-table flow (owner, 2026-12-09). Supersedes decision 8, and decision 11 for control (the Pi's flow write is kept for display and cross-check) | decided (`network-and-control-decisions.md` D2.7, memory map in `project/plc-memory-map.md`) |
+| 15a | Earlier fallback order (2026-12-03): manual RPM on the HMI first, lookup table second | superseded by 15 on 2026-12-09; Pi robustness ideas remain in `project/pi-robustness-plan.md` |
 | 16 | Sensors move to the process; all four loops 4-20 mA, shielded twisted pair, TxRail output to 4-20 mA (2026-12-02) | decided (`connection-diagram.md` §3.6) |
 
 ### 10.8 Execution plan (each phase has a gate)
@@ -449,7 +449,10 @@ must be stated in every change proposal (`CLAUDE-COMMON.md`).
   PLC runs the loop.
 - New: a table generator (from `calc_pv`), a heartbeat writer, and failure-drill tests.
 - Hardware addresses and FINS settings go in configuration, not in driver code.
-- **If decision 15 is confirmed (PID on the Pi):** the Pi-side PID is no longer simulation-only.
+- **Decision 15 (PID on the Pi, confirmed 2026-12-09):** sections 10.4 to 10.6 above still
+  describe the earlier PLC-PID design and are superseded where they differ. The Pi runs the
+  PID; the PLC PID with the table flow is the fallback. See `project/plc-memory-map.md`. The
+  Pi-side PID is no longer simulation-only.
   `plc.py` writes the demanded RPM and the heartbeat; the PLC passes the RPM on and switches
   to the fallback on a stale heartbeat. The heartbeat must be incremented only after a full
   successful PID pass. Details and options in `project/network-and-control-decisions.md` D2.
@@ -460,7 +463,7 @@ must be stated in every change proposal (`CLAUDE-COMMON.md`).
 
 - [ ] Safe RPM value; heartbeat and comms-loss timeouts.
 - [ ] Behaviour if the PLC itself fails.
-- [ ] Pi-to-PLC protocol (FINS/TCP is the candidate) and the PLC memory map for counts, flow, heartbeat, setpoint.
+- [ ] Pi-to-PLC protocol (FINS/TCP is the candidate). The memory map is drafted in `project/plc-memory-map.md` (2026-12-09); real D addresses wait for the PLC project.
 - [ ] ACS560 comms-loss values (safe frequency, timeout). The parameters and the default register map are now known (`connection-diagram.md` §5.2); the installed drive's settings are not.
 - [ ] How the speed leaves the PLC today, and exactly what the HMI writes to the drive today.
 - [ ] PLC PID constants and form (PIDAT, §12.7).

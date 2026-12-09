@@ -574,6 +574,9 @@ Pi
 
 ## 10. Draft Pi-to-PLC memory map **[P]**
 
+> **Superseded 2026-12-09** by `project/plc-memory-map.md`, written for the decision that the
+> PID runs on the Pi with the PLC PID as fallback. The draft below is kept as history.
+
 Addresses are placeholders until the PLC project shows which DM words are free. The layout is
 what matters: one contiguous block written by the Pi, one read by the Pi, so each scan is one
 FINS write and one or two FINS reads.

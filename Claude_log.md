@@ -617,3 +617,16 @@
 ## 2026-12-09 - Branch tidy-up
 - Merged pull request #6. Deleted the merged branches `docs-venturi-nozzle`, `duct-fusion-metal` and, on the owner's choice, `showcase` (local and GitHub). `host` stays as the publishing branch, now fed by a pull request from `main`.
 - Updated the publishing guide, README, CLAUDE.md, the workflow comment, TODO and the one test that named `showcase`. The site itself was not republished.
+
+## 2026-12-09 — Cover part 2 scan (data/Part 1.glb): cleaned, first geometry extraction
+- Unstaged `data/Part 1.glb` (60 MB, was staged by mistake) and added `*.glb` to `data/.gitignore`.
+- Copied it to `scan_studio/scan/part1/` (own folder + `scan.yaml`, git-ignored) so the duct scan config is untouched.
+- `scan_studio.clean` ran out of memory (embedded textures copied by `dump()`, then the edge-set statistics; Windows commit memory was ~0.8 GB free). Ran its steps (weld 1 mm, debris 1 %, holes <=24 edges, Taubin x5) one by one from a scratchpad script instead: 1,256,783 -> 1,194,726 triangles; far specks at X~1850 mm removed. Output `part1_clean.glb` (21 MB).
+- Extraction (`scan_studio/out/part1_model.json`, git-ignored): two parallel plates 619 mm apart (z -295 / +324), outlines of ~10 corners each, overall 1821 x 1529 x 1091 mm in the part frame. Looks like a triangular-plate hood with diagonal ribs and a round feature; NOT yet interpreted or turned into a model.
+- Open: smoothing moved the top ~20 mm (spike near the apex, check); no cleaner fix for the memory issue yet (the cleaner needs a lighter path for scans this size).
+
+## 2026-12-09 - PID on the Pi, PLC PID plus lookup table as fallback: memory map
+- Owner decision: PID runs on the Pi; if the Pi fails the PLC takes over the PID on the lookup-table flow. Supersedes the 2026-12-03 fallback order (manual RPM first).
+- Added `project/plc-memory-map.md`: Pi-written block (heartbeat, status, command, RPM request, flows, setpoint), PLC-written block (demanded RPM, status bits, table flow, drive status, counts copy), parameters, table area, Pi-side and PLC-side rules, open items. All D addresses are provisional placeholders.
+- Updated `network-and-control-decisions.md` (D2.7, Q-P0, Q-P5), `hardware-overview.md` (decision 15, 15a, section 10.9 note, open question) and `connection-diagram.md` section 10 (marked superseded). Sections 10.4 to 10.6 of the hardware overview still describe the older design; a note says where they are superseded.
+- No code changed. Open: real addresses need the `.cxp`; setpoint owner, takeover step, safe RPM, timeouts, RPM unit, ST support on the CP2E in CX-Programmer 9.81.
