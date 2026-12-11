@@ -3,3 +3,4 @@
 *.db-wal
 kiln_fan_cs.zip
 kiln_fan_cs/
+*.glb
