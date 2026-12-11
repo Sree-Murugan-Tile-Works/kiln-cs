@@ -636,3 +636,7 @@
 - Committed the new vendor manuals in `docs/Kiln CS Fan PID/`.
 - Read the TxRail-USB manual (section 6.2, Fig. 12, 16, 18): a thermocouple goes to TxRail 3 (+) / 4 (-), and the 4-20 mA loop goes to the AD041 current input (V IN and I IN linked).
 - Added `project/connection-diagram.md` 3.5.1, one open-items line and the source note. Open: thermocouple type, range, replace or add to the RTD.
+
+## 2026-12-12 - P1 and P2 current-loop wiring in the connection diagram
+- Added a per-channel wiring block to `project/connection-diagram.md` 3.4: P1 on IN1 and P2 on IN2, 24 V to the transmitter +, transmitter - to I INx linked to V INx, COMx to 0 V; notes on the shared supply, loop load and range code `10`.
+- Updated the open-items line and the 3.2 note. Open: the GEMS datasheet (2-wire or not, minimum supply voltage).

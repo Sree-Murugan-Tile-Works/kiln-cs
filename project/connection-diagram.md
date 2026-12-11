@@ -150,6 +150,7 @@ with the real one from the PLC program.
 | IN3 | T, gas temperature at the nozzle | Novus TxRail-USB (RTD input) | today 0-10 V (deck slide 1, code `01`); **to be changed to 4-20 mA [O]** | `10` after the change |
 | IN4 | Ambient temperature | unknown **[V]** | 4-20 mA **[O]** (owner: all four are 4-20 mA) | `10` **[V]** |
 
+All four channels are now current inputs, so each needs the `V IN` to `I IN` link (§3.4).
 The channel order is still the assumption above; only the signal types and the two pressure
 transmitters are new. Whether the P1/P2 order and the IN3/IN4 order match the PLC program is
 still to be read from the PLC.
@@ -186,6 +187,30 @@ Typical 2-wire loop, to be confirmed against the real transmitters:
 
 If the GEMS turns out to be 3-wire or 4-wire (separate supply and signal terminals), each
 transmitter needs a 3-core cable or a second pair instead of one pair **[V]**.
+
+**P1 and P2 on the AD041 (current inputs, 2-wire assumed [V], terminals [M] W471):**
+
+```
+ AD041 terminals   upper row:   I IN1  V IN2  COM2   I IN3  V IN4  COM4   AG
+                   lower row:   V IN1  COM1  I IN2   V IN3  COM3  I IN4   NC
+
+ P1 (IN1):  +24 V ----> P1 transmitter (+)
+            P1 transmitter (-) ----> I IN1 (upper row)  --link--  V IN1 (lower row)
+            COM1 (lower row) ----> 0 V of the same 24 V supply
+
+ P2 (IN2):  +24 V ----> P2 transmitter (+)
+            P2 transmitter (-) ----> I IN2 (lower row)  --link--  V IN2 (upper row)
+            COM2 (upper row) ----> 0 V of the same 24 V supply
+```
+
+- The link between `V INx` and `I INx` is what selects current mode on that channel; without
+  it the loop current is not read correctly. Fit it on both channels.
+- Both loops can share one 24 V supply. The four channels are not isolated from each other
+  (§3.1), so use one common 0 V and keep each loop on its own shielded twisted pair.
+- Loop resistance seen by the transmitter: about 250 ohm (AD041 input) plus cable, well
+  inside what a 24 V loop allows. Check the GEMS minimum supply voltage when the datasheet
+  is read **[V]**.
+- The range code for inputs 1 and 2 is `10` (4-20 mA) in CIO 102 (§3.3).
 
 Each transmitter's low-pressure port is open to the room, so the reading is gauge pressure
 (`process-description.md` §2).
@@ -563,7 +588,7 @@ joined to the drive's DGND/DCOM.
 Sensors and analog unit
 - [x] P1 and P2 transmitter make, model, range, output signal and supply: GEMS 5266250LBHT1C, ±250 Pa, 24 V DC, 4-20 mA (owner, 2026-12-02; datasheet still to be read).
 - [ ] GEMS datasheet: 2-wire or more, minimum supply voltage, whether 12 mA is zero pressure, model suffix meaning, fault current.
-- [ ] Which AD041 channel carries which signal; link fitted between V IN and I IN on current inputs.
+- [ ] Which AD041 channel carries which signal; link fitted between V IN and I IN on current inputs (P1 on IN1, P2 on IN2, and the T and ambient channels, §3.4).
 - [ ] Range codes written to CIO 102 / 103 in the PLC program; averaging on or off. Input 3 changes from `01` to `10` with the TxRail change.
 - [ ] Position of the AD041 in the expansion chain (confirms CIO 2-5).
 - [ ] TxRail: switch the output from 0-10 V to 4-20 mA (USB software, wiring, AD041 range code, scaling), then check programmed range, failure direction, probe type.
