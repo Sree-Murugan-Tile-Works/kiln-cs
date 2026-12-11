@@ -630,3 +630,9 @@
 - Added `project/plc-memory-map.md`: Pi-written block (heartbeat, status, command, RPM request, flows, setpoint), PLC-written block (demanded RPM, status bits, table flow, drive status, counts copy), parameters, table area, Pi-side and PLC-side rules, open items. All D addresses are provisional placeholders.
 - Updated `network-and-control-decisions.md` (D2.7, Q-P0, Q-P5), `hardware-overview.md` (decision 15, 15a, section 10.9 note, open question) and `connection-diagram.md` section 10 (marked superseded). Sections 10.4 to 10.6 of the hardware overview still describe the older design; a note says where they are superseded.
 - No code changed. Open: real addresses need the `.cxp`; setpoint owner, takeover step, safe RPM, timeouts, RPM unit, ST support on the CP2E in CX-Programmer 9.81.
+
+
+## 2026-12-11 - Thermocouple wiring in the connection diagram
+- Committed the new vendor manuals in `docs/Kiln CS Fan PID/`.
+- Read the TxRail-USB manual (section 6.2, Fig. 12, 16, 18): a thermocouple goes to TxRail 3 (+) / 4 (-), and the 4-20 mA loop goes to the AD041 current input (V IN and I IN linked).
+- Added `project/connection-diagram.md` 3.5.1, one open-items line and the source note. Open: thermocouple type, range, replace or add to the RTD.

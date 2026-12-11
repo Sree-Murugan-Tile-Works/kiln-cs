@@ -235,6 +235,31 @@ below 3.2 mA (§8 item 1).
   Gain: wire-break detection (§8 item 2). Do the USB configuration with the RTD not connected
   to the process (no isolation, see above).
 
+#### 3.5.1 Thermocouple input instead of the RTD **[M]** manual Fig. 12 and 16, **[P]** use here, **[V]** type and range
+
+The TxRail-USB also takes a thermocouple (types J, K, R, S, T, N, E, B). The thermocouple never
+goes to the PLC directly: it goes to the TxRail, and the TxRail's 4-20 mA loop goes to the AD041.
+
+```
+ thermocouple +  ----> TxRail 3 (+)
+ thermocouple -  ----> TxRail 4 (-)        terminals 1 and 2 not used (they are for RTD leads)
+
+ 4-20 mA loop (same as the RTD case above):
+     +24 V ----> TxRail 5 (+)      TxRail 6 (-) ----> AD041 V IN3 + I IN3 (linked)      COM3 ----> 0 V
+```
+
+- Use thermocouple wire or matching extension cable right to terminals 3 and 4; a copper
+  joint on the way adds a cold junction error. The TxRail compensates its own cold junction
+  (under 1 degC extra error), so keep it out of strong heat and draughts.
+- Sensor type and temperature range are set in SigNow or TxConfig II over USB. The range
+  must not exceed the sensor's maximum range; accuracy is based on the sensor's full range.
+- The 4-20 mA checklist of 3.5 applies unchanged: AD041 range code `10` for the channel,
+  TxRail output type 4-20 mA, `eng_min/max` equal to the TxRail's programmed span.
+- Same isolation warning: no isolation between input, output and USB, so do not plug in the
+  USB cable with the thermocouple in the process unless the loop is powered as in manual Fig. 2.
+- Open **[V]**: whether this replaces the RTD or adds a sensor, the thermocouple type, the
+  range, and the wire run length.
+
 ### 3.6 Sensor relocation and field cabling (decided 2026-12-02 **[O]**, specification **[P]**)
 
 The pressure transmitters and the RTD move from the control unit to the process, close to the
@@ -542,6 +567,7 @@ Sensors and analog unit
 - [ ] Range codes written to CIO 102 / 103 in the PLC program; averaging on or off. Input 3 changes from `01` to `10` with the TxRail change.
 - [ ] Position of the AD041 in the expansion chain (confirms CIO 2-5).
 - [ ] TxRail: switch the output from 0-10 V to 4-20 mA (USB software, wiring, AD041 range code, scaling), then check programmed range, failure direction, probe type.
+- [ ] Thermocouple on the TxRail (3.5.1): replace the RTD or add a sensor, thermocouple type, programmed range, extension-wire run.
 - [ ] Field cabling: run length per loop, cable and jacket type chosen, TxRail enclosure or head-mount, shield terminated at the panel only.
 - [ ] Sign of P1 and P2 in normal running (positive or suction), with typical values.
 - [ ] Ambient temperature sensor: type, location, channel.
@@ -625,7 +651,7 @@ In `project/reference-docs/`. Files marked *new* were downloaded on 2026-11-16.
 | `cMT3072XH2_Datasheet_ENG_20240619.pdf`, `GMEC72X2N_cMT3072X2_XH2_Installation_20240619.pdf` | Weintek XH2 datasheet and installation sheet | owner's Drive |
 | `HMI PLC Connection Guide OMRON_CJ_CS_CP_Ethernet_FINS_TCP.pdf` | Weintek to Omron FINS/TCP setup | owner's Drive |
 | `Chapter-43-JS-Object-and-JS-Library-UserManual-eng.pdf` | Weintek JS object chapter | owner's Drive |
-| `manual_txrail_usb_transmitter_4-20ma_v20x_g_en.pdf` | Novus TxRail-USB manual | owner's Drive |
+| `manual_txrail_usb_transmitter_4-20ma_v20x_g_en.pdf` | Novus TxRail-USB manual (thermocouple wiring: section 6.2.4, Fig. 16; outputs: Fig. 18) | owner's Drive, `docs/Kiln CS Fan PID/` |
 
 Not found online: the ACS560 quick installation guide as an official download (the hardware
 and firmware manuals cover its content), an official Weintek datasheet for the discontinued

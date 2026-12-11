@@ -15,6 +15,7 @@
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
+- [x] `project/connection-diagram.md` 3.5.1: thermocouple wiring through the TxRail-USB to the AD041 current input (2026-12-11); thermocouple type, range and whether it replaces the RTD still open
 - [x] Copied the "Kiln PLC and HMI Prep" learning artifact to `learning/kiln-prep/` (local only, git-ignored: it holds manual and book page images and the repo is public); all PDFs were already tracked (2026-12-08)
 - [x] Fusion 360 export of the metal duct, stages A1 to A5 (`project/duct-studio-fusion-plan.md`), commits f8f194f, 60befd5, 08f8edd, ee95cd0 and the docs commit; built in real Fusion through its MCP server, no unhealthy features (2026-12-08)
 - [x] Service hatch closed but marked (green lid + label, `access.closed` in `tunnel.yaml`), P1 / P2 marked in Duct Studio, flue given the tunnel's arch profile; full suite 1339 passed (2026-12-08)
