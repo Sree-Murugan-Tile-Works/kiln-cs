@@ -690,3 +690,8 @@
 - `project/connection-diagram.md`: terminal names in L5, L11, L12, 6.1, 6.3 and 6.4; new 6.5 (terminals and commons, wiring table); new pitfall 27; checklist items. `TODO.md` updated.
 - Open: which `COM` serves 100.00, 100.02 and the CIO 101 outputs was read from a drawing, so it is marked to verify on the unit; panel 24 V supply source and capacity.
 - Desktop image `kiln-connection-diagram.png` redrawn with the terminal names and the 24 V feeds.
+
+## 2026-12-12 - Commons drawn as real connections (panel 24 V supply)
+- Owner: show the input and output commons as connections. Source of the 24 V: the panel supply (not the drive's X2:10).
+- Desktop image `kiln-connection-diagram.png`: new "Panel 24 V supply" box with wires from +24 V to the two output `COM(+)` terminals (for `00` and `02`, mapping still to verify on the unit) and to the drive RO3 common, and from 0 V to the PLC input `COM` and to the drive DGND. The free-text notes it replaces were removed.
+- `project/connection-diagram.md` 6.4: the text picture lists the same five connections.
