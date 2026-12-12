@@ -1,6 +1,6 @@
 # Nozzle flow from geometry, and the CFD set-up
 
-Status: stage 1 (analysis script) and stage 2 (WSL + OpenFOAM install) done on 2026-12-12; stage 3 (the CFD case) waits for the owner's review of this page.
+Status: stage 1 (analysis script), stage 2 (WSL + OpenFOAM install) and stage 3 (the CFD runs, `cfd/`) done on 2026-12-12. Stage 3 plan: `project/nozzle-cfd-plan.md`; results: `project/nozzle-cfd-results.md` (C = 0.72, flat with flow, very sensitive to the P2 tap position).
 
 ## 1. Why
 
@@ -60,6 +60,8 @@ Done on 2026-12-12 on the Windows 11 laptop (31 GB RAM, 22 logical CPUs, 288 GB 
 
 Not installed: ParaView or any viewer (pressure at the taps can be read with `foamToVTK` or `postProcess`), `gmsh`. Nothing in the repo depends on WSL; the analysis script and all tests run on Windows alone.
 
-## 5. Next: stage 3, the CFD case (not started)
+## 5. Stage 3, the CFD case (done, see `project/nozzle-cfd-results.md`)
+
+The original outline, kept for the record:
 
 Export the tunnel model to STL, mesh with `snappyHexMesh`, run `simpleFoam` with k-omega SST at several flow rates, read the pressure at the P1 and P2 tap positions, and report C against Reynolds number for both throat variants. First a simplified axisymmetric version to check the set-up, then the full 3D tunnel. Open: whether to include the grille, corner plates and access hole; the step back to the square after the throat sets where the outlet may be placed.

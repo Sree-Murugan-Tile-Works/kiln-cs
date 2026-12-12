@@ -1,6 +1,6 @@
-# Nozzle CFD, stage 3 plan (draft for review)
+# Nozzle CFD, stage 3 plan
 
-Status: DRAFT 2026-12-12, nothing built. Follows `project/nozzle-cfd.md` (stage 1 analysis and stage 2 install, commit 23fabc2). Per the working agreement this plan is reviewed first; only then is it implemented in one pass on the owner's go-ahead.
+Status: BUILT AND RUN 2026-12-12 on the owner's go-ahead (defaults used for the two open questions: uniform inlet with the validation case kept). Results: `project/nozzle-cfd-results.md`; code: `cfd/` (`cfd/README.md`). Steps 3a to 3e were run; 3f was partly run (mesh levels 80 to 40 mm and tap position; the 30 mm mesh crashed the WSL VM twice and the inlet-profile test was not run). Follows `project/nozzle-cfd.md` (stage 1 analysis and stage 2 install, commit 23fabc2).
 
 ## 1. Goal
 

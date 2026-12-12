@@ -679,3 +679,10 @@
 - Hardware: NVIDIA RTX 1000 Ada (visible in WSL), Intel Arc and an Intel AI Boost NPU. OpenFOAM 12 is CPU-only, so CPU cores only.
 - `tools/nozzle_analysis.py` and its tests now treat 690 mm as inside (outline 700 mm): A2 0.374 m2, beta 0.648, E 1.102, K 11.40. Tests 21 passed. `tunnel.yaml` not changed (it would change the Duct Studio model).
 - Docs updated: `project/nozzle-cfd.md` table and text, `project/nozzle-cfd-plan.md` section 7 (answers), `TODO.md`.
+
+## 2026-12-12 - Nozzle CFD stage 3 built and run
+- Owner's go-ahead for stage 3. Built `cfd/` (geometry builder for the inside flow domain, wedge and snappyHexMesh case writers, WSL runner, post-processing, `run_case` CLI with `collect`) and `tests/cfd` (45 tests, none needs WSL). Defaults used for the two open questions: uniform inlet, validation case kept.
+- Runs (OpenFOAM 12, steady incompressible RANS, k-omega SST, 12 cores, about 30 min per 1M-cell case): validation Venturi C 0.977 to 0.981 against published 0.995 (-1.4 to -1.8 %, reference values from memory); equivalent round nozzle C 0.749; full 3D clean tunnel C 0.722 (ring 0.727) at three flows, flat; with plates and grille 0.719; mesh 60 mm 0.713, 40 mm 0.722.
+- Main finding: the P2 tap (scan u = 3676 mm) sits at the wall-pressure minimum right behind the throat entrance, so C moves about 10 % for a 25 mm move of the tap (0.71 at 3675, 0.85 at 3700, about 0.89 at 3750). Legacy `a2` equals the 690 mm throat area to 0.6 % and legacy `c` = 0.7 is close to the CFD C; the logged flow is 15.8 times the true flow in m3/s.
+- Mesh sensitivity at 3.2 m3/s: 80 mm 0.738, 60 mm 0.713, 50 mm 0.713, 40 mm 0.722 (0.24 to 1.0 million cells), about +-1.5 %. Two 30 mm attempts (2.4 million cells) ended when the WSL VM shut down during snappyHexMesh's snap stage (peak memory about 4 GB, no OpenFOAM error, cause unknown); not retried.
+- Not done: inlet-profile test, other turbulence model or transient run, rounded-throat variant, service hole open. `calc_pv` untouched. Results in `project/nozzle-cfd-results.md`; `TODO.md` updated.

@@ -1,7 +1,7 @@
 # TODO
 
 ## In Progress
-- [ ] Nozzle CFD (`project/nozzle-cfd.md`; stage 3 plan DRAFT in `project/nozzle-cfd-plan.md`, owner decisions recorded in its section 7, still open: inlet and validation case): stage 3, export the tunnel to STL, mesh with `snappyHexMesh`, run `simpleFoam` (k-omega SST) at several flow rates for both throat values (690 and the scan's 622.6 outline), read P1 / P2 at the taps and report C against Reynolds number; waits for the owner's review of the analysis; owner to say which throat diameter is the real flow diameter
+- [ ] Nozzle CFD follow-ups (`project/nozzle-cfd-results.md` section 9): owner to measure the real P2 tap position (distance from the throat start and from the step back) and say whether the throat entrance is sharp or rounded, because C changes about 10 % for a 25 mm move of the tap; decide whether a tap in the flat part of the throat is wanted; check the validation reference values against a copy of ISO 5167-4; decide what to use the C = 0.72 result for
 - [ ] PLC memory map and PID-on-Pi design (decided 2026-12-09, `project/plc-memory-map.md`): get the CX-Programmer project (`.cxp`, or a text/PDF export) to fix the real D addresses; owner to answer setpoint owner, warm vs cold PLC PID at takeover, safe RPM, heartbeat timeout, RPM unit (Hz vs RPM); check ST support for the CP2E in CX-Programmer 9.81
 - [ ] Orifice-plate wording and model left in code: `fan-ctrl/config.py` descriptions of `c`, `a2`, `z`, the sim pages' labels, and `sim/` physics (`plate_beta`, `plate_cd`): decide whether to model the venturi-type nozzle (`project/hardware-overview.md` §2.1)
 - [ ] Metal tunnel in Duct Studio: owner to look at it (Duct Studio, restart the server) and say how it really meets the brick tunnel's end (900 x 980 inside against 1060 outside; floor height), and confirm the access hole diameter (450, good to +-100) in `project/duct-studio-scan-model-plan.md`
@@ -16,6 +16,7 @@
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
+- [x] Nozzle CFD, stage 3 (`cfd/`, `project/nozzle-cfd-results.md`, 45 tests in `tests/cfd`): validation Venturi within 1.4 to 1.8 % of the published C, tunnel clean C = 0.722 (ring average 0.727), flat over throat Re 1.4e5 to 3.0e5; plates and grille -0.4 %; mesh and tap-position sensitivity; legacy `a2` is the throat area to 0.6 % and legacy `c` = 0.7 is close to the CFD C; the logged flow is 15.8 times the true m3/s (2026-12-12)
 - [x] Nozzle flow from geometry: `tools/nozzle_analysis.py` (derives `Q = C * A2 * E * sqrt(...)`, areas at the taps for both throat values, lumped factor K against the 12 logged golden rows) with 21 tests in `tests/tools/test_nozzle_analysis.py`; K is 11.4 (690 inside) or 15.0 (scan 622.6), flat to 0.3 %, so the logs cannot give C (2026-12-12)
 - [x] WSL Ubuntu 24.04 and OpenFOAM 12 (Foundation apt repo) installed and checked with the pitzDaily tutorial; steps in `project/nozzle-cfd.md` section 4 (2026-12-12)
 - [x] `project/connection-diagram.md` 3.4: P1 and P2 current-loop wiring on the AD041 with terminal pins (2026-12-12); GEMS 2-wire assumption still to confirm against its datasheet
