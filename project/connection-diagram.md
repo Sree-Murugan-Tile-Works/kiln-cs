@@ -1,5 +1,7 @@
 # Connection Diagram and Wiring Reference
 
+The picture of the four devices with their real terminal layouts is `project/connection-diagram.svg` (editable vector source; terminal names from W613, W471, the ACS560 hardware manual and the cMT3072XH installation sheet). Per the drive manual terminal table, RO3 is 25 RO3C, 26 RO3A, 27 RO3B.
+
 Written 2026-11-16 from a review of every document in `project/reference-docs/`, the owner's
 deck `docs/Kiln CS Fan PID.pdf`, and the project docs. It covers the architecture agreed on
 2026-11-14 (`hardware-overview.md` §10): the PLC, HMI and drive stay, a Raspberry Pi 5 Compute
@@ -511,7 +513,7 @@ replacement.
    panel +24 V --> output `COM(+)` serving `02`            (power for the start/stop output)
    panel 0 V   --> input `COM`                             (common for input `10`)
    panel 0 V -------------------------------------->    11  DGND (and 12 DCOM)                  (common)
-   panel +24 V ------------------------------------>    26  RO3 common [V]   (feeds the fault contact to input `10`)
+   panel +24 V ------------------------------------>    25  RO3C common      (feeds the fault contact; 27 RO3B is the normally open contact to input `10`, A/B naming [V])
 ```
 
 | Signal | PLC side | Drive side | Notes |
