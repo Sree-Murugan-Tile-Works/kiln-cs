@@ -695,3 +695,8 @@
 - Owner: show the input and output commons as connections. Source of the 24 V: the panel supply (not the drive's X2:10).
 - Desktop image `kiln-connection-diagram.png`: new "Panel 24 V supply" box with wires from +24 V to the two output `COM(+)` terminals (for `00` and `02`, mapping still to verify on the unit) and to the drive RO3 common, and from 0 V to the PLC input `COM` and to the drive DGND. The free-text notes it replaces were removed.
 - `project/connection-diagram.md` 6.4: the text picture lists the same five connections.
+
+## 2026-12-12 — Connection diagram redrawn with the real terminal layouts
+- Redrew the connection diagram as vector art with the four devices laid out like the manuals: CP2E-N30DT1-D input and output blocks (W613), CP1W-AD041 terminal rows (W471), ACS560 control terminals X5, X2/X3, X6-X8, X4 (hardware manual) and the cMT3072XH CON A D-sub (installation sheet).
+- Editable source is now in the repo: `project/connection-diagram.svg`; the PNG on the Desktop is a render of it. No manual page images were copied (public repo).
+- Found in the drive manual that RO3 is 25 RO3C, 26 RO3A, 27 RO3B: corrected the fault wiring to 25 common (+24 V) and 27 (normally open, A/B naming still to verify) to PLC input `10`.

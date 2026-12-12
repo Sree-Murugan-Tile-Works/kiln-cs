@@ -1,0 +1,373 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1160" width="1800" height="1160" font-family="Segoe UI, Arial, sans-serif">
+<rect width="1800" height="1160" fill="#ffffff"/>
+<text x="40" y="26" font-size="19" font-weight="bold" text-anchor="start" fill="#222">Kiln fan control: connection diagram with the real terminal layouts (2026-12-12)</text>
+<rect x="60" y="90" width="280" height="90" rx="4" fill="#f3f6fb" stroke="#555" stroke-width="1.4"/>
+<text x="76" y="114" font-size="14" font-weight="bold" text-anchor="start" fill="#222">Raspberry Pi 5 CM (new)</text>
+<text x="76" y="134" font-size="12" font-weight="normal" text-anchor="start" fill="#222">calc_pv · heartbeat · logging</text>
+<text x="76" y="152" font-size="12" font-weight="normal" text-anchor="start" fill="#222">Flask dashboard · 192.168.100.20 on LAN 2</text>
+<text x="76" y="170" font-size="11" font-weight="normal" text-anchor="start" fill="#666" font-style="italic">Never writes to the drive</text>
+<rect x="90" y="82" width="40" height="16" rx="2" fill="#dbe8ff" stroke="#1f6feb" stroke-width="1.6"/>
+<text x="110" y="94" font-size="9" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">LAN 1</text>
+<rect x="270" y="172" width="40" height="16" rx="2" fill="#dbe8ff" stroke="#1f6feb" stroke-width="1.6"/>
+<text x="290" y="184" font-size="9" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">LAN 2</text>
+<rect x="420" y="90" width="560" height="150" rx="4" fill="#f3f6fb" stroke="#555" stroke-width="1.4"/>
+<text x="440" y="114" font-size="14" font-weight="bold" text-anchor="start" fill="#222">Weintek cMT3072XH HMI (stays)</text>
+<text x="440" y="134" font-size="12" font-weight="normal" text-anchor="start" fill="#222">operator panel · PLC-to-drive bridge</text>
+<text x="440" y="154" font-size="12" font-weight="normal" text-anchor="start" fill="#222">LAN1 192.168.16.19 · LAN2 192.168.100.1</text>
+<text x="440" y="174" font-size="12" font-weight="normal" text-anchor="start" fill="#222">Modbus master to the drive, the only one</text>
+<text x="440" y="194" font-size="11" font-weight="normal" text-anchor="start" fill="#666" font-style="italic">Needs a stop button for CIO 100.02</text>
+<rect x="480" y="82" width="40" height="16" rx="2" fill="#dbe8ff" stroke="#1f6feb" stroke-width="1.6"/>
+<text x="500" y="94" font-size="9" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">LAN1</text>
+<rect x="540" y="232" width="40" height="16" rx="2" fill="#dbe8ff" stroke="#1f6feb" stroke-width="1.6"/>
+<text x="560" y="244" font-size="9" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">LAN2</text>
+<polygon points="772,152 912,152 902,214 782,214" fill="#eceff4" stroke="#555" stroke-width="1.4"/>
+<circle cx="790" cy="170" r="8" fill="#e6dcfb" stroke="#111" stroke-width="2"/>
+<text x="790" y="174" font-size="10" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">5</text>
+<circle cx="815" cy="170" r="8" fill="#fff" stroke="#888" stroke-width="1"/>
+<text x="815" y="174" font-size="10" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">4</text>
+<circle cx="840" cy="170" r="8" fill="#fff" stroke="#888" stroke-width="1"/>
+<text x="840" y="174" font-size="10" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">3</text>
+<circle cx="865" cy="170" r="8" fill="#e6dcfb" stroke="#111" stroke-width="2"/>
+<text x="865" y="174" font-size="10" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">2</text>
+<circle cx="890" cy="170" r="8" fill="#e6dcfb" stroke="#111" stroke-width="2"/>
+<text x="890" y="174" font-size="10" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">1</text>
+<circle cx="802" cy="196" r="8" fill="#fff" stroke="#888" stroke-width="1"/>
+<text x="802" y="200" font-size="10" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">9</text>
+<circle cx="827" cy="196" r="8" fill="#fff" stroke="#888" stroke-width="1"/>
+<text x="827" y="200" font-size="10" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">8</text>
+<circle cx="852" cy="196" r="8" fill="#fff" stroke="#888" stroke-width="1"/>
+<text x="852" y="200" font-size="10" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">7</text>
+<circle cx="877" cy="196" r="8" fill="#fff" stroke="#888" stroke-width="1"/>
+<text x="877" y="200" font-size="10" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">6</text>
+<text x="842" y="230" font-size="9" font-weight="normal" text-anchor="middle" fill="#555">CON A (COM2 RS-485) front view · pin 1 D− · pin 2 D+ · pin 5 GND</text>
+<polyline points="110,82 110,52 500,52 500,82" fill="none" stroke="#1f6feb" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="300" y="44" font-size="12" font-weight="bold" text-anchor="middle" fill="#1f6feb">Company LAN 192.168.16.x</text>
+<polyline points="290,188 290,262 560,262 560,248" fill="none" stroke="#1f6feb" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="420,262 420,292" fill="none" stroke="#1f6feb" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="420" cy="262" r="3.6" fill="#1f6feb"/>
+<text x="584" y="266" font-size="12" font-weight="bold" text-anchor="start" fill="#1f6feb">Control network 192.168.100.0/24 · no route to the company LAN</text>
+<rect x="60" y="300" width="700" height="320" rx="4" fill="#f7f7f2" stroke="#555" stroke-width="1.4"/>
+<text x="80" y="322" font-size="14" font-weight="bold" text-anchor="start" fill="#222">Omron CP2E-N30DT1-D (stays) · 192.168.100.7</text>
+<text x="80" y="340" font-size="12" font-weight="normal" text-anchor="start" fill="#222">runs the PID (PIDAT) · fallback flow table · DC power, sourcing (PNP) outputs</text>
+<rect x="402" y="292" width="36" height="16" rx="2" fill="#dbe8ff" stroke="#1f6feb" stroke-width="1.6"/>
+<text x="420" y="304" font-size="9" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">ETH</text>
+<rect x="78" y="374" width="668" height="78" rx="3" fill="#ffffff" stroke="#bbb" stroke-width="1"/>
+<text x="738" y="388" font-size="10" font-weight="normal" text-anchor="end" fill="#666">INPUTS · 24 V DC, one COM for all</text>
+<text x="738" y="449" font-size="9" font-weight="normal" text-anchor="end" fill="#888">top row CIO 0.01-0.11 · bottom row CIO 0.00-0.10</text>
+<rect x="90" y="392" width="40" height="22" rx="2" fill="#e8eefc" stroke="#111" stroke-width="2.2"/>
+<text x="110.0" y="407.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">+</text>
+<rect x="138" y="392" width="40" height="22" rx="2" fill="#e8eefc" stroke="#111" stroke-width="2.2"/>
+<text x="158.0" y="407.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">−</text>
+<rect x="186" y="392" width="40" height="22" rx="2" fill="#e8eefc" stroke="#111" stroke-width="2.2"/>
+<text x="206.0" y="407.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">COM</text>
+<rect x="234" y="392" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="254.0" y="407.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">01</text>
+<rect x="282" y="392" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="302.0" y="407.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">03</text>
+<rect x="330" y="392" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="350.0" y="407.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">05</text>
+<rect x="378" y="392" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="398.0" y="407.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">07</text>
+<rect x="426" y="392" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="446.0" y="407.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">09</text>
+<rect x="474" y="392" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="494.0" y="407.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">11</text>
+<rect x="546" y="392" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="566.0" y="407.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">01</text>
+<rect x="594" y="392" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="614.0" y="407.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">03</text>
+<rect x="642" y="392" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="662.0" y="407.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">05</text>
+<rect x="114" y="418" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="134.0" y="433.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">NC</text>
+<rect x="162" y="418" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="182.0" y="433.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">⏚</text>
+<rect x="210" y="418" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="230.0" y="433.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">00</text>
+<rect x="258" y="418" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="278.0" y="433.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">02</text>
+<rect x="306" y="418" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="326.0" y="433.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">04</text>
+<rect x="354" y="418" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="374.0" y="433.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">06</text>
+<rect x="402" y="418" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="422.0" y="433.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">08</text>
+<rect x="450" y="418" width="40" height="22" rx="2" fill="#e8eefc" stroke="#111" stroke-width="2.2"/>
+<text x="470.0" y="433.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">10</text>
+<rect x="522" y="418" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="542.0" y="433.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">00</text>
+<rect x="570" y="418" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="590.0" y="433.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">02</text>
+<rect x="618" y="418" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="638.0" y="433.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">04</text>
+<rect x="666" y="418" width="40" height="22" rx="2" fill="#e8eefc" stroke="#777" stroke-width="1"/>
+<text x="686.0" y="433.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">NC</text>
+<rect x="78" y="494" width="668" height="78" rx="3" fill="#ffffff" stroke="#bbb" stroke-width="1"/>
+<text x="738" y="508" font-size="10" font-weight="normal" text-anchor="end" fill="#666">OUTPUTS · sourcing, COM = +24 V in</text>
+<text x="738" y="569" font-size="9" font-weight="normal" text-anchor="end" fill="#888">CIO 100.00-100.07 and 101.00-101.03</text>
+<rect x="114" y="512" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="134.0" y="527.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">NC</text>
+<rect x="162" y="512" width="40" height="22" rx="2" fill="#fdeedd" stroke="#111" stroke-width="2.2"/>
+<text x="182.0" y="527.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">00</text>
+<rect x="210" y="512" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="230.0" y="527.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">01</text>
+<rect x="258" y="512" width="40" height="22" rx="2" fill="#fdeedd" stroke="#111" stroke-width="2.2"/>
+<text x="278.0" y="527.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">02</text>
+<rect x="306" y="512" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="326.0" y="527.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">04</text>
+<rect x="354" y="512" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="374.0" y="527.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">05</text>
+<rect x="402" y="512" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="422.0" y="527.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">07</text>
+<rect x="474" y="512" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="494.0" y="527.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">00</text>
+<rect x="522" y="512" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="542.0" y="527.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">02</text>
+<rect x="90" y="538" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="110.0" y="553.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">NC</text>
+<rect x="138" y="538" width="40" height="22" rx="2" fill="#fdeedd" stroke="#111" stroke-width="2.2"/>
+<text x="158.0" y="553.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">COM</text>
+<rect x="186" y="538" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="206.0" y="553.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">COM</text>
+<rect x="234" y="538" width="40" height="22" rx="2" fill="#fdeedd" stroke="#111" stroke-width="2.2"/>
+<text x="254.0" y="553.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">COM</text>
+<rect x="282" y="538" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="302.0" y="553.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">03</text>
+<rect x="330" y="538" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="350.0" y="553.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">COM</text>
+<rect x="378" y="538" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="398.0" y="553.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">06</text>
+<rect x="450" y="538" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="470.0" y="553.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">COM</text>
+<rect x="498" y="538" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="518.0" y="553.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">01</text>
+<rect x="546" y="538" width="40" height="22" rx="2" fill="#fdeedd" stroke="#777" stroke-width="1"/>
+<text x="566.0" y="553.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">03</text>
+<text x="80" y="606" font-size="10" font-weight="normal" text-anchor="start" fill="#666" font-style="italic">Terminal names and order as printed in W613 section 3-1-2. Which COM serves which output is to verify on the unit.</text>
+<polyline points="800,352 800,1070" fill="none" stroke="#d9730d" stroke-width="3.4" stroke-linejoin="round"/>
+<polyline points="830,359 830,1070" fill="none" stroke="#333333" stroke-width="3.4" stroke-linejoin="round"/>
+<text x="794" y="346" font-size="12" font-weight="bold" text-anchor="end" fill="#d9730d">+24 V</text>
+<text x="836" y="346" font-size="12" font-weight="bold" text-anchor="start" fill="#333333">0 V</text>
+<rect x="730" y="1070" width="170" height="60" rx="4" fill="#fff6ea" stroke="#d9730d" stroke-width="2"/>
+<text x="815" y="1116" font-size="13" font-weight="bold" text-anchor="middle" fill="#222">Panel 24 V supply</text>
+<text x="800" y="1090" font-size="14" font-weight="bold" text-anchor="middle" fill="#d9730d">+</text>
+<text x="830" y="1090" font-size="14" font-weight="bold" text-anchor="middle" fill="#333333">−</text>
+<text x="750" y="1148" font-size="10" font-weight="normal" text-anchor="start" fill="#666" font-style="italic">Pi, HMI and drive power feeds are not drawn.</text>
+<polyline points="110,392 110,352 800,352" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="800" cy="352" r="3.6" fill="#d9730d"/>
+<polyline points="158,392 158,359 830,359" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="830" cy="359" r="3.6" fill="#333333"/>
+<polyline points="206,392 206,366 830,366" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="830" cy="366" r="3.6" fill="#333333"/>
+<text x="740" y="376" font-size="9" font-weight="normal" text-anchor="start" fill="#222"></text>
+<polyline points="158,560 158,586 800,586" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<polyline points="254,560 254,578 800,578" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<circle cx="800" cy="586" r="3.6" fill="#d9730d"/>
+<circle cx="800" cy="578" r="3.6" fill="#d9730d"/>
+<polyline points="410,620 410,650" fill="none" stroke="#888" stroke-width="6" stroke-linejoin="round"/>
+<text x="424" y="640" font-size="10" font-weight="normal" text-anchor="start" fill="#666">expansion cable</text>
+<rect x="60" y="650" width="640" height="150" rx="4" fill="#f3faf4" stroke="#555" stroke-width="1.4"/>
+<text x="80" y="672" font-size="14" font-weight="bold" text-anchor="start" fill="#222">Omron CP1W-AD041 analog input unit (stays)</text>
+<text x="80" y="690" font-size="12" font-weight="normal" text-anchor="start" fill="#222">current inputs: link V IN to I IN on each channel · IN4 spare</text>
+<rect x="138" y="712" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#111" stroke-width="2.2"/>
+<text x="169.0" y="727.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">I IN1</text>
+<rect x="214" y="712" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="245.0" y="727.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">V IN2</text>
+<rect x="290" y="712" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#111" stroke-width="2.2"/>
+<text x="321.0" y="727.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">COM2</text>
+<rect x="366" y="712" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#111" stroke-width="2.2"/>
+<text x="397.0" y="727.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">I IN3</text>
+<rect x="442" y="712" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="473.0" y="727.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">V IN4</text>
+<rect x="518" y="712" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="549.0" y="727.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">COM4</text>
+<rect x="594" y="712" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="625.0" y="727.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">AG</text>
+<rect x="100" y="738" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="131.0" y="753.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">V IN1</text>
+<rect x="176" y="738" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#111" stroke-width="2.2"/>
+<text x="207.0" y="753.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">COM1</text>
+<rect x="252" y="738" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#111" stroke-width="2.2"/>
+<text x="283.0" y="753.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">I IN2</text>
+<rect x="328" y="738" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="359.0" y="753.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">V IN3</text>
+<rect x="404" y="738" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#111" stroke-width="2.2"/>
+<text x="435.0" y="753.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">COM3</text>
+<rect x="480" y="738" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="511.0" y="753.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">I IN4</text>
+<rect x="556" y="738" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="587.0" y="753.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">NC</text>
+<line x1="150" y1="734" x2="150" y2="738" stroke="#000" stroke-width="5"/>
+<line x1="264" y1="734" x2="264" y2="738" stroke="#000" stroke-width="5"/>
+<line x1="378" y1="734" x2="378" y2="738" stroke="#000" stroke-width="5"/>
+<text x="450" y="784" font-size="10" font-weight="normal" text-anchor="start" fill="#666">black stubs: V IN to I IN links</text>
+<text x="500" y="930" font-size="12" font-weight="bold" text-anchor="start" fill="#222">Field sensors, 2-wire 4-20 mA loops, shielded pair each</text>
+<rect x="110" y="900" width="110" height="56" rx="4" fill="#ffffff" stroke="#2d7d46" stroke-width="1.8"/>
+<text x="165" y="925" font-size="11" font-weight="bold" text-anchor="middle" fill="#222">P1 upstream</text>
+<text x="165" y="941" font-size="9" font-weight="normal" text-anchor="middle" fill="#555">GEMS ±250 Pa</text>
+<rect x="160" y="894" width="18" height="12" rx="2" fill="#c9efd2" stroke="#111" stroke-width="2"/>
+<text x="169" y="903" font-size="10" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">−</text>
+<rect x="181" y="950" width="18" height="12" rx="2" fill="#fdeedd" stroke="#111" stroke-width="2"/>
+<text x="190" y="960" font-size="10" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">+</text>
+<polyline points="190,962 190,1034 800,1034" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="800" cy="1034" r="3.6" fill="#d9730d"/>
+<rect x="240" y="900" width="110" height="56" rx="4" fill="#ffffff" stroke="#2d7d46" stroke-width="1.8"/>
+<text x="295" y="925" font-size="11" font-weight="bold" text-anchor="middle" fill="#222">P2 throat</text>
+<text x="295" y="941" font-size="9" font-weight="normal" text-anchor="middle" fill="#555">GEMS ±250 Pa</text>
+<rect x="274" y="894" width="18" height="12" rx="2" fill="#c9efd2" stroke="#111" stroke-width="2"/>
+<text x="283" y="903" font-size="10" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">−</text>
+<rect x="296" y="950" width="18" height="12" rx="2" fill="#fdeedd" stroke="#111" stroke-width="2"/>
+<text x="305" y="960" font-size="10" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">+</text>
+<polyline points="305,962 305,1026 800,1026" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="800" cy="1026" r="3.6" fill="#d9730d"/>
+<rect x="370" y="900" width="110" height="56" rx="4" fill="#ffffff" stroke="#2d7d46" stroke-width="1.8"/>
+<text x="425" y="925" font-size="11" font-weight="bold" text-anchor="middle" fill="#222">T duct</text>
+<text x="425" y="941" font-size="9" font-weight="normal" text-anchor="middle" fill="#555">Novus TxRail-USB</text>
+<rect x="388" y="894" width="18" height="12" rx="2" fill="#c9efd2" stroke="#111" stroke-width="2"/>
+<text x="397" y="903" font-size="10" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">−</text>
+<rect x="411" y="950" width="18" height="12" rx="2" fill="#fdeedd" stroke="#111" stroke-width="2"/>
+<text x="420" y="960" font-size="10" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">+</text>
+<polyline points="420,962 420,1018 800,1018" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="800" cy="1018" r="3.6" fill="#d9730d"/>
+<polyline points="169,734 169,894" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="283,760 283,894" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="397,734 397,894" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="207,760 207,860" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="207" cy="860" r="3.6" fill="#333333"/>
+<polyline points="321,734 321,860" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="321" cy="860" r="3.6" fill="#333333"/>
+<polyline points="435,760 435,860" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="435" cy="860" r="3.6" fill="#333333"/>
+<polyline points="207,860 830,860" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="830" cy="860" r="3.6" fill="#333333"/>
+<text x="520" y="852" font-size="10" font-weight="normal" text-anchor="start" fill="#666">COM1, COM2, COM3 to 0 V</text>
+<rect x="1160" y="296" width="600" height="804" rx="4" fill="#fbf6f0" stroke="#555" stroke-width="1.4"/>
+<text x="1180" y="318" font-size="14" font-weight="bold" text-anchor="start" fill="#222">ABB ACS560-01-12A6-4 (stays) · frame R1</text>
+<text x="1180" y="336" font-size="11" font-weight="normal" text-anchor="start" fill="#666">control terminals as printed in the hardware manual, grouped for readability</text>
+<text x="1164" y="356" font-size="11" font-weight="bold" text-anchor="start" fill="#555">X5  Built-in Modbus RTU</text>
+<rect x="1160" y="364" width="46" height="22" rx="2" fill="#dcdcdc" stroke="#111" stroke-width="2.2"/>
+<text x="1183.0" y="379.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">29</text>
+<text x="1216" y="379" font-size="11" font-weight="bold" text-anchor="start" fill="#222">B+  D+ ← HMI pin 2</text>
+<rect x="1160" y="388" width="46" height="22" rx="2" fill="#dcdcdc" stroke="#111" stroke-width="2.2"/>
+<text x="1183.0" y="403.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">30</text>
+<text x="1216" y="403" font-size="11" font-weight="bold" text-anchor="start" fill="#222">A−  D− ← HMI pin 1</text>
+<rect x="1160" y="412" width="46" height="22" rx="2" fill="#dcdcdc" stroke="#111" stroke-width="2.2"/>
+<text x="1183.0" y="427.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">31</text>
+<text x="1216" y="427" font-size="11" font-weight="bold" text-anchor="start" fill="#222">DGND  GND ← HMI pin 5</text>
+<text x="1216" y="450" font-size="10" font-weight="normal" text-anchor="start" fill="#777">S100 TERM and BIAS: set ON if the drive is the first or last unit [V]</text>
+<text x="1164" y="470" font-size="11" font-weight="bold" text-anchor="start" fill="#555">X2, X3  Auxiliary voltage and digital inputs</text>
+<rect x="1160" y="478" width="46" height="22" rx="2" fill="#cfe0ff" stroke="#777" stroke-width="1"/>
+<text x="1183.0" y="493.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">10</text>
+<text x="1216" y="493" font-size="11" font-weight="normal" text-anchor="start" fill="#777">+24V  aux 24 V out, 250 mA, not used</text>
+<rect x="1160" y="502" width="46" height="22" rx="2" fill="#cfe0ff" stroke="#111" stroke-width="2.2"/>
+<text x="1183.0" y="517.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">11</text>
+<text x="1216" y="517" font-size="11" font-weight="bold" text-anchor="start" fill="#222">DGND  ← panel 0 V</text>
+<rect x="1160" y="526" width="46" height="22" rx="2" fill="#cfe0ff" stroke="#111" stroke-width="2.2"/>
+<text x="1183.0" y="541.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">12</text>
+<text x="1216" y="541" font-size="11" font-weight="bold" text-anchor="start" fill="#222">DCOM  jumpered to 11 at the factory</text>
+<rect x="1160" y="550" width="46" height="22" rx="2" fill="#cfe0ff" stroke="#111" stroke-width="2.2"/>
+<text x="1183.0" y="565.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">13</text>
+<text x="1216" y="565" font-size="11" font-weight="bold" text-anchor="start" fill="#222">DI1  Stop 0 / Start 1 (20.03) ← PLC out 02</text>
+<rect x="1160" y="574" width="46" height="22" rx="2" fill="#cfe0ff" stroke="#777" stroke-width="1"/>
+<text x="1183.0" y="589.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">14</text>
+<text x="1216" y="589" font-size="11" font-weight="normal" text-anchor="start" fill="#777">DI2  </text>
+<rect x="1160" y="598" width="46" height="22" rx="2" fill="#cfe0ff" stroke="#777" stroke-width="1"/>
+<text x="1183.0" y="613.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">15</text>
+<text x="1216" y="613" font-size="11" font-weight="normal" text-anchor="start" fill="#777">DI3  </text>
+<rect x="1160" y="622" width="46" height="22" rx="2" fill="#cfe0ff" stroke="#777" stroke-width="1"/>
+<text x="1183.0" y="637.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">16</text>
+<text x="1216" y="637" font-size="11" font-weight="normal" text-anchor="start" fill="#777">DI4  </text>
+<rect x="1160" y="646" width="46" height="22" rx="2" fill="#cfe0ff" stroke="#111" stroke-width="2.2"/>
+<text x="1183.0" y="661.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">17</text>
+<text x="1216" y="661" font-size="11" font-weight="bold" text-anchor="start" fill="#222">DI5  frequency input 0-16 kHz ← PLC out 00</text>
+<rect x="1160" y="670" width="46" height="22" rx="2" fill="#cfe0ff" stroke="#777" stroke-width="1"/>
+<text x="1183.0" y="685.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">18</text>
+<text x="1216" y="685" font-size="11" font-weight="normal" text-anchor="start" fill="#777">DI6  </text>
+<text x="1164" y="702" font-size="11" font-weight="bold" text-anchor="start" fill="#555">X6, X7, X8  Relay outputs (250 V AC / 30 V DC, 2 A)</text>
+<rect x="1160" y="710" width="46" height="22" rx="2" fill="#ffd9bd" stroke="#777" stroke-width="1"/>
+<text x="1183.0" y="725.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">19</text>
+<text x="1216" y="725" font-size="11" font-weight="normal" text-anchor="start" fill="#777">RO1C  </text>
+<rect x="1160" y="734" width="46" height="22" rx="2" fill="#ffd9bd" stroke="#777" stroke-width="1"/>
+<text x="1183.0" y="749.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">20</text>
+<text x="1216" y="749" font-size="11" font-weight="normal" text-anchor="start" fill="#777">RO1A  </text>
+<rect x="1160" y="758" width="46" height="22" rx="2" fill="#ffd9bd" stroke="#777" stroke-width="1"/>
+<text x="1183.0" y="773.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">21</text>
+<text x="1216" y="773" font-size="11" font-weight="normal" text-anchor="start" fill="#777">RO1B  </text>
+<rect x="1160" y="782" width="46" height="22" rx="2" fill="#ffd9bd" stroke="#777" stroke-width="1"/>
+<text x="1183.0" y="797.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">22</text>
+<text x="1216" y="797" font-size="11" font-weight="normal" text-anchor="start" fill="#777">RO2C  </text>
+<rect x="1160" y="806" width="46" height="22" rx="2" fill="#ffd9bd" stroke="#777" stroke-width="1"/>
+<text x="1183.0" y="821.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">23</text>
+<text x="1216" y="821" font-size="11" font-weight="normal" text-anchor="start" fill="#777">RO2A  </text>
+<rect x="1160" y="830" width="46" height="22" rx="2" fill="#ffd9bd" stroke="#777" stroke-width="1"/>
+<text x="1183.0" y="845.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">24</text>
+<text x="1216" y="845" font-size="11" font-weight="normal" text-anchor="start" fill="#777">RO2B  </text>
+<rect x="1160" y="854" width="46" height="22" rx="2" fill="#ffd9bd" stroke="#111" stroke-width="2.2"/>
+<text x="1183.0" y="869.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">25</text>
+<text x="1216" y="869" font-size="11" font-weight="bold" text-anchor="start" fill="#222">RO3C  common ← panel +24 V</text>
+<rect x="1160" y="878" width="46" height="22" rx="2" fill="#ffd9bd" stroke="#777" stroke-width="1"/>
+<text x="1183.0" y="893.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">26</text>
+<text x="1216" y="893" font-size="11" font-weight="normal" text-anchor="start" fill="#777">RO3A  normally closed, not used [V]</text>
+<rect x="1160" y="902" width="46" height="22" rx="2" fill="#ffd9bd" stroke="#111" stroke-width="2.2"/>
+<text x="1183.0" y="917.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">27</text>
+<text x="1216" y="917" font-size="11" font-weight="bold" text-anchor="start" fill="#222">RO3B  normally open → PLC in 10 · Fault (−1) [V]</text>
+<text x="1164" y="942" font-size="11" font-weight="bold" text-anchor="start" fill="#555">X4  Safe torque off (R0-R2)</text>
+<rect x="1160" y="950" width="46" height="22" rx="2" fill="#fff6a6" stroke="#777" stroke-width="1"/>
+<text x="1183.0" y="965.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">33</text>
+<text x="1216" y="965" font-size="11" font-weight="normal" text-anchor="start" fill="#777">-  </text>
+<rect x="1160" y="974" width="46" height="22" rx="2" fill="#fff6a6" stroke="#777" stroke-width="1"/>
+<text x="1183.0" y="989.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">34</text>
+<text x="1216" y="989" font-size="11" font-weight="normal" text-anchor="start" fill="#777">SGND  </text>
+<rect x="1160" y="998" width="46" height="22" rx="2" fill="#fff6a6" stroke="#111" stroke-width="2.2"/>
+<text x="1183.0" y="1013.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">35</text>
+<text x="1216" y="1013" font-size="11" font-weight="bold" text-anchor="start" fill="#222">OUT1  +24 V to both channels</text>
+<rect x="1160" y="1022" width="46" height="22" rx="2" fill="#fff6a6" stroke="#111" stroke-width="2.2"/>
+<text x="1183.0" y="1037.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">36</text>
+<text x="1216" y="1037" font-size="11" font-weight="bold" text-anchor="start" fill="#222">IN1  channel 1 ← E-stop</text>
+<rect x="1160" y="1046" width="46" height="22" rx="2" fill="#fff6a6" stroke="#111" stroke-width="2.2"/>
+<text x="1183.0" y="1061.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">37</text>
+<text x="1216" y="1061" font-size="11" font-weight="bold" text-anchor="start" fill="#222">IN2  channel 2 ← E-stop</text>
+<text x="1180" y="1086" font-size="11" font-weight="normal" text-anchor="start" fill="#555">Power terminals U V W → fan motor → fan → chimney</text>
+<polyline points="470,440 470,462 980,462 980,913 1160,913" fill="none" stroke="#cf222e" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<polyline points="800,865 1160,865" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<circle cx="800" cy="865" r="3.6" fill="#d9730d"/>
+<polyline points="182,512 182,470 1020,470 1020,657 1160,657" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="278,512 278,478 1000,478 1000,561 1160,561" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="830,513 1160,513" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="830" cy="513" r="3.6" fill="#333333"/>
+<polyline points="1160,513 1150,513 1150,537 1160,537" fill="none" stroke="#333333" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="1150" cy="513" r="3.6" fill="#333333"/>
+<polyline points="865,162 865,102 1130,102 1130,375 1160,375" fill="none" stroke="#8250df" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="890,162 890,118 1110,118 1110,399 1160,399" fill="none" stroke="#8250df" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="790,162 790,134 1090,134 1090,423 1160,423" fill="none" stroke="#8250df" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="990" y="92" font-size="11" font-weight="bold" text-anchor="start" fill="#8250df">RS-485 Modbus RTU</text>
+<polyline points="1160,1009 1130,1009" fill="none" stroke="#cf222e" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<circle cx="1150" cy="1009" r="3.6" fill="#cf222e"/>
+<polyline points="1150,1009 1150,1015" fill="none" stroke="#cf222e" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<polyline points="1150,1027 1150,1033 1160,1033" fill="none" stroke="#cf222e" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<polyline points="1130,1009 1130,1039" fill="none" stroke="#cf222e" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<polyline points="1130,1051 1130,1057 1160,1057" fill="none" stroke="#cf222e" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<rect x="1144" y="1015" width="12" height="12" rx="1" fill="#ffe3e3" stroke="#cf222e" stroke-width="1.8"/>
+<rect x="1124" y="1039" width="12" height="12" rx="1" fill="#ffe3e3" stroke="#cf222e" stroke-width="1.8"/>
+<rect x="1100" y="996" width="52" height="76" rx="4" fill="none" stroke="#cf222e" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="1126" y="1088" font-size="10" font-weight="bold" text-anchor="middle" fill="#cf222e">E-stop, 2 ch.</text>
+<text x="1000" y="1010" font-size="10" font-weight="normal" text-anchor="end" fill="#cf222e">remove the factory</text>
+<text x="1000" y="1022" font-size="10" font-weight="normal" text-anchor="end" fill="#cf222e">STO jumpers [V]</text>
+<rect x="1200" y="60" width="560" height="214" rx="4" fill="#ffffff" stroke="#ccc" stroke-width="1"/>
+<text x="1216" y="82" font-size="13" font-weight="bold" text-anchor="start" fill="#222">Legend</text>
+<polyline points="1216,100 1262,100" fill="none" stroke="#1f6feb" stroke-width="3" stroke-linejoin="round"/>
+<text x="1272" y="104" font-size="12" font-weight="normal" text-anchor="start" fill="#222">Ethernet (FINS/TCP, dashboard)</text>
+<polyline points="1216,120 1262,120" fill="none" stroke="#8250df" stroke-width="3" stroke-linejoin="round"/>
+<text x="1272" y="124" font-size="12" font-weight="normal" text-anchor="start" fill="#222">RS-485 Modbus RTU</text>
+<polyline points="1216,140 1262,140" fill="none" stroke="#1a7f37" stroke-width="3" stroke-linejoin="round"/>
+<text x="1272" y="144" font-size="12" font-weight="normal" text-anchor="start" fill="#222">4-20 mA analog loop</text>
+<polyline points="1216,160 1262,160" fill="none" stroke="#d9730d" stroke-width="3" stroke-linejoin="round"/>
+<text x="1272" y="164" font-size="12" font-weight="normal" text-anchor="start" fill="#222">+24 V rail, 24 V digital and pulse</text>
+<polyline points="1216,180 1262,180" fill="none" stroke="#333333" stroke-width="3" stroke-linejoin="round"/>
+<text x="1272" y="184" font-size="12" font-weight="normal" text-anchor="start" fill="#222">0 V</text>
+<polyline points="1216,200 1262,200" fill="none" stroke="#cf222e" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<text x="1272" y="204" font-size="12" font-weight="normal" text-anchor="start" fill="#222">fault contact, E-stop (dashed)</text>
+<text x="1216" y="232" font-size="11" font-weight="normal" text-anchor="start" fill="#555">Dashed: to verify on the unit or on site.</text>
+<text x="1216" y="248" font-size="10" font-weight="normal" text-anchor="start" fill="#555">Names and numbers: W613 (CP2E), W471 (AD041), ABB ACS560 hardware</text>
+<text x="1216" y="262" font-size="10" font-weight="normal" text-anchor="start" fill="#555">manual, cMT3072XH installation sheet. Rows and groups are arranged for readability.</text>
+</svg>
