@@ -114,6 +114,32 @@ transient run for the separated flow behind the throat; the real wall shape (the
 - No change to `calc_pv`, the PLC lookup table or the config defaults is proposed here. If the owner wants flow in m3/s, the equation
   in section 1 is the physics-based replacement, subject to the tap-position caveat.
 
+### Legacy formula against the geometry-based formula
+
+Both are the compressible nozzle equation; at these speeds the geometry-based form
+`Q = C * A2 * E * sqrt(2 * (P1 - P2) / rho)` agrees with the compressible form to about 0.03 %, so the structure is the same and the
+difference is in the constants and what they mean.
+
+| | Legacy `calc_pv` (`config.py`) | From geometry and CFD |
+|---|---|---|
+| Formula | `c * a2 * 1000 * sqrt(2*Z*R*T1/M * k/(k-1) * (r^(2/k) - r^((k+1)/k)))` | `C * A2 * E * sqrt(2 * (P1 - P2) / rho)` |
+| Throat area | `a2` = 0.6096^2 = 0.3716 m2 | A2 = 0.3739 m2 (690 mm inside); legacy is 0.6 % less |
+| Discharge coefficient | `c` = 0.7, fitted | C = 0.72 (0.795 with E included) |
+| Approach factor E | none (inside `c`) | 1.102 (beta = 0.648) |
+| Molar mass | M = 89 | about 29.5 g/mol (assumed flue gas) |
+| Factor 1000 | outside the root | none |
+| Pressures | gauge Pa + 101325 Pa | the same |
+| Temperature | degC + 273 | degC + 273 (273.15 is the same to 0.1 %) |
+| Output | an index, not m3/s | m3/s at the inlet condition |
+| Origin | tuned about 20 years ago to give the desired values | geometry, physics and CFD |
+
+Net effect: the logged value is about 15.8 times the true flow in m3/s (the 1000 and M = 89 together scale by about 18; `c` against
+C times E, and `a2` against A2, bring the rest). The legacy `a2` and `c` are close to the real throat area and coefficient, so the
+difference is mostly units and M, not the physics (an inference from close numbers, not a proof). Both formulas depend on the P2 tap
+position the same way; the legacy `c` was fitted with the tap where it really is, the CFD value only matches if the model's tap is
+at the real position. The pre-2021-07 scale of the old logs (`project/kiln-log-data.md` section 1) is a separate open question that
+this work does not explain.
+
 ## 8. Limits
 
 - Clean, straight design geometry from the scan model: no deposits, weld beads, rounding of the throat entrance, or the scan's 2.5
