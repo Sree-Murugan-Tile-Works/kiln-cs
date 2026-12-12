@@ -1,5 +1,8 @@
 # Nozzle CFD results (stage 3)
 
+The long version with figures and a step-by-step account is `project/nozzle-cfd-summary.md`; the legacy against geometry-based formula
+comparison is `project/flow-formula-comparison.md`.
+
 Run 2026-12-12 with OpenFOAM 12 in WSL (steady incompressible RANS, k-omega SST, wall functions) following `project/nozzle-cfd-plan.md`.
 Code and how to repeat it: `cfd/README.md` (`python -m cfd.run_case collect` rebuilds every table below from the case folders).
 Inputs: 690 mm INSIDE throat (owner), 5 mm wall, gas at 139 degC from the old logs (nu = 2.7e-5 m2/s), P1 / P2 positions from
@@ -80,7 +83,7 @@ One run at 3.2 m3/s with the four front and two rear groups of corner plates and
 | 40 mm (used) | 1.00 million | 0.7217 | 0.7270 |
 
 This is not a clean convergence (0.738, 0.713, 0.713, 0.722): the three finest meshes agree within 1.3 %, so the mesh adds about
-+-1.5 % to C. Nothing finer than 40 mm was obtained: two attempts at 30 mm (2.4 million cells) ended when the WSL virtual machine shut
++-1.5 % to C. Nothing finer than 40 mm was obtained: three attempts at 30 mm (2.4 million cells) ended when the WSL virtual machine shut
 down during `snappyHexMesh`'s snap stage (peak memory only about 4 GB, no OpenFOAM error), cause not found. Together with the
 iteration-to-iteration spread of dP (1 %) and the validation bias (+1.5 %) this puts C at 0.72 +-0.02 for the tap position as modelled.
 

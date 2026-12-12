@@ -16,6 +16,7 @@
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
+- [x] CFD summary with figures and the formula comparison (2026-12-12): `project/nozzle-cfd-summary.md` (what was done, six figures in `project/cfd-figures/`, uncertainty table), `project/flow-formula-comparison.md` (legacy against geometry-based formula side by side, lookup tables, Q from both over the old logs, two plots); code `cfd/figures.py`, `cfd/fields.py`, `cfd.wsl.sample_case`, `tools/flow_compare.py`; 15 new tests
 - [x] Nozzle CFD, stage 3 (`cfd/`, `project/nozzle-cfd-results.md`, 45 tests in `tests/cfd`): validation Venturi within 1.4 to 1.8 % of the published C, tunnel clean C = 0.722 (ring average 0.727), flat over throat Re 1.4e5 to 3.0e5; plates and grille -0.4 %; mesh and tap-position sensitivity; legacy `a2` is the throat area to 0.6 % and legacy `c` = 0.7 is close to the CFD C; the logged flow is 15.8 times the true m3/s (2026-12-12)
 - [x] Nozzle flow from geometry: `tools/nozzle_analysis.py` (derives `Q = C * A2 * E * sqrt(...)`, areas at the taps for both throat values, lumped factor K against the 12 logged golden rows) with 21 tests in `tests/tools/test_nozzle_analysis.py`; K is 11.4 (690 inside) or 15.0 (scan 622.6), flat to 0.3 %, so the logs cannot give C (2026-12-12)
 - [x] WSL Ubuntu 24.04 and OpenFOAM 12 (Foundation apt repo) installed and checked with the pitzDaily tutorial; steps in `project/nozzle-cfd.md` section 4 (2026-12-12)

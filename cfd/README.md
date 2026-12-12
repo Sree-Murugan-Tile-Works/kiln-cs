@@ -13,7 +13,8 @@ Plan: `project/nozzle-cfd-plan.md`; background and install: `project/nozzle-cfd.
 | `case.py` | Writes OpenFOAM 12 cases: steady incompressible SIMPLEC, k-omega SST, wall functions, uniform velocity inlet, pressure outlet |
 | `wsl.py` | Copies a case into WSL (`/root/kiln-cfd/`), runs its `Allrun`, copies the samples and logs back |
 | `postprocess.py` | Wall-pressure samples at the P1 and P2 taps to `C` |
-| `run_case.py` | Command line: `validation`, `axisym`, `tunnel` |
+| `run_case.py` | Command line: `validation`, `axisym`, `tunnel`, `collect` |
+| `fields.py`, `figures.py` | Plane files (VTK) from the finished case and the six figures |
 
 ## Run
 
@@ -27,6 +28,13 @@ python -m cfd.run_case tunnel --obstacles      # step 3e, with corner plates and
 python -m cfd.run_case tunnel --cell-mm 30     # finer background mesh (wall cells are a quarter of it)
 python -m cfd.run_case tunnel --prepare-only   # write the case folders only, no WSL needed
 ```
+
+```
+python -m cfd.figures --sample              # cut the planes from the main case in WSL (once), then draw the six figures
+python -m cfd.figures                       # redraw the figures into project/cfd-figures/ (no WSL needed after the planes exist)
+```
+
+`fields.py` reads the plane files, `figures.py` draws the figures (explained in `project/nozzle-cfd-summary.md`).
 
 Cases are written to `cfd/out/<name>/` (git-ignored). The mesh and fields stay in WSL; only `postProcessing/` and `log.*` come back.
 Results go to `cfd/out/results_<kind>.json`. Tests (`pytest tests/cfd`) need neither WSL nor OpenFOAM.
