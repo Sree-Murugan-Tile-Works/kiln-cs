@@ -507,9 +507,11 @@ replacement.
    output top row `00`  (CIO 100.00 pulse) -------->    17  DI5   frequency input, 0-16 kHz   (speed)
    output top row `02`  (CIO 100.02)  ------------->    13  DI1   Stop (0) / Start (1), 20.03 (start/stop)
    input bottom row `10` (CIO 0.10)  <--[ RO3 ]----    25-27 RO3  Fault (-1)                   (fault)
-   panel +24 V --> output `COM(+)` of each output used  (power for the outputs, section 6.5)
+   panel +24 V --> output `COM(+)` serving `00`            (power for the pulse output)
+   panel +24 V --> output `COM(+)` serving `02`            (power for the start/stop output)
+   panel 0 V   --> input `COM`                             (common for input `10`)
    panel 0 V -------------------------------------->    11  DGND (and 12 DCOM)                  (common)
-   panel 0 V --> input `COM`  (fault contact: +24 V, RO3 contact, input `10`)
+   panel +24 V ------------------------------------>    26  RO3 common [V]   (feeds the fault contact to input `10`)
 ```
 
 | Signal | PLC side | Drive side | Notes |
