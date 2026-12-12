@@ -1,5 +1,7 @@
 # Connection Diagram and Wiring Reference
 
+The picture of the four devices with their real terminal layouts is `project/connection-diagram.svg` (editable vector source; terminal names from W613, W471, the ACS560 hardware manual and the cMT3072XH installation sheet). Per the drive manual terminal table, RO3 is 25 RO3C, 26 RO3A, 27 RO3B.
+
 Written 2026-11-16 from a review of every document in `project/reference-docs/`, the owner's
 deck `docs/Kiln CS Fan PID.pdf`, and the project docs. It covers the architecture agreed on
 2026-11-14 (`hardware-overview.md` §10): the PLC, HMI and drive stay, a Raspberry Pi 5 Compute
@@ -53,8 +55,8 @@ Do not wire or commission from this document until the [V] items in §9 are clos
          P1   P2    T                                     |
         [V channel order]       v                         v
                           +-----+-------------------------+-----+
-   hardwired Run/Stop --->| DI1 (13)                 X5 29 B+   |
-   switch [V]             | DI5 (17) speed pulse [O]    30 A-   |
+   PLC CIO 100.02 ------->| DI1 (13)                 X5 29 B+   |
+   (direct, 6.1)          | DI5 (17) speed pulse [O]    30 A-   |
                           |                             31 DGND |
    hardwired E-stop  ---->| X4 Safe Torque Off                  |
    (2 channels) [V]       |   ABB ACS560-01-12A6-4, frame R1 [M]|
@@ -105,10 +107,9 @@ and company-side address are open (`network-and-control-decisions.md` Q-N1, Q-N4
 | L3 | Pi to PLC | Pi Ethernet port 2 (control side) | CP2E PORT B | Ethernet, FINS/TCP, port 9600 | Pi reads counts, demanded RPM, status. Pi writes flow and heartbeat (or the RPM if the PID moves to the Pi, `network-and-control-decisions.md` D2) | new **[P]**, second Pi port needed |
 | L10 | Pi to company LAN | Pi Ethernet port 1 | Company switch | Ethernet; inbound SSH and dashboard only | Dashboard, remote access | new, decided 2026-12-03, address **[V]** |
 | L4 | HMI to drive | cMT CON A (COM2) | ACS560 X5 | RS-485 2-wire, Modbus RTU | Today "status" **[D]**. Planned: speed reference too (decision 12) | exists; planned use **[P]** |
-| L5 | PLC to drive | CP2E CIO 100.00 (pulse output) | ACS560 DI5 (terminal 17, frequency input) | Hardwired, 0-16 kHz pulse train | Speed reference (chosen route 2026-12-12 **[O]**, kept next to the Modbus link L4, see §6.4) | wiring and parameters **[V]**, see §8 item 14 |
-| L6 | Run / stop | Operator switch | ACS560 DI1 | Hardwired contact | Start/stop | **[V]**; DI1 now also driven by the PLC (L11) |
-| L11 | PLC start/stop | CP2E digital output **CIO 100.02** (chosen 2026-12-12, free-on-site check **[V]**) | ACS560 DI1 (terminal 13) | Hardwired, 24 V | Stop (0) / Start (1), parameter 20.03 | new, added 2026-12-12 **[O]**; sharing with L6 **[V]** |
-| L12 | Drive fault | ACS560 RO3 (terminals 25-27), Fault (-1) | CP2E digital input **CIO 0.10** (chosen 2026-12-12, free-on-site check **[V]**) | Hardwired relay contact | Drive fault / healthy | new, added 2026-12-12 **[O]** |
+| L5 | PLC to drive | CP2E output block, top row terminal **`00`** (CIO 100.00, pulse output); +24 V fed into its `COM(+)` (§6.5) | ACS560 DI5 (terminal 17, frequency input) | Hardwired, 0-16 kHz pulse train | Speed reference (chosen route 2026-12-12 **[O]**, kept next to the Modbus link L4, see §6.4) | wiring and parameters **[V]**, see §8 item 14 |
+| L11 | PLC start/stop | CP2E output block, top row terminal **`02`** (CIO 100.02, chosen 2026-12-12, free-on-site check **[V]**); +24 V fed into its `COM(+)` (§6.5) | ACS560 DI1 (terminal 13) | Hardwired, 24 V | Stop (0) / Start (1), parameter 20.03 | owner decision 2026-12-12 **[O]**: no hardwired start/stop switch, this output alone drives DI1 |
+| L12 | Drive fault | ACS560 RO3 (terminals 25-27), Fault (-1) | CP2E input block, bottom row terminal **`10`** (CIO 0.10, chosen 2026-12-12, free-on-site check **[V]**); input `COM` to 0 V (§6.5) | Hardwired relay contact | Drive fault / healthy | new, added 2026-12-12 **[O]** |
 | L7 | Emergency stop | E-stop button | ACS560 X4 (STO) | Hardwired, 2 channels | Removes torque | **[V]** |
 | L9 | Plant LAN | cMT LAN 1 | Plant switch | Ethernet | Remote HMI access | exists **[D]** |
 
@@ -117,7 +118,7 @@ Rules that the wiring must preserve (`hardware-overview.md` §10.5):
 - The drive has exactly one Modbus master (the HMI). The Pi has no RS-485 connection.
 - The Pi has no wire to the drive and no wire to any sensor.
 - The control network (PLC, HMI LAN2, Pi port 2) has no cable and no route to the company LAN. The Pi is the only device with a leg on both.
-- Run/stop and E-stop reach the drive without passing through any computer.
+- The E-stop (STO) stops the drive without any help from the Pi or the PLC. There is no hardwired start/stop switch (owner, 2026-12-12): normal start and stop come from the PLC output.
 
 ---
 
@@ -316,7 +317,7 @@ Loop wiring per sensor (2-wire loop-powered **[V]**, one pair carries the whole 
 | Item | Choice | Reason |
 |---|---|---|
 | Type | Shielded twisted-pair instrumentation cable, one pair per loop | twist cancels magnetic pickup, shield blocks electric pickup |
-| Count | Three pairs. Either three single-pair cables or one 3-pair cable with an individual shield per pair plus an overall shield | a plain multi-pair cable without individual shields lets loops couple into each other |
+| Count | Owner's cable: one armoured cable with 4 twisted pairs (3 used, 1 spare, §3.7); each pair needs its own shield plus an optional overall shield | a plain multi-pair cable without individual shields lets loops couple into each other |
 | Conductor | 1.0 mm² (18 AWG); 0.75 mm² (20 AWG) acceptable | cable resistance about 21 Ω/km per conductor, negligible for 4-20 mA |
 | Shield | foil with drain wire, grounded at the panel end only | both ends grounded makes a ground loop; the AD041 has no isolation between channels (§8 item 22) |
 | Jacket | PVC (70-80 °C) in cool areas. FEP/PTFE or silicone (about 200 °C) for the last stretch near the hot duct | keep the cable away from hot surfaces; also check each transmitter's own ambient limit |
@@ -340,6 +341,52 @@ a reference, so one grounded RTD sheath can create a ground loop (§8 item 22). 
 shield grounded at the panel only and keep the RTD sheath isolated from the duct **[V]**.
 
 ---
+
+### 3.7 Probe panel to control panel: 80 ft armoured cable, 4 twisted pairs (owner, 2026-12-12 **[O]**, details **[P]**)
+
+Drawing: `project/sensor-wiring.svg`. Two panels: the **probe panel** (near the duct) holds the
+Novus TxRail-USB with its Pt100, and the P1 and P2 pressure transmitters; the **control panel**
+holds the PLC, the AD041 and the 24 V supply. One armoured cable with 4 twisted pairs, about
+80 ft (24 m), joins them. The Pt100 (3-wire, **[V]** that it is Pt100 not Pt1000) is wired to the
+TxRail inside the probe panel with short leads, so only 4-20 mA loops run the 80 ft.
+
+**There is no separate power line.** A loop-powered 2-wire transmitter takes its 24 V and returns
+its signal on the same pair: core A carries +24 V out, core B carries the current back.
+
+| Pair | Sensor | Probe panel terminals | Control panel terminals | Notes |
+|---|---|---|---|---|
+| 1 | P1 upstream, GEMS 5266250LBHT1C, ±250 Pa | `+` (core A), `-` (core B) **[V]** | core A from panel +24 V; core B to `I IN1` (link `V IN1`); `COM1` to 0 V | channel plan §3.2 |
+| 2 | P2 throat, GEMS 5266250LBHT1C, ±250 Pa | `+`, `-` **[V]** | core A from +24 V; core B to `I IN2` (link `V IN2`); `COM2` to 0 V | |
+| 3 | T duct, Novus TxRail-USB (Pt100, 4-20 mA) | `5` (+, core A), `6` (-, core B) **[M]** | core A from +24 V; core B to `I IN3` (link `V IN3`); `COM3` to 0 V | RTD on terminals `1`, `3`, `4` in the probe panel |
+| 4 | spare | not connected | not connected | use for a third core if the GEMS is 3-wire **[V]** |
+
+Core colours and the GEMS terminal markings are read off the cable and the transmitters on site **[V]**.
+
+**Is the shielded cable enough?** The shield is necessary (the ACS560 and its motor cable are the
+main noise source) but only part of the answer. All of these together make the loops robust:
+
+1. Twisted pairs (the cable has them), and each pair in its own foil shield with a drain wire.
+2. Shield drains of all pairs bonded to the control panel earth bar and **only there**. At the probe
+   panel the drains are taped back, not connected, so there is no ground loop.
+3. The armour is mechanical protection and safety earth, not a signal shield: bond it to PE at both
+   glands, and keep it separate from the signal shield drains.
+4. One common 0 V for the three loops (the AD041 channels are not isolated from each other, §8 item 22);
+   the probe panel has no second connection to 0 V.
+5. Route the cable at least 30 cm from motor, drive and Modbus cables and cross them at 90 degrees.
+6. The Pt100 sheath must not touch the duct (it would ground the sensor).
+
+**80 ft check.** 18 AWG copper is about 21 ohm/km, so 24 m is about 0.5 ohm per core and about
+1 ohm for the round trip. At 20 mA that is about 20 mV, negligible next to the AD041 input (about
+250 ohm). The TxRail allows (24 - 10) / 0.02 = 700 ohm, so about 450 ohm remain for cable, far more
+than needed. 20 AWG (33 ohm/km) gives about 1.6 ohm, still fine. Cable length does not affect a
+4-20 mA signal at this size. The GEMS minimum supply voltage is **[V]** (datasheet needed); with 24 V
+and 250 ohm at 20 mA it must be below about 18 V.
+
+**Probe panel notes.**
+- The TxRail has no isolation: configure it by USB only with the RTD disconnected from the process.
+- It must be switched from 0-10 V to 4-20 mA (§3.5); the 80 ft run assumes 4-20 mA.
+- Terminals `1`, `3`, `4` take three leads of equal gauge and length; which two share a side is in the
+  TxRail manual **[V]**.
 
 ## 4. Ethernet (L2, L3, L9)
 
@@ -434,7 +481,7 @@ set on the installed drive are **[V]**.
 | 7, 8, 9 | AO1, AO2, AGND | Output frequency, output current | - |
 | 10, 11 | +24V, DGND | Auxiliary 24 V, 250 mA max | supply for DI contacts |
 | 12 | DCOM | Digital input common (jumpered to DGND at the factory) | - |
-| 13 | DI1 | Stop (0) / Start (1), parameter 20.03 | **hardwired Run/Stop switch**, plus the PLC start/stop output (§6.4) |
+| 13 | DI1 | Stop (0) / Start (1), parameter 20.03 | **PLC start/stop output (CIO 100.02), direct** (§6.1, §6.4) |
 | 14 | DI2 | Forward / reverse | - |
 | 15, 16 | DI3, DI4 | Constant frequency selection | option: hardwired fixed safe speed |
 | 17 | DI5 | Ramp selection. **Can be a frequency input, 0-16 kHz** | **PLC speed pulse (chosen 2026-12-12 [O], §6.4)** |
@@ -445,11 +492,21 @@ set on the installed drive are **[V]**.
 | 29, 30, 31 | B+, A-, DGND | Modbus RTU | HMI (§5) |
 | X4 | STO | Safe Torque Off, factory jumpers fitted | **E-stop** |
 
-### 6.1 Run / stop **[V]**
+### 6.1 Start / stop: PLC output direct to DI1, no switch **[O]** route, **[V]** details
+
+Owner decision 2026-12-12: no hardwired start/stop switch is fitted, and the old direct Run/Stop
+switch (the one fed from X2:10) is removed. The PLC start/stop output is the only thing on DI1.
 
 ```
- X2: 10 (+24 V) ----[ Run/Stop switch ]---- X2: 13 (DI1)        12 (DCOM) jumpered to 11 (DGND)
+ CP2E output terminal `02` (CIO 100.02) ------------------------------- ACS560 X2: 13 (DI1)
+ panel +24 V ---> CP2E `COM(+)` that serves `02` (feeds the output, §6.5)
+ panel 0 V ---------------------------------------------------------- X2: 11 (DGND)   12 (DCOM) jumpered to 11
 ```
+
+- Output ON = start, OFF = stop. If the PLC stops, loses power or the output fails, the drive stops.
+- The only hardwired stop is the E-stop on STO (§6.2). Anyone who needs to stop the fan normally
+  does it from the HMI or the PLC, so the HMI screen needs a stop button **[V]**.
+- Not a safety function. The E-stop stays the safety stop.
 
 ### 6.2 Emergency stop into Safe Torque Off **[V]**
 
@@ -483,7 +540,8 @@ analog output. Two wirings would fit:
 used. §6.4 has the wiring.
 
 A sourcing (PNP) PLC output driving a drive digital input needs the PLC output supply's 0 V
-joined to the drive's DGND/DCOM.
+joined to the drive's DGND/DCOM, and +24 V fed into the PLC `COM(+)` terminal that serves that
+output (§6.5).
 
 ### 6.4 PLC to drive: speed pulse, start/stop and fault (L5, L11, L12) **[O]** route, **[V]** details
 
@@ -494,23 +552,29 @@ replacement.
 ```
    CP2E-N30DT1-D (sourcing / PNP, 24 V)                 ACS560 control terminals
    -----------------------------------                  ------------------------
-   CIO 100.00  pulse output  ---------------------->    17  DI5   frequency input, 0-16 kHz   (speed)
-   CIO 100.02  output ----------------------------->    13  DI1   Stop (0) / Start (1), 20.03 (start/stop)
-   CIO 0.10    input  <-----[ RO3 contact ]------      25-27 RO3  Fault (-1)                   (fault)
-   PLC output supply 0 V ------------------------->    11  DGND (and 12 DCOM)                  (common)
+   output top row `00`  (CIO 100.00 pulse) -------->    17  DI5   frequency input, 0-16 kHz   (speed)
+   output top row `02`  (CIO 100.02)  ------------->    13  DI1   Stop (0) / Start (1), 20.03 (start/stop)
+   input bottom row `10` (CIO 0.10)  <--[ RO3 ]----    25-27 RO3  Fault (-1)                   (fault)
+   panel +24 V --> output `COM(+)` serving `00`            (power for the pulse output)
+   panel +24 V --> output `COM(+)` serving `02`            (power for the start/stop output)
+   panel 0 V   --> input `COM`                             (common for input `10`)
+   panel 0 V -------------------------------------->    11  DGND (and 12 DCOM)                  (common)
+   panel +24 V ------------------------------------>    25  RO3C common      (feeds the fault contact; 27 RO3B is the normally open contact to input `10`, A/B naming [V])
 ```
 
 | Signal | PLC side | Drive side | Notes |
 |---|---|---|---|
 | Speed | CIO 100.00, pulse output (the PLC `SPED` / `PLS2` instruction, frequency 1 Hz-100 kHz) | DI5, terminal 17, set as **frequency input** (group 11) | Keep the pulse frequency at 16 kHz or below, the DI5 limit. The pulse frequency maps linearly to the speed reference through the group 11 scaling parameters (minimum and maximum input frequency and the reference values they stand for). The mapping from `motor_min_rpm` / `motor_max_rpm` to Hz to pulse frequency is not defined yet (§8 item 19). Default DI5 function is ramp selection, so that function must be removed. |
-| Start / stop | One PLC transistor output, **CIO 100.02** (chosen 2026-12-12: the first output after the pulse outputs 100.00 and 100.01, which stay with the pulse; 101.00 and 101.01 are also pulse-capable, so they are kept clear; confirm 100.02 is unused in the PLC program **[V]**) | DI1, terminal 13, parameter 20.03 (Ext1 start/stop source), default function Stop (0) / Start (1) | Output ON = Start, OFF = Stop. A PLC that powers down or an output that fails reads as Stop, which is the safe direction for the drive but not for the process. Share the DI1 contact with the hardwired Run/Stop switch only as agreed in §8 item 23. |
+| Start / stop | One PLC transistor output, **CIO 100.02** (chosen 2026-12-12: the first output after the pulse outputs 100.00 and 100.01, which stay with the pulse; 101.00 and 101.01 are also pulse-capable, so they are kept clear; confirm 100.02 is unused in the PLC program **[V]**) | DI1, terminal 13, parameter 20.03 (Ext1 start/stop source), default function Stop (0) / Start (1) | Output ON = Start, OFF = Stop. A PLC that powers down or an output that fails reads as Stop, which is the safe direction for the drive but not for the process. There is no switch in this wire (owner, 2026-12-12, §6.1): the PLC output alone starts and stops the drive, and the hardwired E-stop (§6.2) is the only way to stop it without the PLC. |
 | Fault | RO3 relay contact of the drive, terminals 25-27, default function Fault (-1), to PLC digital input **CIO 0.10** (chosen 2026-12-12: inputs 0.00-0.07 are the high-speed counter and interrupt inputs, so a plain input above them is used; confirm 0.10 is unused in the PLC program **[V]**) | PLC input, 24 V DC | The `(-1)` means inverted: the relay is **energised while the drive is healthy** and drops out on a fault **and when the drive loses power**, so a dead drive and a broken wire both read as a fault. Use the contact that is closed while healthy (normally open, closed when the relay is energised) and read PLC input ON = healthy. Terminal order within 25-27 (NC, COM, NO) **[V]**: read the printed labels on the drive. Contact rating is 250 V AC or 30 V DC, 2 A **[V]**, ample for a PLC input. |
 
 Wiring rules:
 
 - A sourcing (PNP) output drives the drive's digital input only if the drive's DI common (DCOM,
   terminal 12) is tied to the drive's DGND (11), as at the factory, **and** the PLC output
-  supply's 0 V is joined to DGND, so that both sides share one 0 V reference.
+  supply's 0 V is joined to DGND, so that both sides share one 0 V reference. The PLC output only
+  switches the +24 V that is fed into its `COM(+)`: with no supply on `COM(+)` nothing comes out of
+  the output terminal (§6.5).
 - Use shielded twisted pair for the pulse wire (a 16 kHz signal), shield terminated at one end
   only, and keep it away from the motor cable.
 - Keep the pulse and start wires short and in the same panel as the drive if possible.
@@ -526,6 +590,47 @@ firmware manual before use):
 | Group 11, frequency input scaling | Map the 0-16 kHz range onto the speed reference range |
 | 22.11 (or the macro's reference parameter) | Which source is the speed reference: the DI5 frequency input or the Modbus reference from the HMI. Only one source may be live at a time, or the drive must switch between two with Ext1 / Ext2 (§8 item 24). |
 | Group 10 | RO3 stays as Fault (-1) |
+
+### 6.5 CP2E-N30DT1-D terminals and commons **[M]** (W613 sections 3-1-2 and 3-1-3, appendix A-2-1)
+
+Terminal names as printed on the unit (a PDF page view of the manual figures, not a photo of the unit):
+
+| Block | Top row, left to right | Bottom row, left to right |
+|---|---|---|
+| Inputs (DC power) | `+` `-` `COM` `01` `03` `05` `07` `09` `11` `01` `03` `05` | `NC`, ground symbol, `00` `02` `04` `06` `08` `10` `00` `02` `04`, `NC` |
+| | the first six odd numbers belong to CIO 0 (0.01 ... 0.11), the last three to CIO 1 | CIO 0 holds 0.00 ... 0.10 on the even terminals, CIO 1 holds 1.00, 1.02, 1.04 |
+| Outputs | `NC` `00` `01` `02` `04` `05` `07` then CIO 101: `00` `02` | `NC` `COM` `COM` `COM` `03` `COM` `06` then `COM` `01` `03` |
+
+- Output numbering: CIO 100 is `00` ... `07` (top row `00 01 02 04 05 07`, bottom row `03` and `06`), CIO 101 is `00` ... `03`.
+- **CIO 0.10 is the bottom-row input terminal `10`. CIO 100.02 is the top-row output terminal `02`.**
+- `+` and `-` on the input block are the PLC's own 24 V DC power terminals, not a supply for field devices. The DC N-type has no service 24 V output, so a panel 24 V supply is needed.
+
+**Input common.** All 18 inputs share the single `COM` on the input block. The manual's sensor
+examples allow both polarities: `COM` to 0 V for a PNP-style signal (positive on the input), or
+`COM` to +24 V for an NPN-style signal. Chosen here: `COM` to the panel 0 V, so the drive's
+fault contact feeds +24 V to the input terminal. Input data: 24 V DC, about 5 mA per normal input
+(0.10 is a normal input), ON at 14.4 V min, OFF at 5 V max.
+
+**Output commons.** The unit has five `COM` terminals in the bottom row, drawn as separate
+commons that are not joined inside. On the sourcing DT1 model each one is `COM(+)`: **+24 V is fed into
+the `COM` that serves the output**, and the output terminal then switches that voltage to the load.
+From the manual's figure, the first `COM` serves `00`, the second serves `01`, and the third serves
+`02` and `03` **[V]** (the figure is a drawing; confirm on the unit with a continuity check or the
+printed marks, and find out which `COM` serves the CIO 101 outputs). Output data: 4.5 to 30 V DC,
+0.3 A per output, 0.9 A per common, residual voltage 1.5 V max.
+
+**Wiring for this design**
+
+| Signal | PLC terminal | Other end |
+|---|---|---|
+| Start/stop | output `02` (CIO 100.02) | ACS560 X2 terminal 13 (DI1) |
+| Pulse | output `00` (CIO 100.00), shielded pair | ACS560 X2 terminal 17 (DI5) |
+| Output power | panel +24 V into the `COM` serving `00` and the `COM` serving `02` | panel 0 V to ACS560 X2 terminal 11 (DGND) |
+| Drive fault | input `10` (CIO 0.10) | panel +24 V through the RO3 contact (terminals 25-27, closed while healthy), input `COM` to panel 0 V |
+
+An alternative for the +24 V is the drive's own auxiliary 24 V (X2 terminal 10, 250 mA max), which is already
+referenced to DGND. Use one source only, the panel supply or the drive supply, and do not join
+the two.
 
 ---
 
@@ -628,11 +733,9 @@ firmware manual before use):
 
 **PLC to drive signals (added 2026-12-12, §6.4)**
 
-23. DI1 can have only one driver. The hardwired Run/Stop switch (§6.1) and the PLC start/stop
-    output cannot be wired in parallel: a closed switch would override a PLC stop, and two
-    24 V sources must not be joined. Pick one: the PLC output passes through the switch (switch
-    in series, so either one can stop the drive), a Local / PLC selector switch, or the PLC
-    output replaces the switch. The first two keep a hardwired way to stop.
+23. **Resolved 2026-12-12 (owner):** DI1 has one driver, the PLC start/stop output. No hardwired
+    start/stop switch is fitted and the old direct Run/Stop switch from X2:10 is removed. The only
+    hardwired stop is the E-stop on STO (§6.2).
 24. Two speed sources now exist: the DI5 pulse from the PLC and the Modbus reference from the
     HMI (item 17, decision 12). The drive follows one reference source at a time (22.11, or
     Ext1 / Ext2 with a selector), so if both are live the drive needs a rule for which wins and
@@ -643,6 +746,9 @@ firmware manual before use):
 26. A PLC stop or power-down turns the pulse and start outputs off. The drive then stops (DI1
     low) or ramps to the minimum reference. The process side needs to accept that, or the
     fallback must be a fixed safe speed (`hardware-overview.md` §10.5).
+27. The N30DT1-D outputs source current: the `COM` terminals are `COM(+)` and need +24 V from outside.
+    Without it the start and pulse outputs stay dead even though the program turns them on
+    (W613 section 3-1-3; §6.5). The DC-powered N-type also has no 24 V service output.
 
 ---
 
@@ -665,7 +771,9 @@ PLC
 - [ ] PORT B free; cable route to the Pi.
 - [ ] Network separation (`network-and-control-decisions.md`): second Ethernet port on the Pi, company-side address, HMI LAN1 stays on the company LAN or not, how the PLC is maintained, company IT rules, PLC program password and RUN mode.
 - [ ] Which output carries the speed signal today and what it is wired to (§6.3).
-- [ ] CIO 100.02 (start/stop output) and CIO 0.10 (drive fault input) confirmed unused in the PLC program (§6.4); output supply 0 V joined to drive DGND.
+- [ ] CIO 100.02 (output terminal `02`) and CIO 0.10 (input terminal `10`) confirmed unused in the PLC program (§6.4); panel 0 V joined to drive DGND.
+- [ ] Which `COM(+)` terminals serve `00` and `02` (and the CIO 101 outputs), checked on the real unit (§6.5); +24 V fed into them from one supply only.
+- [ ] Panel 24 V supply for the PLC `COM(+)` terminals, the sensor loops and the fault contact: capacity and who owns it.
 - [ ] PLC program: pulse output on CIO 100.00 (`SPED` / `PLS2` or `PWM`, 16 kHz cap), start/stop output, fault input handling.
 - [ ] Serial option boards fitted, if any.
 
@@ -673,6 +781,7 @@ HMI
 - [ ] Nameplate: cMT3072XH or XH2; OS and EasyBuilder Pro version.
 - [ ] Weintek project (`.cmtp`): Modbus settings for COM2, what is read and written on the drive.
 - [ ] Termination at the HMI end of the RS-485 cable.
+- [ ] HMI screen has a stop button that turns off the PLC start/stop output (CIO 100.02); there is no hardwired start/stop switch, so this and the E-stop are the only ways to stop the fan (§6.1).
 
 Drive
 - [ ] Parameter backup (macro, groups 11, 20, 22, 28, 46, 58).
@@ -680,7 +789,8 @@ Drive
 - [ ] STO terminals: jumpers or E-stop contacts; terminal labels as printed on the drive.
 - [ ] What is on DI1, DI5 and AI1.
 - [ ] DI5 set as frequency input (group 11), scaling to the speed reference, ramp-selection function removed; RO3 still Fault (-1), and its terminal order as printed on the drive (§6.4).
-- [ ] How DI1 is shared between the hardwired Run/Stop switch and the PLC start/stop (§8 item 23), and which speed source wins, pulse or Modbus (§8 item 24).
+- [x] DI1: PLC start/stop output only, no start/stop switch, old direct Run/Stop switch removed (owner, 2026-12-12, §6.1).
+- [ ] Which speed source wins, pulse or Modbus (§8 item 24).
 - [ ] Motor nameplate (poles, rated speed) and any belt or gear ratio to the fan.
 
 Pi

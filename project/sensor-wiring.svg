@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 780" width="1500" height="780" font-family="Segoe UI, Arial, sans-serif">
+<rect width="1500" height="780" fill="#fff"/>
+<text x="40" y="28" font-size="18" font-weight="bold" text-anchor="start" fill="#222">Sensor wiring between the probe panel and the control panel: 80 ft armoured cable, 4 twisted pairs (2026-12-12)</text>
+<rect x="40" y="70" width="660" height="420" rx="4" fill="#f7f7f2" stroke="#555" stroke-width="1.4"/>
+<text x="60" y="94" font-size="14" font-weight="bold" text-anchor="start" fill="#222">CONTROL PANEL</text>
+<rect x="60" y="100" width="200" height="60" rx="4" fill="#fff6ea" stroke="#d9730d" stroke-width="2"/>
+<text x="160" y="125" font-size="13" font-weight="bold" text-anchor="middle" fill="#222">Panel 24 V supply</text>
+<text x="100" y="150" font-size="14" font-weight="bold" text-anchor="middle" fill="#333333">−</text>
+<text x="220" y="150" font-size="14" font-weight="bold" text-anchor="middle" fill="#d9730d">+</text>
+<text x="300" y="118" font-size="12" font-weight="bold" text-anchor="start" fill="#222">CP1W-AD041 (inputs 1-3 used)</text>
+<rect x="138" y="300" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#111" stroke-width="2.2"/>
+<text x="169.0" y="315.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">I IN1</text>
+<rect x="214" y="300" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="245.0" y="315.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">V IN2</text>
+<rect x="290" y="300" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#111" stroke-width="2.2"/>
+<text x="321.0" y="315.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">COM2</text>
+<rect x="366" y="300" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#111" stroke-width="2.2"/>
+<text x="397.0" y="315.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">I IN3</text>
+<rect x="442" y="300" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="473.0" y="315.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">V IN4</text>
+<rect x="518" y="300" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="549.0" y="315.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">COM4</text>
+<rect x="594" y="300" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="625.0" y="315.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">AG</text>
+<rect x="100" y="326" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#111" stroke-width="2.2"/>
+<text x="131.0" y="341.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">V IN1</text>
+<rect x="176" y="326" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#111" stroke-width="2.2"/>
+<text x="207.0" y="341.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">COM1</text>
+<rect x="252" y="326" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#111" stroke-width="2.2"/>
+<text x="283.0" y="341.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">I IN2</text>
+<rect x="328" y="326" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="359.0" y="341.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">V IN3</text>
+<rect x="404" y="326" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#111" stroke-width="2.2"/>
+<text x="435.0" y="341.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">COM3</text>
+<rect x="480" y="326" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="511.0" y="341.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">I IN4</text>
+<rect x="556" y="326" width="62" height="22" rx="2" fill="#e3f4e6" stroke="#777" stroke-width="1"/>
+<text x="587.0" y="341.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">NC</text>
+<line x1="150" y1="322" x2="150" y2="326" stroke="#000" stroke-width="5"/>
+<line x1="264" y1="322" x2="264" y2="326" stroke="#000" stroke-width="5"/>
+<line x1="378" y1="322" x2="378" y2="326" stroke="#000" stroke-width="5"/>
+<text x="480" y="362" font-size="10" font-weight="normal" text-anchor="start" fill="#666">black stubs: V IN linked to I IN</text>
+<polyline points="220,160 220,210" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="220,190 700,190" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="220,200 700,200" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="220,210 700,210" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="220" cy="190" r="3.6" fill="#d9730d"/>
+<circle cx="220" cy="200" r="3.6" fill="#d9730d"/>
+<polyline points="100,160 100,235 435,235" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="207,326 207,235" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="207" cy="235" r="3.6" fill="#333333"/>
+<polyline points="321,300 321,235" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="321" cy="235" r="3.6" fill="#333333"/>
+<polyline points="435,326 435,235" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="435" cy="235" r="3.6" fill="#333333"/>
+<polyline points="169,322 169,410 700,410" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="283,348 283,402 700,402" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="397,322 397,394 700,394" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="60" y="440" font-size="11" font-weight="normal" text-anchor="start" fill="#555">Shield drains of all 4 pairs: bonded to the panel earth bar here, and only here</text>
+<rect x="480" y="450" width="200" height="20" rx="2" fill="#eee" stroke="#777" stroke-width="1.4"/>
+<text x="580" y="464" font-size="10" font-weight="normal" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">panel earth bar (PE)</text>
+<rect x="700" y="170" width="260" height="260" rx="14" fill="#ececec" stroke="#777" stroke-width="2"/>
+<text x="830" y="160" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">Armoured cable, 4 pairs, 80 ft (24 m)</text>
+<text x="830" y="446" font-size="10" font-weight="normal" text-anchor="middle" fill="#555">armour bonded to PE at both glands (safety earth)</text>
+<text x="830" y="460" font-size="10" font-weight="normal" text-anchor="middle" fill="#555">armour is not the signal shield</text>
+<polyline points="700,190 740,190 780,250 880,250 920,250 960,250" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="700,410 740,410 780,262 880,262 920,262 960,262" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="830" y="246" font-size="10" font-weight="bold" text-anchor="middle" fill="#444">pair 1</text>
+<polyline points="700,200 740,200 780,290 880,290 920,290 960,290" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="700,402 740,402 780,302 880,302 920,302 960,302" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="830" y="286" font-size="10" font-weight="bold" text-anchor="middle" fill="#444">pair 2</text>
+<polyline points="700,210 740,210 780,330 880,330 920,330 960,330" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="700,394 740,394 780,342 880,342 920,342 960,342" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="830" y="326" font-size="10" font-weight="bold" text-anchor="middle" fill="#444">pair 3</text>
+<line x1="680" y1="460" x2="720" y2="428" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 4"/>
+<polyline points="960,370 1000,370" fill="none" stroke="#888888" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<polyline points="960,382 1000,382" fill="none" stroke="#888888" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<text x="830" y="378" font-size="10" font-weight="bold" text-anchor="middle" fill="#777">pair 4 spare</text>
+<text x="850" y="424" font-size="9" font-weight="normal" text-anchor="middle" fill="#777">drains taped back at the probe end</text>
+<rect x="960" y="70" width="500" height="680" rx="4" fill="#f3f6fb" stroke="#555" stroke-width="1.4"/>
+<text x="980" y="94" font-size="14" font-weight="bold" text-anchor="start" fill="#222">PROBE PANEL (field, near the duct)</text>
+<rect x="1180" y="120" width="240" height="80" rx="4" fill="#fff" stroke="#2d7d46" stroke-width="1.8"/>
+<text x="1300" y="142" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">P1 upstream pressure</text>
+<text x="1300" y="158" font-size="10" font-weight="normal" text-anchor="middle" fill="#555">GEMS 5266250LBHT1C, ±250 Pa</text>
+<text x="1300" y="174" font-size="10" font-weight="normal" text-anchor="middle" fill="#555">loop powered, 2-wire [V]</text>
+<rect x="1180" y="140" width="30" height="18" rx="2" fill="#fdeedd" stroke="#111" stroke-width="2.2"/>
+<text x="1195.0" y="153.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">+</text>
+<rect x="1180" y="166" width="30" height="18" rx="2" fill="#c9efd2" stroke="#111" stroke-width="2.2"/>
+<text x="1195.0" y="179.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">−</text>
+<rect x="1180" y="240" width="240" height="80" rx="4" fill="#fff" stroke="#2d7d46" stroke-width="1.8"/>
+<text x="1300" y="262" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">P2 throat pressure</text>
+<text x="1300" y="278" font-size="10" font-weight="normal" text-anchor="middle" fill="#555">GEMS 5266250LBHT1C, ±250 Pa</text>
+<text x="1300" y="294" font-size="10" font-weight="normal" text-anchor="middle" fill="#555">loop powered, 2-wire [V]</text>
+<rect x="1180" y="260" width="30" height="18" rx="2" fill="#fdeedd" stroke="#111" stroke-width="2.2"/>
+<text x="1195.0" y="273.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">+</text>
+<rect x="1180" y="286" width="30" height="18" rx="2" fill="#c9efd2" stroke="#111" stroke-width="2.2"/>
+<text x="1195.0" y="299.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">−</text>
+<rect x="1180" y="380" width="240" height="150" rx="4" fill="#fff" stroke="#2d7d46" stroke-width="1.8"/>
+<text x="1300" y="402" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">Novus TxRail-USB</text>
+<text x="1300" y="418" font-size="9" font-weight="normal" text-anchor="middle" fill="#555">Pt100 in, 4-20 mA out (reconfigure from 0-10 V)</text>
+<rect x="1180" y="440" width="30" height="18" rx="2" fill="#fdeedd" stroke="#111" stroke-width="2.2"/>
+<text x="1195.0" y="453.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">5</text>
+<rect x="1180" y="466" width="30" height="18" rx="2" fill="#c9efd2" stroke="#111" stroke-width="2.2"/>
+<text x="1195.0" y="479.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">6</text>
+<text x="1220" y="453" font-size="9" font-weight="normal" text-anchor="start" fill="#555">+ supply / loop</text>
+<text x="1220" y="479" font-size="9" font-weight="normal" text-anchor="start" fill="#555">− loop return</text>
+<rect x="1230" y="512" width="30" height="18" rx="2" fill="#e8eefc" stroke="#111" stroke-width="2.2"/>
+<text x="1245.0" y="525.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">1</text>
+<rect x="1290" y="512" width="30" height="18" rx="2" fill="#e8eefc" stroke="#111" stroke-width="2.2"/>
+<text x="1305.0" y="525.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">3</text>
+<rect x="1350" y="512" width="30" height="18" rx="2" fill="#e8eefc" stroke="#111" stroke-width="2.2"/>
+<text x="1365.0" y="525.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">4</text>
+<polyline points="960,250 1000,250 1000,149 1180,149" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="960,262 1020,262 1020,175 1180,175" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="960,290 1040,290 1040,269 1180,269" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="960,302 1060,302 1060,295 1180,295" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="960,330 1100,330 1100,449 1180,449" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="960,342 1080,342 1080,475 1180,475" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
+<rect x="1230" y="610" width="160" height="60" rx="30" fill="#fff" stroke="#555" stroke-width="1.6"/>
+<text x="1310" y="636" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">Pt100 RTD, 3-wire</text>
+<text x="1310" y="652" font-size="9" font-weight="normal" text-anchor="middle" fill="#555">sheath isolated from the duct</text>
+<polyline points="1245,530 1245,570 1260,610" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="1305,530 1305,570 1310,610" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="1365,530 1365,570 1360,610" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="1215" y="636" font-size="10" font-weight="normal" text-anchor="end" fill="#555">3 leads, same gauge and length;</text>
+<text x="1215" y="650" font-size="10" font-weight="normal" text-anchor="end" fill="#555">assignment per the TxRail manual [V]</text>
+<text x="980" y="560" font-size="10" font-weight="normal" text-anchor="start" fill="#555">TxRail gets its 24 V on pair 3. It has no</text>
+<text x="980" y="574" font-size="10" font-weight="normal" text-anchor="start" fill="#555">isolation: configure by USB with the RTD</text>
+<text x="980" y="588" font-size="10" font-weight="normal" text-anchor="start" fill="#555">disconnected from the process.</text>
+<text x="980" y="700" font-size="10" font-weight="bold" text-anchor="start" fill="#555">No separate power line: each loop-powered transmitter</text>
+<text x="980" y="714" font-size="10" font-weight="bold" text-anchor="start" fill="#555">takes its 24 V and returns its signal on the same pair.</text>
+<text x="980" y="728" font-size="10" font-weight="normal" text-anchor="start" fill="#555">A 3-wire GEMS would use the spare pair 4 [V].</text>
+<text x="40" y="520" font-size="13" font-weight="bold" text-anchor="start" fill="#222">Legend</text>
+<polyline points="40,540 86,540" fill="none" stroke="#d9730d" stroke-width="3" stroke-linejoin="round"/>
+<text x="96" y="544" font-size="12" font-weight="normal" text-anchor="start" fill="#222">+24 V to the transmitter (core A of each pair)</text>
+<polyline points="40,560 86,560" fill="none" stroke="#1a7f37" stroke-width="3" stroke-linejoin="round"/>
+<text x="96" y="564" font-size="12" font-weight="normal" text-anchor="start" fill="#222">4-20 mA return to the AD041 (core B)</text>
+<polyline points="40,580 86,580" fill="none" stroke="#333333" stroke-width="3" stroke-linejoin="round"/>
+<text x="96" y="584" font-size="12" font-weight="normal" text-anchor="start" fill="#222">0 V and RTD leads</text>
+<polyline points="40,600 86,600" fill="none" stroke="#888888" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<text x="96" y="604" font-size="12" font-weight="normal" text-anchor="start" fill="#222">shield drain, spare pair (dashed)</text>
+<text x="40" y="640" font-size="11" font-weight="normal" text-anchor="start" fill="#555">Loop check: 18 AWG, 24 m: about 1 Ω round trip, about 20 mV at 20 mA.</text>
+<text x="40" y="656" font-size="11" font-weight="normal" text-anchor="start" fill="#555">TxRail load limit (24 − 10) / 0.02 = 700 Ω; AD041 input about 250 Ω.</text>
+<text x="40" y="672" font-size="11" font-weight="normal" text-anchor="start" fill="#555">Names: W471 (AD041), TxRail manual, GEMS terminals to verify on the unit.</text>
+</svg>

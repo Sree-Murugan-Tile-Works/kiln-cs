@@ -694,3 +694,43 @@
 - `tools/flow_compare.py`: the geometry-based formula, tables over P1 - P2 and T in the PLC layout (12 + 4 points), error replay on 3.16 million logged minutes, two plots. Legacy / geometry is 15.82 on every minute; the new table is the existing backup table divided by 15.82 (same G). Written up in `project/flow-formula-comparison.md`. Nothing in `fan-ctrl/` changed.
 - Plots follow the dataviz rules (no dual axes, one blue, orange, aqua palette); the first versions of the comparison plots used twin axes and were redrawn.
 - Corrected the 30 mm mesh attempts to three failures in the results, plan and this log. 227 tests pass in `tests/cfd` and `tests/tools` (15 new: plane reader, sampling script, residual parser, flow formula and tables).
+
+## 2026-12-12 - Start/stop switch in series between PLC and drive; PR rule
+- Owner: wants a start/stop switch between the PLC and the VFD (E-stop on STO already exists); it replaces the old direct Run/Stop switch; no extra PLC input for the switch state.
+- `project/connection-diagram.md`: new section 6.1 (normally open contact in series between CIO 100.02 and DI1, runs only while the output is ON and the switch is closed, not a safety function); L6 and L11 rewritten; block diagram, terminal table, 6.4 picture and table, item 23 marked resolved, checklist updated. Also `hardware-overview.md`, `network-and-control-decisions.md`, `TODO.md`.
+- Desktop image `kiln-connection-diagram.png` redrawn with the series switch (old Run/Stop box removed).
+- New rule 1 in `.claude/CLAUDE.md` Development Rules: Claude handles pull requests to the end (push, open, merge, update local main, delete the branch locally and on the remote), keeping unrelated local commits safe. Worked in a separate git worktree because another session had uncommitted edits in the main folder.
+- Open: switch contact type, rating and mounting.
+
+## 2026-12-12 - Start/stop switch removed again: PLC output direct to DI1
+- Owner: no switch at all. The series start/stop switch added earlier today is removed; the old direct Run/Stop switch stays removed. CIO 100.02 drives DI1 directly; the only hardwired stop is the E-stop on STO.
+- `project/connection-diagram.md`: 6.1 rewritten (direct, no switch), L6 removed, L11 and the block diagram, terminal table, 6.4 picture and table, item 23 and the checklist updated. New open item: the HMI screen needs a stop button. Same wording fixed in `hardware-overview.md`, `network-and-control-decisions.md`, `TODO.md` and `.claude/CLAUDE.md`.
+- Desktop image `kiln-connection-diagram.png` redrawn without the switch.
+
+## 2026-12-12 - HMI stop button added to the HMI checklist
+- Moved the "HMI screen has a stop button" item in `project/connection-diagram.md` from the Drive group to the HMI group of the open-items checklist, with the reason (no hardwired start/stop switch, so the HMI stop and the E-stop are the only stops).
+
+## 2026-12-12 - Real PLC terminal names and commons from the CP2E manual
+- Read W613 (hardware manual) sections 3-1-2, 3-1-3 and appendix A-2-1 (PDF pages 75, 76 and 280, viewed as page images). Terminals on the CP2E-N30DT1-D: fault input CIO 0.10 is bottom-row input terminal `10`; start/stop output CIO 100.02 is top-row output terminal `02`; one input `COM`; five output `COM` terminals.
+- Finding: the DT1 model sources current, so each output `COM` is `COM(+)` and needs +24 V fed in. The earlier notes only joined 0 V to the drive DGND; that was incomplete. The DC N-type has no 24 V service output.
+- `project/connection-diagram.md`: terminal names in L5, L11, L12, 6.1, 6.3 and 6.4; new 6.5 (terminals and commons, wiring table); new pitfall 27; checklist items. `TODO.md` updated.
+- Open: which `COM` serves 100.00, 100.02 and the CIO 101 outputs was read from a drawing, so it is marked to verify on the unit; panel 24 V supply source and capacity.
+- Desktop image `kiln-connection-diagram.png` redrawn with the terminal names and the 24 V feeds.
+
+## 2026-12-12 - Commons drawn as real connections (panel 24 V supply)
+- Owner: show the input and output commons as connections. Source of the 24 V: the panel supply (not the drive's X2:10).
+- Desktop image `kiln-connection-diagram.png`: new "Panel 24 V supply" box with wires from +24 V to the two output `COM(+)` terminals (for `00` and `02`, mapping still to verify on the unit) and to the drive RO3 common, and from 0 V to the PLC input `COM` and to the drive DGND. The free-text notes it replaces were removed.
+- `project/connection-diagram.md` 6.4: the text picture lists the same five connections.
+
+## 2026-12-12 — Connection diagram redrawn with the real terminal layouts
+- Redrew the connection diagram as vector art with the four devices laid out like the manuals: CP2E-N30DT1-D input and output blocks (W613), CP1W-AD041 terminal rows (W471), ACS560 control terminals X5, X2/X3, X6-X8, X4 (hardware manual) and the cMT3072XH CON A D-sub (installation sheet).
+- Editable source is now in the repo: `project/connection-diagram.svg`; the PNG on the Desktop is a render of it. No manual page images were copied (public repo).
+- Found in the drive manual that RO3 is 25 RO3C, 26 RO3A, 27 RO3B: corrected the fault wiring to 25 common (+24 V) and 27 (normally open, A/B naming still to verify) to PLC input `10`.
+
+## 2026-12-12 — Sensor field wiring, 80 ft armoured cable
+- Owner: two panels (probe panel with TxRail + Pt100 + P1/P2; control panel with everything else), one armoured cable with 4 twisted pairs, about 80 ft. Pt100 is 3-wire.
+- Added `connection-diagram.md` §3.7 (pair plan, shield and armour rules, 80 ft voltage-drop check) and the drawing `project/sensor-wiring.svg`; note in `hardware-overview.md`; cable count row in §3.6 updated.
+- Open (**[V]**): GEMS wiring type and terminals, its minimum supply voltage, Pt100 vs Pt1000, TxRail programmed range, core colours.
+
+## 2026-12-12 — Probe panel added to the main connection diagram
+- `project/connection-diagram.svg` now shows the sensors as a probe panel reached by the 80 ft armoured 4-pair cable (T duct is the TxRail with its Pt100); Desktop PNG re-rendered. Details stay in `sensor-wiring.svg`.
