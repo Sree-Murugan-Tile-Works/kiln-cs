@@ -105,9 +105,9 @@ and company-side address are open (`network-and-control-decisions.md` Q-N1, Q-N4
 | L3 | Pi to PLC | Pi Ethernet port 2 (control side) | CP2E PORT B | Ethernet, FINS/TCP, port 9600 | Pi reads counts, demanded RPM, status. Pi writes flow and heartbeat (or the RPM if the PID moves to the Pi, `network-and-control-decisions.md` D2) | new **[P]**, second Pi port needed |
 | L10 | Pi to company LAN | Pi Ethernet port 1 | Company switch | Ethernet; inbound SSH and dashboard only | Dashboard, remote access | new, decided 2026-12-03, address **[V]** |
 | L4 | HMI to drive | cMT CON A (COM2) | ACS560 X5 | RS-485 2-wire, Modbus RTU | Today "status" **[D]**. Planned: speed reference too (decision 12) | exists; planned use **[P]** |
-| L5 | PLC to drive | CP2E CIO 100.00 (pulse output) | ACS560 DI5 (terminal 17, frequency input) | Hardwired, 0-16 kHz pulse train | Speed reference (chosen route 2026-12-12 **[O]**, kept next to the Modbus link L4, see §6.4) | wiring and parameters **[V]**, see §8 item 14 |
-| L11 | PLC start/stop | CP2E digital output **CIO 100.02** (chosen 2026-12-12, free-on-site check **[V]**) | ACS560 DI1 (terminal 13) | Hardwired, 24 V | Stop (0) / Start (1), parameter 20.03 | owner decision 2026-12-12 **[O]**: no hardwired start/stop switch, this output alone drives DI1 |
-| L12 | Drive fault | ACS560 RO3 (terminals 25-27), Fault (-1) | CP2E digital input **CIO 0.10** (chosen 2026-12-12, free-on-site check **[V]**) | Hardwired relay contact | Drive fault / healthy | new, added 2026-12-12 **[O]** |
+| L5 | PLC to drive | CP2E output block, top row terminal **`00`** (CIO 100.00, pulse output); +24 V fed into its `COM(+)` (§6.5) | ACS560 DI5 (terminal 17, frequency input) | Hardwired, 0-16 kHz pulse train | Speed reference (chosen route 2026-12-12 **[O]**, kept next to the Modbus link L4, see §6.4) | wiring and parameters **[V]**, see §8 item 14 |
+| L11 | PLC start/stop | CP2E output block, top row terminal **`02`** (CIO 100.02, chosen 2026-12-12, free-on-site check **[V]**); +24 V fed into its `COM(+)` (§6.5) | ACS560 DI1 (terminal 13) | Hardwired, 24 V | Stop (0) / Start (1), parameter 20.03 | owner decision 2026-12-12 **[O]**: no hardwired start/stop switch, this output alone drives DI1 |
+| L12 | Drive fault | ACS560 RO3 (terminals 25-27), Fault (-1) | CP2E input block, bottom row terminal **`10`** (CIO 0.10, chosen 2026-12-12, free-on-site check **[V]**); input `COM` to 0 V (§6.5) | Hardwired relay contact | Drive fault / healthy | new, added 2026-12-12 **[O]** |
 | L7 | Emergency stop | E-stop button | ACS560 X4 (STO) | Hardwired, 2 channels | Removes torque | **[V]** |
 | L9 | Plant LAN | cMT LAN 1 | Plant switch | Ethernet | Remote HMI access | exists **[D]** |
 
@@ -450,8 +450,9 @@ Owner decision 2026-12-12: no hardwired start/stop switch is fitted, and the old
 switch (the one fed from X2:10) is removed. The PLC start/stop output is the only thing on DI1.
 
 ```
- PLC CIO 100.02 (24 V out) ------------------------------------------ ACS560 X2: 13 (DI1)
- PLC output supply 0 V ----------------------------------------- X2: 11 (DGND)   12 (DCOM) jumpered to 11
+ CP2E output terminal `02` (CIO 100.02) ------------------------------- ACS560 X2: 13 (DI1)
+ panel +24 V ---> CP2E `COM(+)` that serves `02` (feeds the output, §6.5)
+ panel 0 V ---------------------------------------------------------- X2: 11 (DGND)   12 (DCOM) jumpered to 11
 ```
 
 - Output ON = start, OFF = stop. If the PLC stops, loses power or the output fails, the drive stops.
@@ -491,7 +492,8 @@ analog output. Two wirings would fit:
 used. §6.4 has the wiring.
 
 A sourcing (PNP) PLC output driving a drive digital input needs the PLC output supply's 0 V
-joined to the drive's DGND/DCOM.
+joined to the drive's DGND/DCOM, and +24 V fed into the PLC `COM(+)` terminal that serves that
+output (§6.5).
 
 ### 6.4 PLC to drive: speed pulse, start/stop and fault (L5, L11, L12) **[O]** route, **[V]** details
 
@@ -502,10 +504,12 @@ replacement.
 ```
    CP2E-N30DT1-D (sourcing / PNP, 24 V)                 ACS560 control terminals
    -----------------------------------                  ------------------------
-   CIO 100.00  pulse output  ---------------------->    17  DI5   frequency input, 0-16 kHz   (speed)
-   CIO 100.02  output ----------------------------->    13  DI1   Stop (0) / Start (1), 20.03 (start/stop)
-   CIO 0.10    input  <-----[ RO3 contact ]------      25-27 RO3  Fault (-1)                   (fault)
-   PLC output supply 0 V ------------------------->    11  DGND (and 12 DCOM)                  (common)
+   output top row `00`  (CIO 100.00 pulse) -------->    17  DI5   frequency input, 0-16 kHz   (speed)
+   output top row `02`  (CIO 100.02)  ------------->    13  DI1   Stop (0) / Start (1), 20.03 (start/stop)
+   input bottom row `10` (CIO 0.10)  <--[ RO3 ]----    25-27 RO3  Fault (-1)                   (fault)
+   panel +24 V --> output `COM(+)` of each output used  (power for the outputs, section 6.5)
+   panel 0 V -------------------------------------->    11  DGND (and 12 DCOM)                  (common)
+   panel 0 V --> input `COM`  (fault contact: +24 V, RO3 contact, input `10`)
 ```
 
 | Signal | PLC side | Drive side | Notes |
@@ -518,7 +522,9 @@ Wiring rules:
 
 - A sourcing (PNP) output drives the drive's digital input only if the drive's DI common (DCOM,
   terminal 12) is tied to the drive's DGND (11), as at the factory, **and** the PLC output
-  supply's 0 V is joined to DGND, so that both sides share one 0 V reference.
+  supply's 0 V is joined to DGND, so that both sides share one 0 V reference. The PLC output only
+  switches the +24 V that is fed into its `COM(+)`: with no supply on `COM(+)` nothing comes out of
+  the output terminal (§6.5).
 - Use shielded twisted pair for the pulse wire (a 16 kHz signal), shield terminated at one end
   only, and keep it away from the motor cable.
 - Keep the pulse and start wires short and in the same panel as the drive if possible.
@@ -534,6 +540,47 @@ firmware manual before use):
 | Group 11, frequency input scaling | Map the 0-16 kHz range onto the speed reference range |
 | 22.11 (or the macro's reference parameter) | Which source is the speed reference: the DI5 frequency input or the Modbus reference from the HMI. Only one source may be live at a time, or the drive must switch between two with Ext1 / Ext2 (§8 item 24). |
 | Group 10 | RO3 stays as Fault (-1) |
+
+### 6.5 CP2E-N30DT1-D terminals and commons **[M]** (W613 sections 3-1-2 and 3-1-3, appendix A-2-1)
+
+Terminal names as printed on the unit (a PDF page view of the manual figures, not a photo of the unit):
+
+| Block | Top row, left to right | Bottom row, left to right |
+|---|---|---|
+| Inputs (DC power) | `+` `-` `COM` `01` `03` `05` `07` `09` `11` `01` `03` `05` | `NC`, ground symbol, `00` `02` `04` `06` `08` `10` `00` `02` `04`, `NC` |
+| | the first six odd numbers belong to CIO 0 (0.01 ... 0.11), the last three to CIO 1 | CIO 0 holds 0.00 ... 0.10 on the even terminals, CIO 1 holds 1.00, 1.02, 1.04 |
+| Outputs | `NC` `00` `01` `02` `04` `05` `07` then CIO 101: `00` `02` | `NC` `COM` `COM` `COM` `03` `COM` `06` then `COM` `01` `03` |
+
+- Output numbering: CIO 100 is `00` ... `07` (top row `00 01 02 04 05 07`, bottom row `03` and `06`), CIO 101 is `00` ... `03`.
+- **CIO 0.10 is the bottom-row input terminal `10`. CIO 100.02 is the top-row output terminal `02`.**
+- `+` and `-` on the input block are the PLC's own 24 V DC power terminals, not a supply for field devices. The DC N-type has no service 24 V output, so a panel 24 V supply is needed.
+
+**Input common.** All 18 inputs share the single `COM` on the input block. The manual's sensor
+examples allow both polarities: `COM` to 0 V for a PNP-style signal (positive on the input), or
+`COM` to +24 V for an NPN-style signal. Chosen here: `COM` to the panel 0 V, so the drive's
+fault contact feeds +24 V to the input terminal. Input data: 24 V DC, about 5 mA per normal input
+(0.10 is a normal input), ON at 14.4 V min, OFF at 5 V max.
+
+**Output commons.** The unit has five `COM` terminals in the bottom row, drawn as separate
+commons that are not joined inside. On the sourcing DT1 model each one is `COM(+)`: **+24 V is fed into
+the `COM` that serves the output**, and the output terminal then switches that voltage to the load.
+From the manual's figure, the first `COM` serves `00`, the second serves `01`, and the third serves
+`02` and `03` **[V]** (the figure is a drawing; confirm on the unit with a continuity check or the
+printed marks, and find out which `COM` serves the CIO 101 outputs). Output data: 4.5 to 30 V DC,
+0.3 A per output, 0.9 A per common, residual voltage 1.5 V max.
+
+**Wiring for this design**
+
+| Signal | PLC terminal | Other end |
+|---|---|---|
+| Start/stop | output `02` (CIO 100.02) | ACS560 X2 terminal 13 (DI1) |
+| Pulse | output `00` (CIO 100.00), shielded pair | ACS560 X2 terminal 17 (DI5) |
+| Output power | panel +24 V into the `COM` serving `00` and the `COM` serving `02` | panel 0 V to ACS560 X2 terminal 11 (DGND) |
+| Drive fault | input `10` (CIO 0.10) | panel +24 V through the RO3 contact (terminals 25-27, closed while healthy), input `COM` to panel 0 V |
+
+An alternative for the +24 V is the drive's own auxiliary 24 V (X2 terminal 10, 250 mA max), which is already
+referenced to DGND. Use one source only, the panel supply or the drive supply, and do not join
+the two.
 
 ---
 
@@ -649,6 +696,9 @@ firmware manual before use):
 26. A PLC stop or power-down turns the pulse and start outputs off. The drive then stops (DI1
     low) or ramps to the minimum reference. The process side needs to accept that, or the
     fallback must be a fixed safe speed (`hardware-overview.md` §10.5).
+27. The N30DT1-D outputs source current: the `COM` terminals are `COM(+)` and need +24 V from outside.
+    Without it the start and pulse outputs stay dead even though the program turns them on
+    (W613 section 3-1-3; §6.5). The DC-powered N-type also has no 24 V service output.
 
 ---
 
@@ -671,7 +721,9 @@ PLC
 - [ ] PORT B free; cable route to the Pi.
 - [ ] Network separation (`network-and-control-decisions.md`): second Ethernet port on the Pi, company-side address, HMI LAN1 stays on the company LAN or not, how the PLC is maintained, company IT rules, PLC program password and RUN mode.
 - [ ] Which output carries the speed signal today and what it is wired to (§6.3).
-- [ ] CIO 100.02 (start/stop output) and CIO 0.10 (drive fault input) confirmed unused in the PLC program (§6.4); output supply 0 V joined to drive DGND.
+- [ ] CIO 100.02 (output terminal `02`) and CIO 0.10 (input terminal `10`) confirmed unused in the PLC program (§6.4); panel 0 V joined to drive DGND.
+- [ ] Which `COM(+)` terminals serve `00` and `02` (and the CIO 101 outputs), checked on the real unit (§6.5); +24 V fed into them from one supply only.
+- [ ] Panel 24 V supply for the PLC `COM(+)` terminals, the sensor loops and the fault contact: capacity and who owns it.
 - [ ] PLC program: pulse output on CIO 100.00 (`SPED` / `PLS2` or `PWM`, 16 kHz cap), start/stop output, fault input handling.
 - [ ] Serial option boards fitted, if any.
 
