@@ -683,3 +683,10 @@
 
 ## 2026-12-12 - HMI stop button added to the HMI checklist
 - Moved the "HMI screen has a stop button" item in `project/connection-diagram.md` from the Drive group to the HMI group of the open-items checklist, with the reason (no hardwired start/stop switch, so the HMI stop and the E-stop are the only stops).
+
+## 2026-12-12 - Real PLC terminal names and commons from the CP2E manual
+- Read W613 (hardware manual) sections 3-1-2, 3-1-3 and appendix A-2-1 (PDF pages 75, 76 and 280, viewed as page images). Terminals on the CP2E-N30DT1-D: fault input CIO 0.10 is bottom-row input terminal `10`; start/stop output CIO 100.02 is top-row output terminal `02`; one input `COM`; five output `COM` terminals.
+- Finding: the DT1 model sources current, so each output `COM` is `COM(+)` and needs +24 V fed in. The earlier notes only joined 0 V to the drive DGND; that was incomplete. The DC N-type has no 24 V service output.
+- `project/connection-diagram.md`: terminal names in L5, L11, L12, 6.1, 6.3 and 6.4; new 6.5 (terminals and commons, wiring table); new pitfall 27; checklist items. `TODO.md` updated.
+- Open: which `COM` serves 100.00, 100.02 and the CIO 101 outputs was read from a drawing, so it is marked to verify on the unit; panel 24 V supply source and capacity.
+- Desktop image `kiln-connection-diagram.png` redrawn with the terminal names and the 24 V feeds.

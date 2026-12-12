@@ -182,7 +182,7 @@
 - [ ] scan_studio.clean: make it work on 1M+ triangle scans with embedded textures (memory)
 
 ## Not Started (added 2026-12-12)
-- [ ] PLC to drive wiring (`project/connection-diagram.md` 6.4): (DI1 settled 2026-12-12: PLC output only, no start/stop switch; the HMI needs a stop button) decide which speed source wins (DI5 pulse or Modbus), and the RPM to pulse-frequency table; confirm CIO 100.02 (start/stop output) and CIO 0.10 (drive fault input), chosen 2026-12-12, are unused in the PLC program; confirm group 11 parameters and RO3 terminal order on the drive
+- [ ] PLC to drive wiring (`project/connection-diagram.md` 6.4): (DI1 settled 2026-12-12: PLC output only, no start/stop switch; the HMI needs a stop button) decide which speed source wins (DI5 pulse or Modbus), and the RPM to pulse-frequency table; confirm CIO 100.02 (output terminal `02`) and CIO 0.10 (input terminal `10`), chosen 2026-12-12, are unused in the PLC program, check which `COM(+)` serves them on the real unit and feed +24 V into those `COM`s (`connection-diagram.md` 6.5); confirm group 11 parameters and RO3 terminal order on the drive
 
 ## Not Started (added 2026-12-12, PLC exploration)
 - [ ] Confirm the real CP2E-N30 DM range (CX-Programmer 9.81 offers only CPU types E and S; E stops at D1499) before fixing the memory map addresses
