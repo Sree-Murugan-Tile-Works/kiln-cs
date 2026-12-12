@@ -1,8 +1,7 @@
 # TODO
 
 ## In Progress
-- [ ] Nozzle CFD (`project/nozzle-cfd.md`): stage 3, export the tunnel to STL, mesh with `snappyHexMesh`, run `simpleFoam` (k-omega SST) at several flow rates for both throat values (690 and the scan's 622.6 outline), read P1 / P2 at the taps and report C against Reynolds number; waits for the owner's review of the analysis; owner to say which throat diameter is the real flow diameter
-- [ ] Nozzle CFD (`project/nozzle-cfd.md`): stage 3, export the tunnel to STL, mesh with `snappyHexMesh`, run `simpleFoam` (k-omega SST) at several flow rates for both throat values (690 and the scan's 622.6 outline), read P1 / P2 at the taps and report C against Reynolds number; waits for the owner's review of the analysis; owner to say which throat diameter is the real flow diameter
+- [ ] Nozzle CFD (`project/nozzle-cfd.md`; stage 3 plan DRAFT in `project/nozzle-cfd-plan.md`, owner to review and answer its section 7): stage 3, export the tunnel to STL, mesh with `snappyHexMesh`, run `simpleFoam` (k-omega SST) at several flow rates for both throat values (690 and the scan's 622.6 outline), read P1 / P2 at the taps and report C against Reynolds number; waits for the owner's review of the analysis; owner to say which throat diameter is the real flow diameter
 - [ ] PLC memory map and PID-on-Pi design (decided 2026-12-09, `project/plc-memory-map.md`): get the CX-Programmer project (`.cxp`, or a text/PDF export) to fix the real D addresses; owner to answer setpoint owner, warm vs cold PLC PID at takeover, safe RPM, heartbeat timeout, RPM unit (Hz vs RPM); check ST support for the CP2E in CX-Programmer 9.81
 - [ ] Orifice-plate wording and model left in code: `fan-ctrl/config.py` descriptions of `c`, `a2`, `z`, the sim pages' labels, and `sim/` physics (`plate_beta`, `plate_cd`): decide whether to model the venturi-type nozzle (`project/hardware-overview.md` §2.1)
 - [ ] Metal tunnel in Duct Studio: owner to look at it (Duct Studio, restart the server) and say how it really meets the brick tunnel's end (900 x 980 inside against 1060 outside; floor height), and confirm the access hole diameter (450, good to +-100) in `project/duct-studio-scan-model-plan.md`
@@ -17,8 +16,6 @@
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
-- [x] Nozzle flow from geometry: `tools/nozzle_analysis.py` (derives `Q = C * A2 * E * sqrt(...)`, areas at the taps for both throat values, lumped factor K against the 12 logged golden rows) with 20 tests in `tests/tools/test_nozzle_analysis.py`; K is 11.8 (690) or 15.0 (scan 622.6), flat to 0.3 %, so the logs cannot give C (2026-12-12)
-- [x] WSL Ubuntu 24.04 and OpenFOAM 12 (Foundation apt repo) installed and checked with the pitzDaily tutorial; steps in `project/nozzle-cfd.md` section 4 (2026-12-12)
 - [x] Nozzle flow from geometry: `tools/nozzle_analysis.py` (derives `Q = C * A2 * E * sqrt(...)`, areas at the taps for both throat values, lumped factor K against the 12 logged golden rows) with 20 tests in `tests/tools/test_nozzle_analysis.py`; K is 11.8 (690) or 15.0 (scan 622.6), flat to 0.3 %, so the logs cannot give C (2026-12-12)
 - [x] WSL Ubuntu 24.04 and OpenFOAM 12 (Foundation apt repo) installed and checked with the pitzDaily tutorial; steps in `project/nozzle-cfd.md` section 4 (2026-12-12)
 - [x] `project/connection-diagram.md` 3.4: P1 and P2 current-loop wiring on the AD041 with terminal pins (2026-12-12); GEMS 2-wire assumption still to confirm against its datasheet
