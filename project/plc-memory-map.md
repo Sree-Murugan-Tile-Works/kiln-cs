@@ -161,7 +161,7 @@ survive a power cut.
 
 ## 9. CX-Programmer 9.81 and EasyBuilder Pro offline check (2026-12-09)
 
-Source: `learning/plc-explore/findings.md` and its 29 screenshots. Everything was seen on a new
+Source: `project/plc-explore-findings.md` (screenshots in the git-ignored `learning/plc-explore/`). Everything was seen on a new
 offline project, nothing saved, nothing online. **Seen on CPU type E, not on the real N30**:
 the CP2E device type offers only CPU types E and S in this build (no N or N30 entry).
 
