@@ -669,6 +669,32 @@
 - Same cleanup in the other docs: `.claude/CLAUDE.md`, `hardware-overview.md`, `network-and-control-decisions.md`, `plc-memory-map.md` (copy now D1106-08, three words, CIO 2-4), `process-description.md`, `implementation-plan.md` (note only; the old kiosk phases stay as history), `sim/static/about.html`, `TODO.md` (old items marked dropped, not deleted).
 - Left alone on purpose: weather and ambient temperature in the simulation and `tools/weather_vs_kiln.py` (physical weather, not a sensor), and the earlier log entries.
 
+## 2026-12-12 - Nozzle CFD stage 3 plan drafted
+- Committed stages 1 and 2 as 23fabc2 (staged only my hunks; another edit session's ambient-sensor cleanup stays uncommitted).
+- New `project/nozzle-cfd-plan.md` (draft, nothing built): validation on a standard nozzle, geometry builder for the flow domain, axisymmetric then full 3D steady RANS runs (OpenFOAM 12, k-omega SST) for both throat values, features and sensitivity, files to add under `cfd/` and `tests/cfd/`, risks, and six owner decisions. `TODO.md` item points to it.
+
+## 2026-12-12 - Owner decisions for the nozzle CFD; 690 mm is the inside diameter
+- Owner: 690 mm is the INSIDE throat diameter; flow treated as incompressible; gas temperature from the old logs; clean tunnel first; all CPU cores allowed; GPU/NPU use to be checked; validation case undecided.
+- Old logs (3.16 million running minutes, 2020 to 2026): exhaust temperature median 139 degC (5 to 95 %: 123 to 156), P1 - P2 median 27 Pa (19 to 42).
+- Hardware: NVIDIA RTX 1000 Ada (visible in WSL), Intel Arc and an Intel AI Boost NPU. OpenFOAM 12 is CPU-only, so CPU cores only.
+- `tools/nozzle_analysis.py` and its tests now treat 690 mm as inside (outline 700 mm): A2 0.374 m2, beta 0.648, E 1.102, K 11.40. Tests 21 passed. `tunnel.yaml` not changed (it would change the Duct Studio model).
+- Docs updated: `project/nozzle-cfd.md` table and text, `project/nozzle-cfd-plan.md` section 7 (answers), `TODO.md`.
+
+## 2026-12-12 - Nozzle CFD stage 3 built and run
+- Owner's go-ahead for stage 3. Built `cfd/` (geometry builder for the inside flow domain, wedge and snappyHexMesh case writers, WSL runner, post-processing, `run_case` CLI with `collect`) and `tests/cfd` (45 tests, none needs WSL). Defaults used for the two open questions: uniform inlet, validation case kept.
+- Runs (OpenFOAM 12, steady incompressible RANS, k-omega SST, 12 cores, about 30 min per 1M-cell case): validation Venturi C 0.977 to 0.981 against published 0.995 (-1.4 to -1.8 %, reference values from memory); equivalent round nozzle C 0.749; full 3D clean tunnel C 0.722 (ring 0.727) at three flows, flat; with plates and grille 0.719; mesh 60 mm 0.713, 40 mm 0.722.
+- Main finding: the P2 tap (scan u = 3676 mm) sits at the wall-pressure minimum right behind the throat entrance, so C moves about 10 % for a 25 mm move of the tap (0.71 at 3675, 0.85 at 3700, about 0.89 at 3750). Legacy `a2` equals the 690 mm throat area to 0.6 % and legacy `c` = 0.7 is close to the CFD C; the logged flow is 15.8 times the true flow in m3/s.
+- Mesh sensitivity at 3.2 m3/s: 80 mm 0.738, 60 mm 0.713, 50 mm 0.713, 40 mm 0.722 (0.24 to 1.0 million cells), about +-1.5 %. Three 30 mm attempts (2.4 million cells) ended when the WSL VM shut down during snappyHexMesh's snap stage (peak memory about 4 GB, no OpenFOAM error, cause unknown); not retried.
+- Not done: inlet-profile test, other turbulence model or transient run, rounded-throat variant, service hole open. `calc_pv` untouched. Results in `project/nozzle-cfd-results.md`; `TODO.md` updated.
+
+## 2026-12-12 - CFD summary with figures; legacy against geometry-based formula
+- Owner asked for a clear, detailed CFD summary with images and graphs, and for a lookup table, side-by-side code and plotted Q for the geometry-based formula.
+- Cut seven planes (two mid-planes, five cross-sections) out of the finished 3 m3/s case with `foamPostProcess cutPlaneSurface` (`cfd.wsl.sample_case`), read them (`cfd/fields.py`) and drew six figures (`cfd/figures.py` to `project/cfd-figures/`): geometry, flow field, cross-sections, wall pressure and tap sensitivity, convergence, results. Written up in `project/nozzle-cfd-summary.md`.
+- Finding from the cross-sections: at the P2 section the wall pressure is about -34 Pa against -2 Pa in the core, which is why C depends so strongly on the P2 tap position.
+- `tools/flow_compare.py`: the geometry-based formula, tables over P1 - P2 and T in the PLC layout (12 + 4 points), error replay on 3.16 million logged minutes, two plots. Legacy / geometry is 15.82 on every minute; the new table is the existing backup table divided by 15.82 (same G). Written up in `project/flow-formula-comparison.md`. Nothing in `fan-ctrl/` changed.
+- Plots follow the dataviz rules (no dual axes, one blue, orange, aqua palette); the first versions of the comparison plots used twin axes and were redrawn.
+- Corrected the 30 mm mesh attempts to three failures in the results, plan and this log. 227 tests pass in `tests/cfd` and `tests/tools` (15 new: plane reader, sampling script, residual parser, flow formula and tables).
+
 ## 2026-12-12 - Start/stop switch in series between PLC and drive; PR rule
 - Owner: wants a start/stop switch between the PLC and the VFD (E-stop on STO already exists); it replaces the old direct Run/Stop switch; no extra PLC input for the switch state.
 - `project/connection-diagram.md`: new section 6.1 (normally open contact in series between CIO 100.02 and DI1, runs only while the output is ON and the switch is closed, not a safety function); L6 and L11 rewritten; block diagram, terminal table, 6.4 picture and table, item 23 marked resolved, checklist updated. Also `hardware-overview.md`, `network-and-control-decisions.md`, `TODO.md`.
