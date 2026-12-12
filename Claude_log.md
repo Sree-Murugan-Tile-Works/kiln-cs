@@ -672,3 +672,10 @@
 ## 2026-12-12 - Nozzle CFD stage 3 plan drafted
 - Committed stages 1 and 2 as 23fabc2 (staged only my hunks; another edit session's ambient-sensor cleanup stays uncommitted).
 - New `project/nozzle-cfd-plan.md` (draft, nothing built): validation on a standard nozzle, geometry builder for the flow domain, axisymmetric then full 3D steady RANS runs (OpenFOAM 12, k-omega SST) for both throat values, features and sensitivity, files to add under `cfd/` and `tests/cfd/`, risks, and six owner decisions. `TODO.md` item points to it.
+
+## 2026-12-12 - Owner decisions for the nozzle CFD; 690 mm is the inside diameter
+- Owner: 690 mm is the INSIDE throat diameter; flow treated as incompressible; gas temperature from the old logs; clean tunnel first; all CPU cores allowed; GPU/NPU use to be checked; validation case undecided.
+- Old logs (3.16 million running minutes, 2020 to 2026): exhaust temperature median 139 degC (5 to 95 %: 123 to 156), P1 - P2 median 27 Pa (19 to 42).
+- Hardware: NVIDIA RTX 1000 Ada (visible in WSL), Intel Arc and an Intel AI Boost NPU. OpenFOAM 12 is CPU-only, so CPU cores only.
+- `tools/nozzle_analysis.py` and its tests now treat 690 mm as inside (outline 700 mm): A2 0.374 m2, beta 0.648, E 1.102, K 11.40. Tests 21 passed. `tunnel.yaml` not changed (it would change the Duct Studio model).
+- Docs updated: `project/nozzle-cfd.md` table and text, `project/nozzle-cfd-plan.md` section 7 (answers), `TODO.md`.

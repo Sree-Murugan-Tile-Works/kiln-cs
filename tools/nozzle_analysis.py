@@ -8,7 +8,7 @@ What it does
 1. Reads the clean tunnel model (``scan_studio/model/tunnel.yaml``) and the P1 / P2 tap positions
    (``scan_studio/scan/taps.yaml``) and finds the INSIDE flow area at each tap (outline from the model,
    minus the wall thickness).
-2. For two throat sizes (the owner's 690 mm outline and the scan's roughly 623 mm outline) it evaluates the
+2. For two throat sizes (the owner's 690 mm INSIDE diameter, confirmed 2026-12-12, and the scan's roughly 623 mm outline) it evaluates the
    physics-derived volumetric flow at the inlet condition, for a compressible isentropic nozzle with the
    approach-velocity factor::
 
@@ -58,7 +58,8 @@ MM_PER_M = 1000.0
 DEFAULT_MOLAR_MASS = 0.0295     # kg/mol
 DEFAULT_K = 1.4                 # same as the legacy formula, so the comparison is like for like
 DEFAULT_Z = 1.0
-OWNER_THROAT_OUTLINE_MM = 690.0  # the throat value in tunnel.yaml (the owner's number, read as the outside diameter)
+YAML_THROAT_DIAMETER_MM = 690.0   # the throat diameter written in tunnel.yaml; the code uses it to find the throat sections
+OWNER_THROAT_INSIDE_MM = 690.0    # owner, 2026-12-12: 690 mm is the INSIDE (flow) diameter; tunnel.yaml still uses it as an outline
 
 
 def load_taps(path: Path = TAPS_FILE) -> dict:
@@ -88,10 +89,10 @@ def tap_u_mm(spec: dict, tap_xyz: list) -> float:
 
 
 def with_throat_outline(spec: dict, outline_mm: float) -> dict:
-    """A copy of the spec whose throat sections (the ones with the owner's throat diameter) use another outline."""
+    """A copy of the spec whose throat sections (the ones with the yaml's throat diameter) use another outline."""
     changed = copy.deepcopy(spec)
     for section in changed["sections"]:
-        if section["shape"] == "circle" and section["diameter"] == OWNER_THROAT_OUTLINE_MM:
+        if section["shape"] == "circle" and section["diameter"] == YAML_THROAT_DIAMETER_MM:
             section["diameter"] = outline_mm
     return changed
 
@@ -155,7 +156,7 @@ def analyse(*, k: float = DEFAULT_K, molar_mass: float = DEFAULT_MOLAR_MASS, tap
     taps = taps if taps is not None else load_taps()
     scan_outline_mm = scan_outline_mm if scan_outline_mm is not None else scan_throat_outline_mm()
     u1, u2 = tap_u_mm(spec, taps["p1"]), tap_u_mm(spec, taps["p2"])
-    variants = {"owner_690": OWNER_THROAT_OUTLINE_MM, "scan_outline": scan_outline_mm}
+    variants = {"owner_690_inside": OWNER_THROAT_INSIDE_MM + 2 * spec["wall"], "scan_outline": scan_outline_mm}
     rows = load_golden()
     result = {"assumptions": {"k": k, "molar_mass_kg_per_mol": molar_mass, "z": DEFAULT_Z, "wall_mm": spec["wall"]},
               "taps_u_mm": {"p1": round(u1, 1), "p2": round(u2, 1)}, "variants": {}}

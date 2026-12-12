@@ -79,7 +79,7 @@ def test_inside_area_of_the_straight_square_is_the_outside_size_less_two_walls()
 
 def test_inside_area_in_the_throat_is_the_circle_less_the_wall():
     spec = load_spec()
-    inside_d = (na.OWNER_THROAT_OUTLINE_MM - 2 * spec["wall"]) / 1000.0
+    inside_d = (na.YAML_THROAT_DIAMETER_MM - 2 * spec["wall"]) / 1000.0
     assert na.inside_flow_area_m2(spec, 3700.0) == pytest.approx(math.pi / 4 * inside_d ** 2, rel=2e-3)
 
 
@@ -88,7 +88,7 @@ def test_with_throat_outline_changes_only_the_throat_and_not_the_original():
     changed = na.with_throat_outline(spec, 600.0)
     assert na.inside_flow_area_m2(changed, 3700.0) < na.inside_flow_area_m2(spec, 3700.0)
     assert na.inside_flow_area_m2(changed, 100.0) == na.inside_flow_area_m2(spec, 100.0)
-    assert any(s.get("diameter") == na.OWNER_THROAT_OUTLINE_MM for s in spec["sections"])
+    assert any(s.get("diameter") == na.YAML_THROAT_DIAMETER_MM for s in spec["sections"])
 
 
 def test_tap_position_along_the_tunnel_uses_the_start_of_the_tunnel():
@@ -114,8 +114,15 @@ def result():
     return na.analyse(taps=TAPS, scan_outline_mm=SCAN_OUTLINE_MM)
 
 
+def test_owner_throat_is_690_inside(result):
+    owner = result["variants"]["owner_690_inside"]
+    assert owner["throat_outline_mm"] == pytest.approx(700.0)
+    assert owner["throat_inside_diameter_mm"] == pytest.approx(690.0, abs=1.0)
+    assert owner["a2_m2"] == pytest.approx(math.pi / 4 * 0.690 ** 2, rel=2e-3)
+
+
 def test_analysis_has_both_throat_variants_and_the_smaller_one_has_less_area(result):
-    owner, scan = result["variants"]["owner_690"], result["variants"]["scan_outline"]
+    owner, scan = result["variants"]["owner_690_inside"], result["variants"]["scan_outline"]
     assert scan["a2_m2"] < owner["a2_m2"]
     assert scan["a1_m2"] == pytest.approx(owner["a1_m2"])           # P1 is upstream of the throat, so the same area
     assert 0 < scan["beta"] < owner["beta"] < 1
@@ -128,9 +135,9 @@ def test_lumped_factor_is_nearly_constant_across_the_logged_rows(result):
 
 
 def test_smaller_throat_gives_a_larger_lumped_factor(result):
-    assert result["variants"]["scan_outline"]["k_lumped_mean"] > result["variants"]["owner_690"]["k_lumped_mean"]
+    assert result["variants"]["scan_outline"]["k_lumped_mean"] > result["variants"]["owner_690_inside"]["k_lumped_mean"]
 
 
 def test_report_names_each_variant(result):
     report = na.format_report(result)
-    assert "owner_690" in report and "scan_outline" in report and "K = q_logged / Q_ideal" in report
+    assert "owner_690_inside" in report and "scan_outline" in report and "K = q_logged / Q_ideal" in report

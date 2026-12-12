@@ -26,25 +26,25 @@ Geometry fixes `A1`, `A2`, `beta` and `E`. It does not fix `C` (contraction shap
 
 It reads `scan_studio/model/tunnel.yaml`, the tap positions (`scan_studio/scan/taps.yaml`, git-ignored) and the scan's throat outline (`scan_studio/out/tunnel_analysis.json`, git-ignored), takes the inside flow area at each tap (outline minus the 5 mm wall), and compares `Q_ideal` with the 12 logged rows in `tests/fan_ctrl/golden_flow_points.csv`.
 
-Two throat variants, as asked: the owner's 690 mm outline, and the scan's 622.6 mm outline. Both are treated as outside diameters and reduced by two walls.
+Two throat variants: the owner's 690 mm INSIDE (flow) diameter, which is real (owner, 2026-12-12; outline 700 mm with the 5 mm wall), and for comparison the scan's 622.6 mm outline (inside 612.5 mm). `tunnel.yaml` still writes 690 as an outline; it is not changed here because it would change the Duct Studio model, see `TODO.md`.
 
 Result (flue gas assumed k = 1.4, M = 29.5 g/mol, Z = 1; ASSUMED, not measured):
 
-| | owner 690 | scan 622.6 |
+| | owner 690 inside | scan 622.6 outline |
 |---|---|---|
-| inside throat diameter | 679.9 mm | 612.5 mm |
+| inside throat diameter | 689.9 mm | 612.5 mm |
 | A1 at P1 (u = 3177 mm, in the contraction) | 0.891 m2 | 0.891 m2 |
-| A2 at P2 (u = 3676 mm, in the throat) | 0.363 m2 | 0.295 m2 |
-| beta | 0.638 | 0.575 |
-| E | 1.095 | 1.060 |
-| K = q_logged / Q_ideal | 11.81 (11.79 to 11.83) | 15.04 (15.02 to 15.07) |
-| throat velocity over the 12 rows | 6.9 to 11.8 m/s | 6.7 to 11.4 m/s |
-| throat Reynolds number | 1.7e5 to 3.0e5 | 1.4e5 to 2.6e5 |
+| A2 at P2 (u = 3676 mm, in the throat) | 0.374 m2 | 0.295 m2 |
+| beta | 0.648 | 0.575 |
+| E | 1.102 | 1.060 |
+| K = q_logged / Q_ideal | 11.40 (11.39 to 11.42) | 15.04 (15.02 to 15.07) |
+| throat velocity over the 12 rows | 7.0 to 11.8 m/s | 6.7 to 11.4 m/s |
+| throat Reynolds number | 1.7e5 to 3.1e5 | 1.4e5 to 2.6e5 |
 
 What this says:
 
-- **K is the lumped "unit scaling x C" and cannot be split from the logs.** The legacy formula has the same shape as `Q_ideal`, so K is flat to 0.3 %. The logged number is about 12 to 15 times the ideal volumetric flow in m3/s, which matches no simple unit (L/s would need C of about 0.012). The legacy value is best read as a calibrated index, as `CLAUDE.md` already says.
-- **The throat size matters:** the two variants differ by 27 % in K, so which outline the 690 mm means must be settled (open question already in `tunnel.yaml` and `TODO.md`).
+- **K is the lumped "unit scaling x C" and cannot be split from the logs.** The legacy formula has the same shape as `Q_ideal`, so K is flat to 0.3 %. The logged number is about 11 to 15 times the ideal volumetric flow in m3/s, which matches no simple unit (L/s would need C of about 0.012). The legacy value is best read as a calibrated index, as `CLAUDE.md` already says.
+- **The throat size matters:** the two variants differ by 32 % in K. The owner has settled it: 690 mm inside is real, so the scan's 622.6 mm outline (the scan reads low, possibly because of deposits or scan loss) is kept only as a sensitivity case.
 - P1 sits in the contraction, not in the straight square, so `A1` is the local area there (0.891 m2), not the straight-duct area. The corner plates, grille and the scan's 2.5 degree turn are not in these areas.
 - The flow is turbulent (Re above 1e5) and slow (Mach below 0.04), so an incompressible steady RANS CFD is a fair model for C.
 

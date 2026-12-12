@@ -1,12 +1,12 @@
 # TODO
 
 ## In Progress
-- [ ] Nozzle CFD (`project/nozzle-cfd.md`; stage 3 plan DRAFT in `project/nozzle-cfd-plan.md`, owner to review and answer its section 7): stage 3, export the tunnel to STL, mesh with `snappyHexMesh`, run `simpleFoam` (k-omega SST) at several flow rates for both throat values (690 and the scan's 622.6 outline), read P1 / P2 at the taps and report C against Reynolds number; waits for the owner's review of the analysis; owner to say which throat diameter is the real flow diameter
+- [ ] Nozzle CFD (`project/nozzle-cfd.md`; stage 3 plan DRAFT in `project/nozzle-cfd-plan.md`, owner decisions recorded in its section 7, still open: inlet and validation case): stage 3, export the tunnel to STL, mesh with `snappyHexMesh`, run `simpleFoam` (k-omega SST) at several flow rates for both throat values (690 and the scan's 622.6 outline), read P1 / P2 at the taps and report C against Reynolds number; waits for the owner's review of the analysis; owner to say which throat diameter is the real flow diameter
 - [ ] PLC memory map and PID-on-Pi design (decided 2026-12-09, `project/plc-memory-map.md`): get the CX-Programmer project (`.cxp`, or a text/PDF export) to fix the real D addresses; owner to answer setpoint owner, warm vs cold PLC PID at takeover, safe RPM, heartbeat timeout, RPM unit (Hz vs RPM); check ST support for the CP2E in CX-Programmer 9.81
 - [ ] Orifice-plate wording and model left in code: `fan-ctrl/config.py` descriptions of `c`, `a2`, `z`, the sim pages' labels, and `sim/` physics (`plate_beta`, `plate_cd`): decide whether to model the venturi-type nozzle (`project/hardware-overview.md` §2.1)
 - [ ] Metal tunnel in Duct Studio: owner to look at it (Duct Studio, restart the server) and say how it really meets the brick tunnel's end (900 x 980 inside against 1060 outside; floor height), and confirm the access hole diameter (450, good to +-100) in `project/duct-studio-scan-model-plan.md`
 - [ ] Metal tunnel in Duct Studio: face selection and dimension rows for imports (drawn only today)
-- [ ] Flow simulation of the metal duct (Phase B in `project/duct-studio-fusion-plan.md`): owner's go-ahead, whether 690 mm is the inside or outside diameter, how the duct joins the brick tunnel
+- [ ] Flow simulation of the metal duct (Phase B in `project/duct-studio-fusion-plan.md`): owner's go-ahead, how the duct joins the brick tunnel (690 mm is the INSIDE throat diameter, owner 2026-12-12; `scan_studio/model/tunnel.yaml` still uses 690 as the outline, change it to 700 when the Duct Studio model and its tests are next touched)
 - [ ] Scan Studio: look at `scan/07_12_2026_clean.glb` in the viewer (it has no texture); if it looks right run `python -m scan_studio.clean --use` to switch `scan.yaml` to it, then re-extract the model (`project/duct-studio-scan-plan.md`, "Cleaning the scan")
 - [ ] Duct Studio scan: check the scan's scale against a known dimension, decide whether it shows the inside or outside of the duct, set `offset_mm` in `duct_studio/scan/scan.yaml` to line it up with the model, and export a raw point cloud (PLY or LAS) from the scan app (`project/duct-studio-scan-plan.md`)
 - [ ] Fusion model: owner to check it against the real duct (built 2026-12-08, `duct_studio/README.md`)
@@ -16,7 +16,7 @@
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
-- [x] Nozzle flow from geometry: `tools/nozzle_analysis.py` (derives `Q = C * A2 * E * sqrt(...)`, areas at the taps for both throat values, lumped factor K against the 12 logged golden rows) with 20 tests in `tests/tools/test_nozzle_analysis.py`; K is 11.8 (690) or 15.0 (scan 622.6), flat to 0.3 %, so the logs cannot give C (2026-12-12)
+- [x] Nozzle flow from geometry: `tools/nozzle_analysis.py` (derives `Q = C * A2 * E * sqrt(...)`, areas at the taps for both throat values, lumped factor K against the 12 logged golden rows) with 21 tests in `tests/tools/test_nozzle_analysis.py`; K is 11.4 (690 inside) or 15.0 (scan 622.6), flat to 0.3 %, so the logs cannot give C (2026-12-12)
 - [x] WSL Ubuntu 24.04 and OpenFOAM 12 (Foundation apt repo) installed and checked with the pitzDaily tutorial; steps in `project/nozzle-cfd.md` section 4 (2026-12-12)
 - [x] `project/connection-diagram.md` 3.4: P1 and P2 current-loop wiring on the AD041 with terminal pins (2026-12-12); GEMS 2-wire assumption still to confirm against its datasheet
 - [x] `project/connection-diagram.md` 3.5.1: thermocouple wiring through the TxRail-USB to the AD041 current input (2026-12-11); thermocouple type, range and whether it replaces the RTD still open

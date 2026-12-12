@@ -4,7 +4,7 @@ Status: DRAFT 2026-12-12, nothing built. Follows `project/nozzle-cfd.md` (stage 
 
 ## 1. Goal
 
-Find the discharge coefficient `C` of the metal-duct nozzle from first principles, for both throat values (owner 690 mm outline, scan 622.6 mm outline), as a function of Reynolds number:
+Find the discharge coefficient `C` of the metal-duct nozzle from first principles, for the owner's 690 mm inside throat (the scan's 622.6 mm outline only as a sensitivity run), as a function of Reynolds number:
 
 ```
 C = Q_cfd / Q_ideal        Q_ideal = A2 * E * sqrt(2 * dP / rho)      (dP = P1 - P2 at the tap positions)
@@ -30,7 +30,7 @@ What the result is used for (owner decisions, not made here):
 |---|---|---|
 | 3a | Validate the method on a standard nozzle or venturi with a published `C` (axisymmetric wedge, same solver and mesh settings). Accept if CFD is within about 2 % of the standard's value (to be taken from the ISO 5167 formula, not from memory). | Method trusted, or settings fixed |
 | 3b | Geometry builder: the flow domain (inside surface) from `tunnel.yaml`, with the throat outline as a parameter, as a closed STL with named inlet, outlet and wall patches. Inside = outline moved in by the wall thickness, as in `nozzle_analysis.py`. | `cfd/geometry.py`, STL per variant |
-| 3c | Axisymmetric equivalent of the contraction, throat and step (circular sections only) for both throat values. Fast, used to pick mesh and turbulence settings. | `C(Re)` first estimate |
+| 3c | Axisymmetric equivalent of the contraction, throat and step (circular sections only) for the 690 mm throat. Fast, used to pick mesh and turbulence settings. | `C(Re)` first estimate |
 | 3d | Full 3D, clean tunnel: square to circle blend, throat, step back, no grille, plates or hole. `blockMesh` background mesh then `snappyHexMesh` with wall layers; about 2 to 6 million cells. | `C(Re)` per variant |
 | 3e | Full 3D with the features: front corner plates, grille in the slot, rear corner plates, hole closed (as modelled). One run set, to see how much they change `C`. | Effect of features, in % |
 | 3f | Sensitivity and mesh independence: three mesh levels (grid convergence index) on one operating point; uniform versus developed inlet profile; tap read at the point versus ring average; temperature. | Error bar on `C` |
@@ -62,7 +62,18 @@ The laptop has 22 logical CPUs and 31 GB RAM; WSL 2 gets up to half the RAM by d
 - **Real duct state.** Tar and ash deposits, weld beads and the 2.5 degree turn are not in the model, so `C` is for the clean, straight design and may differ on site.
 - **The CFD answers `C` for one geometry; it does not give the legacy unit.** `K / C` is a hint, not proof.
 
-## 7. Decisions needed from the owner
+## 7. Owner decisions
+
+Answered 2026-12-12 (the original questions follow, with the answer first):
+
+- **Throat:** 690 mm is the INSIDE diameter and is real. Main runs use it (outline 700 mm); the scan's 622.6 mm outline is one sensitivity run at most.
+- **Gas:** incompressible. Temperature from the old logs: 139 degC median (5 to 95 %: 123 to 156 degC) over 3.16 million running minutes 2020 to 2026, so air-like properties at 139 degC (rho about 0.86 kg/m3, nu about 2.7e-5 m2/s). Pressure drop across P1 and P2 in the logs: median 27 Pa (5 to 95 %: 19 to 42 Pa), so the flow rates are chosen to cover about 10 to 55 Pa.
+- **Features:** clean tunnel first (no corner plates, grille or access hole, and no deposits), the features once afterwards (3e).
+- **Compute:** all CPU cores may be used. GPU and NPU: not used (OpenFOAM 12 is CPU-only; GPU offload is experimental and only helps the pressure solve; the NPU cannot run CFD). The RTX 1000 Ada is visible in WSL if that changes.
+- **Inlet:** not answered yet; default is a uniform inlet with the sensitivity check in 3f.
+- **Validation case:** owner not sure; recommended and kept in the plan (3a), because it is the only check that the set-up is unbiased. Say so if it should be dropped.
+
+Original questions:
 
 1. **Which throat value is the real flow diameter** (690 mm, the scan's 622.6 mm outline, or another)? Both are run either way; this decides which is reported first.
 2. **Gas.** Use air properties at 140 degC, or give the flue gas composition (CO2, water vapour) and temperature?
