@@ -201,7 +201,12 @@
 <line x1="264" y1="734" x2="264" y2="738" stroke="#000" stroke-width="5"/>
 <line x1="378" y1="734" x2="378" y2="738" stroke="#000" stroke-width="5"/>
 <text x="450" y="784" font-size="10" font-weight="normal" text-anchor="start" fill="#666">black stubs: V IN to I IN links</text>
-<text x="500" y="930" font-size="12" font-weight="bold" text-anchor="start" fill="#222">Field sensors, 2-wire 4-20 mA loops, shielded pair each</text>
+<rect x="95" y="878" width="420" height="98" rx="8" fill="none" stroke="#2d7d46" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="530" y="896" font-size="12" font-weight="bold" text-anchor="start" fill="#2d7d46">PROBE PANEL (near the duct)</text>
+<text x="530" y="912" font-size="10" font-weight="normal" text-anchor="start" fill="#555">80 ft armoured cable, 4 twisted pairs (3 used):</text>
+<text x="530" y="925" font-size="10" font-weight="normal" text-anchor="start" fill="#555">each pair carries +24 V out and 4-20 mA back.</text>
+<text x="530" y="938" font-size="10" font-weight="normal" text-anchor="start" fill="#555">Shield drains bonded at the control panel only.</text>
+<text x="530" y="951" font-size="10" font-weight="normal" text-anchor="start" fill="#555">Details: connection-diagram.md 3.7, sensor-wiring.svg</text>
 <rect x="110" y="900" width="110" height="56" rx="4" fill="#ffffff" stroke="#2d7d46" stroke-width="1.8"/>
 <text x="165" y="925" font-size="11" font-weight="bold" text-anchor="middle" fill="#222">P1 upstream</text>
 <text x="165" y="941" font-size="9" font-weight="normal" text-anchor="middle" fill="#555">GEMS ±250 Pa</text>
@@ -222,7 +227,7 @@
 <circle cx="800" cy="1026" r="3.6" fill="#d9730d"/>
 <rect x="370" y="900" width="110" height="56" rx="4" fill="#ffffff" stroke="#2d7d46" stroke-width="1.8"/>
 <text x="425" y="925" font-size="11" font-weight="bold" text-anchor="middle" fill="#222">T duct</text>
-<text x="425" y="941" font-size="9" font-weight="normal" text-anchor="middle" fill="#555">Novus TxRail-USB</text>
+<text x="425" y="941" font-size="9" font-weight="normal" text-anchor="middle" fill="#555">TxRail + Pt100 (3-wire)</text>
 <rect x="388" y="894" width="18" height="12" rx="2" fill="#c9efd2" stroke="#111" stroke-width="2"/>
 <text x="397" y="903" font-size="10" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">−</text>
 <rect x="411" y="950" width="18" height="12" rx="2" fill="#fdeedd" stroke="#111" stroke-width="2"/>
