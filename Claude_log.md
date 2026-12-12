@@ -705,3 +705,6 @@
 - Owner: two panels (probe panel with TxRail + Pt100 + P1/P2; control panel with everything else), one armoured cable with 4 twisted pairs, about 80 ft. Pt100 is 3-wire.
 - Added `connection-diagram.md` §3.7 (pair plan, shield and armour rules, 80 ft voltage-drop check) and the drawing `project/sensor-wiring.svg`; note in `hardware-overview.md`; cable count row in §3.6 updated.
 - Open (**[V]**): GEMS wiring type and terminals, its minimum supply voltage, Pt100 vs Pt1000, TxRail programmed range, core colours.
+
+## 2026-12-12 — Probe panel added to the main connection diagram
+- `project/connection-diagram.svg` now shows the sensors as a probe panel reached by the 80 ft armoured 4-pair cable (T duct is the TxRail with its Pt100); Desktop PNG re-rendered. Details stay in `sensor-wiring.svg`.
