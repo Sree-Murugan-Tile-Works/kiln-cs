@@ -16,6 +16,7 @@
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
+- [x] Sensor field wiring for the 80 ft armoured 4-pair cable, probe panel to control panel (`connection-diagram.md` §3.7, `sensor-wiring.svg`) (2026-12-12)
 - [x] Connection diagram redrawn with the real terminal layouts of all four devices, editable source `project/connection-diagram.svg` (2026-12-12)
 - [x] Nozzle flow from geometry: `tools/nozzle_analysis.py` (derives `Q = C * A2 * E * sqrt(...)`, areas at the taps for both throat values, lumped factor K against the 12 logged golden rows) with 20 tests in `tests/tools/test_nozzle_analysis.py`; K is 11.8 (690) or 15.0 (scan 622.6), flat to 0.3 %, so the logs cannot give C (2026-12-12)
 - [x] WSL Ubuntu 24.04 and OpenFOAM 12 (Foundation apt repo) installed and checked with the pitzDaily tutorial; steps in `project/nozzle-cfd.md` section 4 (2026-12-12)

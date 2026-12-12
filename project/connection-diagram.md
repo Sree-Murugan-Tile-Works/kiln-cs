@@ -317,7 +317,7 @@ Loop wiring per sensor (2-wire loop-powered **[V]**, one pair carries the whole 
 | Item | Choice | Reason |
 |---|---|---|
 | Type | Shielded twisted-pair instrumentation cable, one pair per loop | twist cancels magnetic pickup, shield blocks electric pickup |
-| Count | Three pairs. Either three single-pair cables or one 3-pair cable with an individual shield per pair plus an overall shield | a plain multi-pair cable without individual shields lets loops couple into each other |
+| Count | Owner's cable: one armoured cable with 4 twisted pairs (3 used, 1 spare, §3.7); each pair needs its own shield plus an optional overall shield | a plain multi-pair cable without individual shields lets loops couple into each other |
 | Conductor | 1.0 mm² (18 AWG); 0.75 mm² (20 AWG) acceptable | cable resistance about 21 Ω/km per conductor, negligible for 4-20 mA |
 | Shield | foil with drain wire, grounded at the panel end only | both ends grounded makes a ground loop; the AD041 has no isolation between channels (§8 item 22) |
 | Jacket | PVC (70-80 °C) in cool areas. FEP/PTFE or silicone (about 200 °C) for the last stretch near the hot duct | keep the cable away from hot surfaces; also check each transmitter's own ambient limit |
@@ -341,6 +341,52 @@ a reference, so one grounded RTD sheath can create a ground loop (§8 item 22). 
 shield grounded at the panel only and keep the RTD sheath isolated from the duct **[V]**.
 
 ---
+
+### 3.7 Probe panel to control panel: 80 ft armoured cable, 4 twisted pairs (owner, 2026-12-12 **[O]**, details **[P]**)
+
+Drawing: `project/sensor-wiring.svg`. Two panels: the **probe panel** (near the duct) holds the
+Novus TxRail-USB with its Pt100, and the P1 and P2 pressure transmitters; the **control panel**
+holds the PLC, the AD041 and the 24 V supply. One armoured cable with 4 twisted pairs, about
+80 ft (24 m), joins them. The Pt100 (3-wire, **[V]** that it is Pt100 not Pt1000) is wired to the
+TxRail inside the probe panel with short leads, so only 4-20 mA loops run the 80 ft.
+
+**There is no separate power line.** A loop-powered 2-wire transmitter takes its 24 V and returns
+its signal on the same pair: core A carries +24 V out, core B carries the current back.
+
+| Pair | Sensor | Probe panel terminals | Control panel terminals | Notes |
+|---|---|---|---|---|
+| 1 | P1 upstream, GEMS 5266250LBHT1C, ±250 Pa | `+` (core A), `-` (core B) **[V]** | core A from panel +24 V; core B to `I IN1` (link `V IN1`); `COM1` to 0 V | channel plan §3.2 |
+| 2 | P2 throat, GEMS 5266250LBHT1C, ±250 Pa | `+`, `-` **[V]** | core A from +24 V; core B to `I IN2` (link `V IN2`); `COM2` to 0 V | |
+| 3 | T duct, Novus TxRail-USB (Pt100, 4-20 mA) | `5` (+, core A), `6` (-, core B) **[M]** | core A from +24 V; core B to `I IN3` (link `V IN3`); `COM3` to 0 V | RTD on terminals `1`, `3`, `4` in the probe panel |
+| 4 | spare | not connected | not connected | use for a third core if the GEMS is 3-wire **[V]** |
+
+Core colours and the GEMS terminal markings are read off the cable and the transmitters on site **[V]**.
+
+**Is the shielded cable enough?** The shield is necessary (the ACS560 and its motor cable are the
+main noise source) but only part of the answer. All of these together make the loops robust:
+
+1. Twisted pairs (the cable has them), and each pair in its own foil shield with a drain wire.
+2. Shield drains of all pairs bonded to the control panel earth bar and **only there**. At the probe
+   panel the drains are taped back, not connected, so there is no ground loop.
+3. The armour is mechanical protection and safety earth, not a signal shield: bond it to PE at both
+   glands, and keep it separate from the signal shield drains.
+4. One common 0 V for the three loops (the AD041 channels are not isolated from each other, §8 item 22);
+   the probe panel has no second connection to 0 V.
+5. Route the cable at least 30 cm from motor, drive and Modbus cables and cross them at 90 degrees.
+6. The Pt100 sheath must not touch the duct (it would ground the sensor).
+
+**80 ft check.** 18 AWG copper is about 21 ohm/km, so 24 m is about 0.5 ohm per core and about
+1 ohm for the round trip. At 20 mA that is about 20 mV, negligible next to the AD041 input (about
+250 ohm). The TxRail allows (24 - 10) / 0.02 = 700 ohm, so about 450 ohm remain for cable, far more
+than needed. 20 AWG (33 ohm/km) gives about 1.6 ohm, still fine. Cable length does not affect a
+4-20 mA signal at this size. The GEMS minimum supply voltage is **[V]** (datasheet needed); with 24 V
+and 250 ohm at 20 mA it must be below about 18 V.
+
+**Probe panel notes.**
+- The TxRail has no isolation: configure it by USB only with the RTD disconnected from the process.
+- It must be switched from 0-10 V to 4-20 mA (§3.5); the 80 ft run assumes 4-20 mA.
+- Terminals `1`, `3`, `4` take three leads of equal gauge and length; which two share a side is in the
+  TxRail manual **[V]**.
 
 ## 4. Ethernet (L2, L3, L9)
 
