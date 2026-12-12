@@ -680,3 +680,6 @@
 - Owner: no switch at all. The series start/stop switch added earlier today is removed; the old direct Run/Stop switch stays removed. CIO 100.02 drives DI1 directly; the only hardwired stop is the E-stop on STO.
 - `project/connection-diagram.md`: 6.1 rewritten (direct, no switch), L6 removed, L11 and the block diagram, terminal table, 6.4 picture and table, item 23 and the checklist updated. New open item: the HMI screen needs a stop button. Same wording fixed in `hardware-overview.md`, `network-and-control-decisions.md`, `TODO.md` and `.claude/CLAUDE.md`.
 - Desktop image `kiln-connection-diagram.png` redrawn without the switch.
+
+## 2026-12-12 - HMI stop button added to the HMI checklist
+- Moved the "HMI screen has a stop button" item in `project/connection-diagram.md` from the Drive group to the HMI group of the open-items checklist, with the reason (no hardwired start/stop switch, so the HMI stop and the E-stop are the only stops).
