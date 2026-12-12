@@ -700,3 +700,8 @@
 - Redrew the connection diagram as vector art with the four devices laid out like the manuals: CP2E-N30DT1-D input and output blocks (W613), CP1W-AD041 terminal rows (W471), ACS560 control terminals X5, X2/X3, X6-X8, X4 (hardware manual) and the cMT3072XH CON A D-sub (installation sheet).
 - Editable source is now in the repo: `project/connection-diagram.svg`; the PNG on the Desktop is a render of it. No manual page images were copied (public repo).
 - Found in the drive manual that RO3 is 25 RO3C, 26 RO3A, 27 RO3B: corrected the fault wiring to 25 common (+24 V) and 27 (normally open, A/B naming still to verify) to PLC input `10`.
+
+## 2026-12-12 — Sensor field wiring, 80 ft armoured cable
+- Owner: two panels (probe panel with TxRail + Pt100 + P1/P2; control panel with everything else), one armoured cable with 4 twisted pairs, about 80 ft. Pt100 is 3-wire.
+- Added `connection-diagram.md` §3.7 (pair plan, shield and armour rules, 80 ft voltage-drop check) and the drawing `project/sensor-wiring.svg`; note in `hardware-overview.md`; cable count row in §3.6 updated.
+- Open (**[V]**): GEMS wiring type and terminals, its minimum supply voltage, Pt100 vs Pt1000, TxRail programmed range, core colours.

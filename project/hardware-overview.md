@@ -483,6 +483,8 @@ from those documents; anything marked **(verify)** is inference. Sections 11.1โ€
 parts that **stay in service**; they matter for the PLC program and for understanding the
 existing scaling.
 
+**Probe panel (owner, 2026-12-12).** The TxRail with its Pt100 and the two pressure transmitters sit in a separate probe panel near the duct, joined to the control panel by one 80 ft armoured cable with 4 twisted pairs (3 loops, 1 spare). See `connection-diagram.md` ยง3.7 and `sensor-wiring.svg`.
+
 ### 11.1 Temperature transmitter: Novus TxRail-USB (V2.0x)
 
 | Item | Value |
