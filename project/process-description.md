@@ -41,7 +41,7 @@ chimney dimensions do not explain. See `project/simulation-report.md` §3.
 | P1 | Duct pressure upstream of the throat | Differential transmitter, low side open to room. Reads **gauge** pressure (`P_duct - P_room`) |
 | P2 | Duct pressure in the throat | Same arrangement as P1 |
 | T | Gas temperature in the duct | Hot flue gas, at/near the nozzle |
-| Ambient T | Room/ambient temperature | Additional sensor. Intended use not yet decided (§8) |
+| Ambient T | Room/ambient temperature | Not measured: there is no ambient sensor input (owner, 2026-12-12) |
 
 The owner describes P1/P2 as "used as absolute pressure sensors". Physically they are
 **gauge-via-differential** sensors: a differential transmitter with its low side open to the
@@ -121,7 +121,7 @@ available.
 - Is the setpoint a flow `Q` (as today), or ultimately a duct draft/pressure?
 - May the fan drop to zero when natural draft alone meets the setpoint, or is there a
   minimum speed?
-- Is ambient temperature intended for logging, density/draft compensation or feed-forward?
+- ~~Is ambient temperature intended for logging, density/draft compensation or feed-forward?~~ Dropped 2026-12-12: no ambient sensor input.
 - Is PID alone sufficient, or is feed-forward for natural draft wanted?
 
 ## 8. Open questions (unanswered)

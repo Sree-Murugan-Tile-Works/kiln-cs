@@ -1,6 +1,7 @@
 # TODO
 
 ## In Progress
+- [ ] Nozzle CFD (`project/nozzle-cfd.md`): stage 3, export the tunnel to STL, mesh with `snappyHexMesh`, run `simpleFoam` (k-omega SST) at several flow rates for both throat values (690 and the scan's 622.6 outline), read P1 / P2 at the taps and report C against Reynolds number; waits for the owner's review of the analysis; owner to say which throat diameter is the real flow diameter
 - [ ] PLC memory map and PID-on-Pi design (decided 2026-12-09, `project/plc-memory-map.md`): get the CX-Programmer project (`.cxp`, or a text/PDF export) to fix the real D addresses; owner to answer setpoint owner, warm vs cold PLC PID at takeover, safe RPM, heartbeat timeout, RPM unit (Hz vs RPM); check ST support for the CP2E in CX-Programmer 9.81
 - [ ] Orifice-plate wording and model left in code: `fan-ctrl/config.py` descriptions of `c`, `a2`, `z`, the sim pages' labels, and `sim/` physics (`plate_beta`, `plate_cd`): decide whether to model the venturi-type nozzle (`project/hardware-overview.md` §2.1)
 - [ ] Metal tunnel in Duct Studio: owner to look at it (Duct Studio, restart the server) and say how it really meets the brick tunnel's end (900 x 980 inside against 1060 outside; floor height), and confirm the access hole diameter (450, good to +-100) in `project/duct-studio-scan-model-plan.md`
@@ -15,6 +16,8 @@
 - [ ] Change the Pi's temporary password (`passwd`) and update `secrets.yaml` before any site network
 
 ## Done
+- [x] Nozzle flow from geometry: `tools/nozzle_analysis.py` (derives `Q = C * A2 * E * sqrt(...)`, areas at the taps for both throat values, lumped factor K against the 12 logged golden rows) with 20 tests in `tests/tools/test_nozzle_analysis.py`; K is 11.8 (690) or 15.0 (scan 622.6), flat to 0.3 %, so the logs cannot give C (2026-12-12)
+- [x] WSL Ubuntu 24.04 and OpenFOAM 12 (Foundation apt repo) installed and checked with the pitzDaily tutorial; steps in `project/nozzle-cfd.md` section 4 (2026-12-12)
 - [x] `project/connection-diagram.md` 3.4: P1 and P2 current-loop wiring on the AD041 with terminal pins (2026-12-12); GEMS 2-wire assumption still to confirm against its datasheet
 - [x] `project/connection-diagram.md` 3.5.1: thermocouple wiring through the TxRail-USB to the AD041 current input (2026-12-11); thermocouple type, range and whether it replaces the RTD still open
 - [x] Copied the "Kiln PLC and HMI Prep" learning artifact to `learning/kiln-prep/` (local only, git-ignored: it holds manual and book page images and the repo is public); all PDFs were already tracked (2026-12-08)
@@ -86,7 +89,7 @@
 - [ ] Network separation (decided 2026-12-03, `project/network-and-control-decisions.md` D1): get a second Ethernet port on the Pi (carrier board or USB adapter), agree the company-side address with IT, write the Pi firewall (forwarding off, control side only to PLC port 9600, company side SSH and dashboard only), key-only SSH, login on every dashboard page and HTTPS, never call the FINS stop/program-write calls; add a second Ethernet port to the carrier-board requirements in `hardware-overview.md` §11.5
 - [ ] Answer the open questions in `project/network-and-control-decisions.md`: Q3 (HMI LAN1 stays on the company LAN?), Q5 (PLC maintenance route), Q6 (company IT rules), Q-N1 to Q-N6 (second port, remote write policy, HTTPS, address, PLC password and RUN mode, cable length), Q-P0 to Q-P5 (is PID on the Pi decided, attended kiln, hold-last vs safe RPM, RPM path, fate of the PLC PID)
 - [ ] If PID on the Pi is confirmed (decision 15): update `hardware-overview.md` §10.2/10.4/10.5/10.6/10.9, the memory map in `connection-diagram.md` §10 and the `.claude/CLAUDE.md` data flow; build manual-RPM-on-HMI fallback with bumpless handover first, open-loop RPM table later if the kiln can be unattended
-- [ ] Sensor relocation to the process (owner, 2026-12-02), documented in `project/connection-diagram.md` §3.4-§3.6: (a) switch the TxRail-USB output from 0-10 V to 4-20 mA (USB software, rewire to the 2-wire loop, AD041 input 3 range code `01` to `10`, recheck `eng_min/max`); (b) read the GEMS 5266250LBHT1C datasheet (2-wire?, minimum supply, 12 mA = 0 Pa?, fault current) and add it to `project/reference-docs/`; (c) measure run lengths and choose the cable (shielded twisted pair, 1.0 mm², high-temperature jacket near the duct) and the TxRail field enclosure or head-mount; (d) identify the ambient temperature sensor and confirm it is 4-20 mA; (e) update the `fan-ctrl` fault bands for 4-20 mA on all channels
+- [ ] Sensor relocation to the process (owner, 2026-12-02), documented in `project/connection-diagram.md` §3.4-§3.6: (a) switch the TxRail-USB output from 0-10 V to 4-20 mA (USB software, rewire to the 2-wire loop, AD041 input 3 range code `01` to `10`, recheck `eng_min/max`); (b) read the GEMS 5266250LBHT1C datasheet (2-wire?, minimum supply, 12 mA = 0 Pa?, fault current) and add it to `project/reference-docs/`; (c) measure run lengths and choose the cable (shielded twisted pair, 1.0 mm², high-temperature jacket near the duct) and the TxRail field enclosure or head-mount; (d) identify the ambient temperature sensor and confirm it is 4-20 mA [dropped 2026-12-12: no ambient sensor input]; (e) update the `fan-ctrl` fault bands for 4-20 mA on all channels
 - [ ] After the reflash, check SSH access to the CM5 (`ssh admin@KILNpi.local`), change the temporary password to a strong one, and set up the `kiln-cs` virtualenv on it
 - [ ] **Get team review** of `project/whole-kiln-simulation-plan.md` (stage 2: ring of 60 fireboxes, moving fire, dampers, fuel feeding by firing plan, tile and brick heating, built on stage 1) and answer its §7 questions (ACS 550 vs ACS560, LabVIEW vs PLC on site, chimney 120 vs 125 ft, legacy formula scaling, reuse of the VelKilnMaster cold-start model)
 - [ ] Collect calibration data for the simulation and for `calc_pv` golden tests: LabVIEW minute logs (`C:\Labview-Logs\` on the SCADA PC: P1, P2, exhaust temperature, flow, rpm), firebox temperature and event exports from the VelKilnMaster database, the ID fan curve or nameplate, main flue and damper flue cross-sections
@@ -125,7 +128,7 @@
 - [ ] Add golden/characterisation tests for `calc_pv` pinning current behaviour before any change (see `project/process-description.md` §3)
 - [ ] Answer the open process questions in `project/process-description.md` §8 (plate/fan position, ranges, what the "control system change" covers, ambient T usage)
 - [x] ~~Write a plan in `project/` for the simulation~~ — owner gave direction in chat and asked for implementation directly (physics core first, then GUI); design notes are in the `sim/plant.py` docstring
-- [ ] Decide how the ambient temperature sensor is used (logging, compensation, feed-forward) and add an `ambient_t` input if needed
+- [ ] Decide how the ambient temperature sensor is used (logging, compensation, feed-forward) and add an `ambient_t` input if needed (dropped 2026-12-12: no ambient sensor input)
 - [ ] Flag stuck/implausible pressure readings (tar/condensate fouling of impulse lines) in `plc.py`/`main.py`
 - [ ] Wire up real `fins.tcp` reads/writes in `fan-ctrl/plc.py` — REINSTATED 2026-11-14: the PLC stays, so this is the Pi-to-PLC link. The 2026-11-13 "superseded" note is withdrawn. The write path now carries flow plus heartbeat instead of a commanded RPM (see `project/hardware-overview.md` §10.9)
 - [x] Fix `fan-ctrl/pid.py: PIDController.set_cfg` — `ki`/`kd` are never read from config (only `kp` is set, three times) — fixed, added `__main__` test block
@@ -179,10 +182,14 @@
 - [ ] scan_studio.clean: make it work on 1M+ triangle scans with embedded textures (memory)
 
 ## Not Started (added 2026-12-12)
-- [ ] PLC to drive wiring (`project/connection-diagram.md` 6.4): decide how DI1 is shared between the hardwired Run/Stop switch and the PLC start/stop, which speed source wins (DI5 pulse or Modbus), and the RPM to pulse-frequency table; pick free PLC output and input addresses; confirm group 11 parameters and RO3 terminal order on the drive
+- [ ] PLC to drive wiring (`project/connection-diagram.md` 6.4): (DI1 sharing settled 2026-12-12: start/stop switch in series with the PLC output; still pick its contact type, rating and mounting) decide which speed source wins (DI5 pulse or Modbus), and the RPM to pulse-frequency table; confirm CIO 100.02 (start/stop output) and CIO 0.10 (drive fault input), chosen 2026-12-12, are unused in the PLC program; confirm group 11 parameters and RO3 terminal order on the drive
 
 ## Not Started (added 2026-12-12, PLC exploration)
 - [ ] Confirm the real CP2E-N30 DM range (CX-Programmer 9.81 offers only CPU types E and S; E stops at D1499) before fixing the memory map addresses
 - [ ] Offline exploration still to do: exports (.cxt, symbols, PDF), CX-Programmer simulator, EasySimulator, ABB Modbus RTU entry and COM2 settings in EasyBuilder, tag import (a file dialog was refused, so save one throwaway project in `learning/plc-explore/` first)
 - [ ] Test calling PIDAT, APR, SCL and FLT from an ST function block
 - [ ] Add the drive and motor setup chat and the learn-PLC chat to the repo (not pasted yet)
+
+## Done (2026-12-12, connection diagram cleanup)
+- [x] Removed the ambient temperature sensor and the kiosk monitor from `project/connection-diagram.md`; chose CIO 0.10 (fault input) and CIO 100.02 (start/stop output)
+- [x] Removed the ambient sensor and kiosk monitor mentions from the other docs (`CLAUDE.md`, `hardware-overview.md`, `implementation-plan.md`, `network-and-control-decisions.md`, `plc-memory-map.md`, `process-description.md`, `sim/static/about.html`); weather in the simulation and `tools/weather_vs_kiln.py` is physical ambient temperature, not a sensor, and stays

@@ -12,8 +12,9 @@
 >   the PLC and **reads** counts, demanded RPM and drive status for logging.
 > - "The PLC relays the RPM to the ACS560" (fork 2) becomes: **the HMI bridges** the demanded
 >   RPM to the drive over RS-485 Modbus. The Pi never talks to the drive.
-> - Still valid: FINS for the Pi-to-PLC link (fork 1), the kiosk browser on the Flask
->   dashboard (fork 3), the `PLC_SIM` simulate mode, the Phase A/B/E–G items.
+> - Still valid: FINS for the Pi-to-PLC link (fork 1), the Flask dashboard
+>   (fork 3; the kiosk monitor is on hold since 2026-12-12, so kiosk items below are not planned
+>   for now), the `PLC_SIM` simulate mode, the Phase A/B/E–G items.
 > - New work not in this plan: table generator for the fallback lookup table, heartbeat
 >   writer, failure-drill tests, and the PLC ladder changes (flow source selector, heartbeat
 >   watch, table interpolation, safe-RPM handling), which are PLC-program work.

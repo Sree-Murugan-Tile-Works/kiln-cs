@@ -31,10 +31,10 @@ Do not wire or commission from this document until the [V] items in §9 are clos
    | calc_pv, heartbeat,  |         | operator panel and     |
    | logging, Flask UI    |         | PLC-to-drive bridge    |
    +---+--------------+---+         +---+----------------+---+
-       | Ethernet     | HDMI            | LAN 2          | CON A (COM2 RS-485 2W)
+       | Ethernet                       | LAN 2          | CON A (COM2 RS-485 2W)
        | 192.168.100.20 [P]             | 192.168.100.1  | pin 1 D-, pin 2 D+, pin 5 GND [D][M]
-       |              v                 | [D]            |
-       |        kiosk monitor           |                | RS-485 Modbus RTU
+       |                                | [D]            |
+       |                                |                | RS-485 Modbus RTU
        |                                |                | (HMI = the only master)
        | FINS/TCP port 9600             | FINS/TCP 9600  |
        |                                |                |
@@ -48,13 +48,13 @@ Do not wire or commission from this document until the [V] items in §9 are clos
    |   | CP1W-AD041 analog input unit   |   |            |
    |   | IN1  IN2  IN3  IN4             |   |            |
    +---+--+----+----+----+--------------+---+            |
-          |    |    |    |      | CIO 100.00 pulse [D][O] |
-          |    |    |    |      | (speed signal, §6.4)    |
-         P1   P2    T   ambient T                         |
+          |    |    |          | CIO 100.00 pulse [D][O] |
+          |    |    |          | (speed signal, §6.4)    |
+         P1   P2    T                                     |
         [V channel order]       v                         v
                           +-----+-------------------------+-----+
-   hardwired Run/Stop --->| DI1 (13)                 X5 29 B+   |
-   switch [V]             | DI5 (17) speed pulse [O]    30 A-   |
+   PLC out via switch --->| DI1 (13)                 X5 29 B+   |
+   (series, 6.1)          | DI5 (17) speed pulse [O]    30 A-   |
                           |                             31 DGND |
    hardwired E-stop  ---->| X4 Safe Torque Off                  |
    (2 channels) [V]       |   ABB ACS560-01-12A6-4, frame R1 [M]|
@@ -100,17 +100,16 @@ and company-side address are open (`network-and-control-decisions.md` Q-N1, Q-N4
 
 | # | Link | From | To | Medium / protocol | Carries | Status |
 |---|---|---|---|---|---|---|
-| L1 | Sensor loops | P1, P2, T, ambient T | CP1W-AD041 | 4-20 mA (all four, decided 2026-12-02 **[O]**), shielded twisted pair, one pair per loop | Analog signals | sensors being moved close to the process, T output changing from 0-10 V to 4-20 mA, see §3.6 |
+| L1 | Sensor loops | P1, P2, T | CP1W-AD041 | 4-20 mA (all three, decided 2026-12-02 **[O]**), shielded twisted pair, one pair per loop | Analog signals | sensors being moved close to the process, T output changing from 0-10 V to 4-20 mA, see §3.6 |
 | L2 | HMI to PLC | cMT3072XH LAN 2 | CP2E PORT A | Ethernet, FINS/TCP, port 9600, PLC station 0 | Screens, setpoints, tags | exists **[D][M]** |
 | L3 | Pi to PLC | Pi Ethernet port 2 (control side) | CP2E PORT B | Ethernet, FINS/TCP, port 9600 | Pi reads counts, demanded RPM, status. Pi writes flow and heartbeat (or the RPM if the PID moves to the Pi, `network-and-control-decisions.md` D2) | new **[P]**, second Pi port needed |
 | L10 | Pi to company LAN | Pi Ethernet port 1 | Company switch | Ethernet; inbound SSH and dashboard only | Dashboard, remote access | new, decided 2026-12-03, address **[V]** |
 | L4 | HMI to drive | cMT CON A (COM2) | ACS560 X5 | RS-485 2-wire, Modbus RTU | Today "status" **[D]**. Planned: speed reference too (decision 12) | exists; planned use **[P]** |
 | L5 | PLC to drive | CP2E CIO 100.00 (pulse output) | ACS560 DI5 (terminal 17, frequency input) | Hardwired, 0-16 kHz pulse train | Speed reference (chosen route 2026-12-12 **[O]**, kept next to the Modbus link L4, see §6.4) | wiring and parameters **[V]**, see §8 item 14 |
-| L6 | Run / stop | Operator switch | ACS560 DI1 | Hardwired contact | Start/stop | **[V]**; DI1 now also driven by the PLC (L11) |
-| L11 | PLC start/stop | CP2E digital output (candidate CIO 100.02) | ACS560 DI1 (terminal 13) | Hardwired, 24 V | Stop (0) / Start (1), parameter 20.03 | new, added 2026-12-12 **[O]**; address and sharing with L6 **[V]** |
-| L12 | Drive fault | ACS560 RO3 (terminals 25-27), Fault (-1) | CP2E digital input (address **[V]**) | Hardwired relay contact | Drive fault / healthy | new, added 2026-12-12 **[O]** |
+| L6 | Start/stop switch | Operator switch, normally open contact, in series between CIO 100.02 and DI1 | ACS560 DI1 (terminal 13) | Hardwired, 24 V DC, a few mA | Opening it stops the drive whatever the PLC output says | owner decision 2026-12-12 **[O]**; replaces the old direct Run/Stop switch from X2:10; contact type and mounting **[V]** |
+| L11 | PLC start/stop | CP2E digital output **CIO 100.02** (chosen 2026-12-12, free-on-site check **[V]**) | Start/stop switch (L6), then ACS560 DI1 (terminal 13) | Hardwired, 24 V | Stop (0) / Start (1), parameter 20.03 | new, added 2026-12-12 **[O]**; the drive runs only while this output is ON and the switch is closed |
+| L12 | Drive fault | ACS560 RO3 (terminals 25-27), Fault (-1) | CP2E digital input **CIO 0.10** (chosen 2026-12-12, free-on-site check **[V]**) | Hardwired relay contact | Drive fault / healthy | new, added 2026-12-12 **[O]** |
 | L7 | Emergency stop | E-stop button | ACS560 X4 (STO) | Hardwired, 2 channels | Removes torque | **[V]** |
-| L8 | Pi display | Pi HDMI | Monitor | HDMI | Kiosk browser on the Flask dashboard | new **[P]** |
 | L9 | Plant LAN | cMT LAN 1 | Plant switch | Ethernet | Remote HMI access | exists **[D]** |
 
 Rules that the wiring must preserve (`hardware-overview.md` §10.5):
@@ -118,7 +117,7 @@ Rules that the wiring must preserve (`hardware-overview.md` §10.5):
 - The drive has exactly one Modbus master (the HMI). The Pi has no RS-485 connection.
 - The Pi has no wire to the drive and no wire to any sensor.
 - The control network (PLC, HMI LAN2, Pi port 2) has no cable and no route to the company LAN. The Pi is the only device with a leg on both.
-- Run/stop and E-stop reach the drive without passing through any computer.
+- The start/stop switch (in series with the PLC output) and the E-stop (STO) each stop the drive without any help from the Pi.
 
 ---
 
@@ -150,14 +149,14 @@ with the real one from the PLC program.
 | IN1 | P1, upstream gauge pressure | GEMS 5266250LBHT1C, ±250 Pa **[O]** | 4-20 mA **[O]** | `10` (4-20 mA) |
 | IN2 | P2, downstream gauge pressure | GEMS 5266250LBHT1C, ±250 Pa **[O]** | 4-20 mA **[O]** | `10` |
 | IN3 | T, gas temperature at the nozzle | Novus TxRail-USB (RTD input) | today 0-10 V (deck slide 1, code `01`); **to be changed to 4-20 mA [O]** | `10` after the change |
-| IN4 | Ambient temperature | unknown **[V]** | 4-20 mA **[O]** (owner: all four are 4-20 mA) | `10` **[V]** |
+| IN4 | not used (no ambient sensor, owner 2026-12-12) | none | none | leave at the default |
 
-All four channels are now current inputs, so each needs the `V IN` to `I IN` link (§3.4).
+All three signals are current inputs, so each needs the `V IN` to `I IN` link (§3.4).
 The channel order is still the assumption above; only the signal types and the two pressure
-transmitters are new. Whether the P1/P2 order and the IN3/IN4 order match the PLC program is
-still to be read from the PLC.
+transmitters are new. Whether the P1/P2/T order matches the PLC program is still to be read
+from the PLC. Short the unused `V IN4` to `COM4` (§3.1).
 
-With the ambient sensor the unit is full. A fifth signal needs a second expansion unit
+IN4 is a spare channel. A fourth signal can use it; a fifth needs a second expansion unit
 (up to three in total on an N30 **[M]** W613).
 
 ### 3.3 PLC words **[M]**, position **[V]**
@@ -166,7 +165,7 @@ If the AD041 is the first expansion unit on the N30 CPU:
 
 | Word | Content |
 |---|---|
-| CIO 2, 3, 4, 5 | Converted counts for IN1...IN4 (0000...1770 hex = 0...6000; convertible -300...6300) |
+| CIO 2, 3, 4 | Converted counts for IN1...IN3: P1, P2, T (0000...1770 hex = 0...6000; convertible -300...6300). CIO 5 (IN4) is spare |
 | CIO 102 | Set data for inputs 1 and 2 (bit 15 = 1, then use / averaging / range code per input) |
 | CIO 103 | Set data for inputs 3 and 4 |
 
@@ -299,7 +298,6 @@ sensing points. Only the 4-20 mA loops run back to the panel.
   P2  GEMS 5266 --- pair 2 ----------------------->|  (shared 0 V)  IN1  IN2  |
   Pt100 -> TxRail --- pair 3 --------------------->|                IN3       |
    (RTD leads short, TxRail mounted at the probe)  |                          |
-  ambient T      --- pair 4 ----------------------->|                IN4       |
                                                   +--------------------------+
   shield of each pair: grounded at the panel end only, floating at the field end
 ```
@@ -318,7 +316,7 @@ Loop wiring per sensor (2-wire loop-powered **[V]**, one pair carries the whole 
 | Item | Choice | Reason |
 |---|---|---|
 | Type | Shielded twisted-pair instrumentation cable, one pair per loop | twist cancels magnetic pickup, shield blocks electric pickup |
-| Count | Four pairs. Either four single-pair cables or one 4-pair cable with an individual shield per pair plus an overall shield | a plain multi-pair cable without individual shields lets loops couple into each other |
+| Count | Three pairs. Either three single-pair cables or one 3-pair cable with an individual shield per pair plus an overall shield | a plain multi-pair cable without individual shields lets loops couple into each other |
 | Conductor | 1.0 mm² (18 AWG); 0.75 mm² (20 AWG) acceptable | cable resistance about 21 Ω/km per conductor, negligible for 4-20 mA |
 | Shield | foil with drain wire, grounded at the panel end only | both ends grounded makes a ground loop; the AD041 has no isolation between channels (§8 item 22) |
 | Jacket | PVC (70-80 °C) in cool areas. FEP/PTFE or silicone (about 200 °C) for the last stretch near the hot duct | keep the cable away from hot surfaces; also check each transmitter's own ambient limit |
@@ -337,7 +335,7 @@ TxRail at the probe keeps the RTD leads short and sends only a 4-20 mA signal ov
 run. The TxRail is a DIN-rail unit, so it needs a small field enclosure (IP65) with its 10-30 V
 supply, or a head-mount transmitter instead **[V]**.
 
-**Common ground path.** All four loops return to one shared 0 V and the AD041 channels share
+**Common ground path.** All three loops return to one shared 0 V and the AD041 channels share
 a reference, so one grounded RTD sheath can create a ground loop (§8 item 22). Keep every
 shield grounded at the panel only and keep the RTD sheath isolated from the duct **[V]**.
 
@@ -363,7 +361,7 @@ shield grounded at the panel only and keep the RTD sheath isolated from the duct
   the PLC Setup **[V]**. The Pi's own node address is handed out automatically during the
   FINS/TCP handshake, so no fixed client node is needed.
 - **Revised 2026-12-03:** the Pi now has a second network interface on the company LAN (§1.1), so
-  the earlier "no NTP, dashboard only on the kiosk monitor" limits no longer apply. The carrier
+  the earlier "no NTP, dashboard only on a local monitor" limits no longer apply. The carrier
   board's RTC still matters as a fallback. The Pi needs firewall rules and a dashboard login
   before it is connected (`network-and-control-decisions.md` D1.7).
 - The HMI connection guide notes that the Weintek driver switches the PLC from RUN to MONITOR
@@ -436,7 +434,7 @@ set on the installed drive are **[V]**.
 | 7, 8, 9 | AO1, AO2, AGND | Output frequency, output current | - |
 | 10, 11 | +24V, DGND | Auxiliary 24 V, 250 mA max | supply for DI contacts |
 | 12 | DCOM | Digital input common (jumpered to DGND at the factory) | - |
-| 13 | DI1 | Stop (0) / Start (1), parameter 20.03 | **hardwired Run/Stop switch**, plus the PLC start/stop output (§6.4) |
+| 13 | DI1 | Stop (0) / Start (1), parameter 20.03 | **PLC start/stop output (CIO 100.02) through the start/stop switch** (§6.1, §6.4) |
 | 14 | DI2 | Forward / reverse | - |
 | 15, 16 | DI3, DI4 | Constant frequency selection | option: hardwired fixed safe speed |
 | 17 | DI5 | Ramp selection. **Can be a frequency input, 0-16 kHz** | **PLC speed pulse (chosen 2026-12-12 [O], §6.4)** |
@@ -447,11 +445,24 @@ set on the installed drive are **[V]**.
 | 29, 30, 31 | B+, A-, DGND | Modbus RTU | HMI (§5) |
 | X4 | STO | Safe Torque Off, factory jumpers fitted | **E-stop** |
 
-### 6.1 Run / stop **[V]**
+### 6.1 Start / stop switch, in series with the PLC output **[O]** route, **[V]** details
+
+Owner decision 2026-12-12: a start/stop switch sits between the PLC and the drive and replaces
+the old direct Run/Stop switch (the one fed from X2:10). It is a normally open contact in
+series with the PLC start/stop output, so DI1 has exactly one wire feeding it.
 
 ```
- X2: 10 (+24 V) ----[ Run/Stop switch ]---- X2: 13 (DI1)        12 (DCOM) jumpered to 11 (DGND)
+ PLC CIO 100.02 (24 V out) ----[ Start/Stop switch, NO contact ]---- ACS560 X2: 13 (DI1)
+ PLC output supply 0 V ----------------------------------------- X2: 11 (DGND)   12 (DCOM) jumpered to 11
 ```
+
+- The drive runs only while **both** the PLC output is ON **and** the switch is closed. Either one
+  opening stops the drive.
+- If the PLC stops, loses power or its output fails, the drive stops. The switch cannot start the
+  drive by itself.
+- The switch carries only the DI1 input current (a few mA at 24 V DC), so any small switch or
+  selector contact is enough. Contact rating and mounting **[V]**.
+- It is a normal stop, not a safety function. The E-stop on STO (§6.2) stays the only safety stop.
 
 ### 6.2 Emergency stop into Safe Torque Off **[V]**
 
@@ -497,16 +508,16 @@ replacement.
    CP2E-N30DT1-D (sourcing / PNP, 24 V)                 ACS560 control terminals
    -----------------------------------                  ------------------------
    CIO 100.00  pulse output  ---------------------->    17  DI5   frequency input, 0-16 kHz   (speed)
-   CIO 100.02  output (candidate) ----------------->    13  DI1   Stop (0) / Start (1), 20.03 (start/stop)
-   input (address [V]) <-----[ RO3 contact ]------      25-27 RO3  Fault (-1)                   (fault)
+   CIO 100.02  output --[ switch ]----------------->    13  DI1   Stop (0) / Start (1), 20.03 (start/stop)
+   CIO 0.10    input  <-----[ RO3 contact ]------      25-27 RO3  Fault (-1)                   (fault)
    PLC output supply 0 V ------------------------->    11  DGND (and 12 DCOM)                  (common)
 ```
 
 | Signal | PLC side | Drive side | Notes |
 |---|---|---|---|
 | Speed | CIO 100.00, pulse output (the PLC `SPED` / `PLS2` instruction, frequency 1 Hz-100 kHz) | DI5, terminal 17, set as **frequency input** (group 11) | Keep the pulse frequency at 16 kHz or below, the DI5 limit. The pulse frequency maps linearly to the speed reference through the group 11 scaling parameters (minimum and maximum input frequency and the reference values they stand for). The mapping from `motor_min_rpm` / `motor_max_rpm` to Hz to pulse frequency is not defined yet (§8 item 19). Default DI5 function is ramp selection, so that function must be removed. |
-| Start / stop | One PLC transistor output, candidate CIO 100.02 (any of 100.02-100.07, 101.00-101.03 that is free; 100.00 and 100.01 stay with the pulse outputs) | DI1, terminal 13, parameter 20.03 (Ext1 start/stop source), default function Stop (0) / Start (1) | Output ON = Start, OFF = Stop. A PLC that powers down or an output that fails reads as Stop, which is the safe direction for the drive but not for the process. Share the DI1 contact with the hardwired Run/Stop switch only as agreed in §8 item 23. |
-| Fault | RO3 relay contact of the drive, terminals 25-27, default function Fault (-1), to one free PLC digital input | PLC input, 24 V DC | The `(-1)` means inverted: the relay is **energised while the drive is healthy** and drops out on a fault **and when the drive loses power**, so a dead drive and a broken wire both read as a fault. Use the contact that is closed while healthy (normally open, closed when the relay is energised) and read PLC input ON = healthy. Terminal order within 25-27 (NC, COM, NO) **[V]**: read the printed labels on the drive. Contact rating is 250 V AC or 30 V DC, 2 A **[V]**, ample for a PLC input. |
+| Start / stop | One PLC transistor output, **CIO 100.02** (chosen 2026-12-12: the first output after the pulse outputs 100.00 and 100.01, which stay with the pulse; 101.00 and 101.01 are also pulse-capable, so they are kept clear; confirm 100.02 is unused in the PLC program **[V]**) | DI1, terminal 13, parameter 20.03 (Ext1 start/stop source), default function Stop (0) / Start (1) | Output ON = Start, OFF = Stop. A PLC that powers down or an output that fails reads as Stop, which is the safe direction for the drive but not for the process. The start/stop switch (§6.1) sits in series between the output and DI1, so the drive runs only while the output is ON and the switch is closed (§8 item 23). |
+| Fault | RO3 relay contact of the drive, terminals 25-27, default function Fault (-1), to PLC digital input **CIO 0.10** (chosen 2026-12-12: inputs 0.00-0.07 are the high-speed counter and interrupt inputs, so a plain input above them is used; confirm 0.10 is unused in the PLC program **[V]**) | PLC input, 24 V DC | The `(-1)` means inverted: the relay is **energised while the drive is healthy** and drops out on a fault **and when the drive loses power**, so a dead drive and a broken wire both read as a fault. Use the contact that is closed while healthy (normally open, closed when the relay is energised) and read PLC input ON = healthy. Terminal order within 25-27 (NC, COM, NO) **[V]**: read the printed labels on the drive. Contact rating is 250 V AC or 30 V DC, 2 A **[V]**, ample for a PLC input. |
 
 Wiring rules:
 
@@ -606,7 +617,7 @@ firmware manual before use):
     flow looking healthy.
 15. A 32-bit float occupies two words with the low word at the lower address; the library has
     `reverse_word_order` for this.
-16. The log-only phase needs no PLC program change: the Pi can read CIO 2-5 directly.
+16. The log-only phase needs no PLC program change: the Pi can read CIO 2-4 directly.
 
 **Drive path**
 
@@ -630,11 +641,9 @@ firmware manual before use):
 
 **PLC to drive signals (added 2026-12-12, §6.4)**
 
-23. DI1 can have only one driver. The hardwired Run/Stop switch (§6.1) and the PLC start/stop
-    output cannot be wired in parallel: a closed switch would override a PLC stop, and two
-    24 V sources must not be joined. Pick one: the PLC output passes through the switch (switch
-    in series, so either one can stop the drive), a Local / PLC selector switch, or the PLC
-    output replaces the switch. The first two keep a hardwired way to stop.
+23. **Resolved 2026-12-12 (owner):** DI1 has one driver. The start/stop switch is in series with
+    the PLC start/stop output (§6.1), so either one can stop the drive and neither can override
+    the other. The old direct Run/Stop switch from X2:10 is removed.
 24. Two speed sources now exist: the DI5 pulse from the PLC and the Modbus reference from the
     HMI (item 17, decision 12). The drive follows one reference source at a time (22.11, or
     Ext1 / Ext2 with a selector), so if both are live the drive needs a rule for which wins and
@@ -653,14 +662,13 @@ firmware manual before use):
 Sensors and analog unit
 - [x] P1 and P2 transmitter make, model, range, output signal and supply: GEMS 5266250LBHT1C, ±250 Pa, 24 V DC, 4-20 mA (owner, 2026-12-02; datasheet still to be read).
 - [ ] GEMS datasheet: 2-wire or more, minimum supply voltage, whether 12 mA is zero pressure, model suffix meaning, fault current.
-- [ ] Which AD041 channel carries which signal; link fitted between V IN and I IN on current inputs (P1 on IN1, P2 on IN2, and the T and ambient channels, §3.4).
+- [ ] Which AD041 channel carries which signal; link fitted between V IN and I IN on current inputs (P1 on IN1, P2 on IN2, T on IN3, §3.4).
 - [ ] Range codes written to CIO 102 / 103 in the PLC program; averaging on or off. Input 3 changes from `01` to `10` with the TxRail change.
-- [ ] Position of the AD041 in the expansion chain (confirms CIO 2-5).
+- [ ] Position of the AD041 in the expansion chain (confirms CIO 2-4).
 - [ ] TxRail: switch the output from 0-10 V to 4-20 mA (USB software, wiring, AD041 range code, scaling), then check programmed range, failure direction, probe type.
 - [ ] Thermocouple on the TxRail (3.5.1): replace the RTD or add a sensor, thermocouple type, programmed range, extension-wire run.
 - [ ] Field cabling: run length per loop, cable and jacket type chosen, TxRail enclosure or head-mount, shield terminated at the panel only.
 - [ ] Sign of P1 and P2 in normal running (positive or suction), with typical values.
-- [ ] Ambient temperature sensor: type, location, channel.
 
 PLC
 - [ ] CX-Programmer project (`.cxp`): DM map, PIDAT words, scaling, how `min_RPM` is chosen.
@@ -668,7 +676,7 @@ PLC
 - [ ] PORT B free; cable route to the Pi.
 - [ ] Network separation (`network-and-control-decisions.md`): second Ethernet port on the Pi, company-side address, HMI LAN1 stays on the company LAN or not, how the PLC is maintained, company IT rules, PLC program password and RUN mode.
 - [ ] Which output carries the speed signal today and what it is wired to (§6.3).
-- [ ] Free PLC outputs for start/stop (candidate CIO 100.02) and free PLC input for the drive fault contact (§6.4); output supply 0 V joined to drive DGND.
+- [ ] CIO 100.02 (start/stop output) and CIO 0.10 (drive fault input) confirmed unused in the PLC program (§6.4); output supply 0 V joined to drive DGND.
 - [ ] PLC program: pulse output on CIO 100.00 (`SPED` / `PLS2` or `PWM`, 16 kHz cap), start/stop output, fault input handling.
 - [ ] Serial option boards fitted, if any.
 
@@ -683,7 +691,9 @@ Drive
 - [ ] STO terminals: jumpers or E-stop contacts; terminal labels as printed on the drive.
 - [ ] What is on DI1, DI5 and AI1.
 - [ ] DI5 set as frequency input (group 11), scaling to the speed reference, ramp-selection function removed; RO3 still Fault (-1), and its terminal order as printed on the drive (§6.4).
-- [ ] How DI1 is shared between the hardwired Run/Stop switch and the PLC start/stop (§8 item 23), and which speed source wins, pulse or Modbus (§8 item 24).
+- [x] DI1 sharing: start/stop switch in series with the PLC output, old direct Run/Stop switch removed (owner, 2026-12-12, §6.1).
+- [ ] Start/stop switch: contact type, rating and where it is mounted (§6.1).
+- [ ] Which speed source wins, pulse or Modbus (§8 item 24).
 - [ ] Motor nameplate (poles, rated speed) and any belt or gear ratio to the fan.
 
 Pi
@@ -714,7 +724,7 @@ Read by the Pi:
 
 | Source | Type | Content |
 |---|---|---|
-| CIO 2...5 | INT ×4 | Raw counts P1, P2, T, ambient (signed; 8000 = open circuit) |
+| CIO 2...4 | INT ×3 | Raw counts P1, P2, T (signed; 8000 = open circuit) |
 | block B +0 | UINT | Demanded RPM (PID or manual output after the selector) |
 | block B +1 | WORD | PLC status: flow source in use (Pi / table), mode (PID / MAN / min), sensor alarm bits |
 | block B +2, +3 | REAL | Flow value the PID is actually using |
