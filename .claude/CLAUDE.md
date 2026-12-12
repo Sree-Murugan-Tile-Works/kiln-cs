@@ -225,7 +225,9 @@ The field hardware (see `project/hardware-overview.md`) is Omron CP2E-N30DT1-D P
 
 ## Development Rules
 
-_Not yet formalized beyond the universal rules in `CLAUDE-COMMON.md` and the personal preferences in `PROJ_STARTER.md`. Add numbered project-specific rules here as they're agreed._
+Beyond the universal rules in `CLAUDE-COMMON.md` and the personal preferences in `PROJ_STARTER.md`:
+
+1. **Pull requests are handled to the end by Claude (owner rule, 2026-12-12).** When a change goes to a pull request, Claude pushes the branch, opens the PR, merges it once it is mergeable, brings local `main` up to date (`git pull`), and deletes the PR branch locally and on the remote. The owner does not have to do any of these steps. Never discard unrelated local commits when deleting the branch: move them to their own branch first. Work in a separate git worktree if another session has uncommitted changes in the main folder.
 
 ---
 

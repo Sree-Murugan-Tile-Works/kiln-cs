@@ -668,3 +668,10 @@
 - Ports chosen: drive fault (RO3) into PLC input CIO 0.10 (0.00-0.07 are high-speed counter and interrupt inputs, so a plain input above them); start/stop from PLC output CIO 100.02 into drive DI1. Both marked [V]: must be confirmed unused in the PLC program.
 - Same cleanup in the other docs: `.claude/CLAUDE.md`, `hardware-overview.md`, `network-and-control-decisions.md`, `plc-memory-map.md` (copy now D1106-08, three words, CIO 2-4), `process-description.md`, `implementation-plan.md` (note only; the old kiosk phases stay as history), `sim/static/about.html`, `TODO.md` (old items marked dropped, not deleted).
 - Left alone on purpose: weather and ambient temperature in the simulation and `tools/weather_vs_kiln.py` (physical weather, not a sensor), and the earlier log entries.
+
+## 2026-12-12 - Start/stop switch in series between PLC and drive; PR rule
+- Owner: wants a start/stop switch between the PLC and the VFD (E-stop on STO already exists); it replaces the old direct Run/Stop switch; no extra PLC input for the switch state.
+- `project/connection-diagram.md`: new section 6.1 (normally open contact in series between CIO 100.02 and DI1, runs only while the output is ON and the switch is closed, not a safety function); L6 and L11 rewritten; block diagram, terminal table, 6.4 picture and table, item 23 marked resolved, checklist updated. Also `hardware-overview.md`, `network-and-control-decisions.md`, `TODO.md`.
+- Desktop image `kiln-connection-diagram.png` redrawn with the series switch (old Run/Stop box removed).
+- New rule 1 in `.claude/CLAUDE.md` Development Rules: Claude handles pull requests to the end (push, open, merge, update local main, delete the branch locally and on the remote), keeping unrelated local commits safe. Worked in a separate git worktree because another session had uncommitted edits in the main folder.
+- Open: switch contact type, rating and mounting.

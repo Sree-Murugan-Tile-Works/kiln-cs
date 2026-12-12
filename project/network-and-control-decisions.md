@@ -217,7 +217,7 @@ is marked **proposed** until the owner confirms.
                         |
                         v
                        HMI --RS-485 Modbus--> ACS560 --> fan
- hardwired: Run/Stop -> DI1, E-stop -> STO (unchanged, no computer involved)
+ hardwired: Start/Stop switch (in series with the PLC output) -> DI1, E-stop -> STO (unchanged, no computer involved)
 ```
 
 ### D2.2 Pi failure

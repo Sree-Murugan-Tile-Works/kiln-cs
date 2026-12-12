@@ -239,7 +239,7 @@ the PLC continues from a lookup table.
 | Flow calculation (square root) | Pi | Existing `calc_pv`, unchanged. Reads counts from the PLC, writes flow and a heartbeat back (**decided**) | PLC uses its lookup table (**proposed**) |
 | PID loop | PLC | PLC PID with the existing constants (**decided**). Textbook Python PID is used for simulation only; whether to match the PLC's PIDAT form is decided after simulation (§12.7) | **open** |
 | Speed to the drive | HMI | Reads demanded RPM from the PLC, writes it to the ACS560 over RS-485 Modbus RTU (X5), reads status back (**decided**) | Drive comms-loss action goes to a safe speed (**decided**, parameters **open**) |
-| Run / stop | Hardwired operator switch | Drive input DI1. The Pi never stops the fan; a software `OFF` means "go to safe speed" (**decided**) | Independent of every computer |
+| Run / stop | Hardwired operator switch, in series with the PLC start/stop output (2026-12-12) | Drive input DI1. The Pi never stops the fan; a software `OFF` means "go to safe speed" (**decided**) | Independent of every computer |
 | Emergency stop | Hardwired E-stop | Drive Safe Torque Off inputs (**decided**, wiring to verify) | Independent of every computer |
 | Logging, history | Pi | SQLite as today | History gap only |
 | Changing settings | Pi (Flask) | Setpoint and constants entered on the web page, pushed to the PLC (mechanism **open**) | PLC keeps its last values |
@@ -259,7 +259,7 @@ the PLC continues from a lookup table.
                                                                         |
  Pi (Raspberry Pi 5 CM)                                         ACS560-01-12A6-4 --> motor and fan
                                                                         ^
- hardwired: Run/Stop switch --> DI1,  E-stop --> Safe Torque Off -------+
+ hardwired: Start/Stop switch --> DI1,  E-stop --> Safe Torque Off --+
 ```
 
 - Terminal-level wiring, the network plan, the drive parameters the Modbus link depends on and
