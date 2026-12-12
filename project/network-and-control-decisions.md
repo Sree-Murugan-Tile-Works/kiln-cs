@@ -309,7 +309,7 @@ writes RPM and heartbeat, close to the code that exists today. None of these is 
 
 ## D3. Sensors moved to the process (summary)
 
-All four sensor loops (P1, P2, T, ambient T) are 4-20 mA, one shielded twisted pair each,
+All three sensor loops (P1, P2, T) are 4-20 mA, one shielded twisted pair each,
 shield grounded at the panel end only. The pressure sensor is a GEMS 5266250LBHT1C (±250 Pa,
 24 V DC, 4-20 mA). The TxRail-USB moves from 0-10 V to 4-20 mA output. Full wiring, cable
 specification, scaling and loop-voltage check: `connection-diagram.md` §3.4-§3.6.

@@ -244,7 +244,7 @@ the PLC continues from a lookup table.
 | Logging, history | Pi | SQLite as today | History gap only |
 | Changing settings | Pi (Flask) | Setpoint and constants entered on the web page, pushed to the PLC (mechanism **open**) | PLC keeps its last values |
 | Fallback lookup table | Pi builds, PLC uses | Table of flow over (P2/P1, T) generated from `calc_pv`, loaded into PLC memory (**decided**) | PLC keeps the last loaded table |
-| Operator display on the Pi | Pi | Flask dashboard as a kiosk browser on a monitor attached to the CM5 (**decided**) | Weintek HMI still works |
+| Operator display on the Pi | Pi | Flask dashboard in a browser over the network; the kiosk monitor on the CM5 is on hold (owner, 2026-12-12) | Weintek HMI still works |
 
 ### 10.3 Connections
 
@@ -410,7 +410,7 @@ held end value reads Q several percent low).
 | 1 | ACS560-01-12A6-4 stays (an earlier "replace the VFD" answer was a misclick) | decided |
 | 2 | Drive link is hybrid: Modbus RTU for speed and status, hardwired start/stop and STO | decided |
 | 3 | Weintek HMI's RS-485 link to the drive carries status only today | decided (owner statement) |
-| 4 | Pi shows the Flask dashboard as a kiosk browser; cMT stays as the PLC/drive panel | decided |
+| 4 | Flask dashboard in a browser over the network; kiosk monitor on hold (2026-12-12); cMT stays as the PLC/drive panel | decided |
 | 5 | Sensors stay on the PLC; no ADC on the Pi (earlier "4–20 mA ADC on the Pi" is dropped) | decided |
 | 6 | Fixed safe speed on comms loss | decided |
 | 7 | Parallel logging phase first, then Pi writes into the PLC | decided |
@@ -468,7 +468,7 @@ must be stated in every change proposal (`CLAUDE-COMMON.md`).
 - [ ] How the speed leaves the PLC today, and exactly what the HMI writes to the drive today.
 - [ ] PLC PID constants and form (PIDAT, §12.7).
 - [ ] Flow word scaling and table grid.
-- [ ] Ambient temperature sensor use (logging, compensation, feed-forward).
+- [x] Ambient temperature sensor use: dropped, no ambient sensor input (owner, 2026-12-12).
 - [x] Which network the Pi joins: both, as gateway, decided 2026-12-03 (decision 14).
 - [ ] Network separation details: second Ethernet port on the Pi, company-side address, whether the HMI's LAN1 stays on the company LAN, PLC maintenance route, company IT rules, dashboard login/HTTPS and remote-write policy, PLC program password and RUN mode (`network-and-control-decisions.md` questions Q3, Q5, Q6, Q-N1 to Q-N6).
 - [ ] PID on the Pi (decision 15): confirmation, fallback behaviour (hold last / safe RPM / manual on HMI / lookup table), attended or unattended kiln, RPM path, fate of the PLC PID (`network-and-control-decisions.md` Q-P0 to Q-P5).
@@ -514,7 +514,6 @@ Design implications (rewritten 2026-11-16; the earlier text assumed an ADC on th
 - On the **0–10 V** output a failure gives 0 V or 10 V, which are valid readings, and the
   AD041 has no open-circuit detection on that range (§12.2). Using the 4–20 mA output gives
   real wire-break detection.
-- The same transmitter family could serve the **ambient** temperature input (Pt100 or NTC).
 
 ### 11.2 Pressure transmitters (P1, P2)
 
@@ -527,8 +526,8 @@ loop, its minimum supply voltage and its fault current are still unknown. (No AD
 on the Pi, §10.)
 
 **Relocation (owner, 2026-12-02):** the two pressure transmitters and the RTD move from the
-control unit to the process. The TxRail output changes from 0–10 V to 4–20 mA and all four
-sensor loops (P1, P2, T, ambient T) are 4–20 mA, one shielded twisted pair each, shield
+control unit to the process. The TxRail output changes from 0–10 V to 4–20 mA and all three
+sensor loops (P1, P2, T) are 4–20 mA, one shielded twisted pair each, shield
 grounded at the panel end only. Wiring, cable specification, loop-voltage check and the three
 coupled changes (TxRail output, wiring, AD041 range code) are in
 `project/connection-diagram.md` §3.4–§3.6.
@@ -605,8 +604,8 @@ requirements are small.
   on the PLC and the Pi never talks to the drive.
 - Carrier board requirements: Ethernet, 24 V DC input (or a clean 5 V supply from the cabinet),
   RTC with battery, hardware watchdog, DIN-rail mounting, industrial temperature range for the
-  kiln room, eMMC or NVMe (SQLite WAL logging wears SD cards), and a display output for the
-  kiosk monitor.
+  kiln room, eMMC or NVMe (SQLite WAL logging wears SD cards), and a display output (optional;
+  the kiosk monitor is on hold).
 - Choose the carrier from this list; buy once a board meets it. All Python code is
   hardware-independent and is built against simulated drivers first.
 - The Pi reads and writes PLC memory over FINS (the `fins` package already in `requirements.txt`).
@@ -648,7 +647,7 @@ The old OS already on the storage does **not** block reflashing; Imager writes o
 Imager settings:
 
 - Device: Raspberry Pi 5 (covers the CM5).
-- OS: Raspberry Pi OS (64-bit), the version **with desktop**, needed for the kiosk-browser dashboard.
+- OS: Raspberry Pi OS (64-bit), the version **with desktop**, kept in case a local screen is added later (kiosk monitor on hold).
 - Storage: `mmcblk0`, 29.1 GB.
 - OS customisation: hostname **`KILNpi`**, username **`admin`**, password in the git-ignored
   `secrets.yaml` at the project root, never in a tracked file (**change it to a strong one before
@@ -737,7 +736,7 @@ above describes the 2026-11-14 state.
 - [x] Whether the ACS560 is retained or replaced: it stays (decided 2026-11-14, §10).
 - [ ] CM5 carrier board: Ethernet, 24 V input, RTC, hardware watchdog, DIN rail, eMMC/NVMe,
   display output. No ADC or RS-485 needed (§10, §11.5).
-- [ ] Ambient temperature sensor type and where it is mounted.
+- [x] Ambient temperature sensor: none (owner, 2026-12-12).
 
 ## 12. Owner's "Kiln CS Fan PID" Deck: How the Existing System Is Wired
 

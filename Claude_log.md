@@ -653,3 +653,18 @@
 - Learner artifacts: the web page "Kiln PLC and HMI Prep" is identical to `learning/kiln-prep/` (index.html checksum matches, images spot-checked), so no change. The Docs artifact "Kiln controls prep: PLC and HMI" holds only a title, nothing to copy. Neither artifact was changed.
 - Still missing: the chats on drive and motor setup, and on learning PLC (not pasted yet).
 - Moved the findings file to `project/plc-explore-findings.md` so it is tracked; the 29 screenshots stay in the git-ignored `learning/plc-explore/`. References in the memory map, hardware overview and this log updated.
+
+## 2026-12-12 - Nozzle flow from geometry: analysis script, WSL Ubuntu and OpenFOAM 12
+- Owner asked whether geometry gives the flow formula for the non-standard venturi-type nozzle, then asked for a CFD install (WSL Ubuntu, OpenFOAM) and an analysis script, using both throat values.
+- Answer: the legacy `calc_pv` is the compressible isentropic nozzle equation as a volumetric flow at inlet conditions, without the approach factor E (absorbed in the fitted `c`). Geometry fixes A1, A2, beta and E; the discharge coefficient C needs CFD or a reference measurement.
+- New `tools/nozzle_analysis.py`: inside flow areas at the P1 / P2 taps (P1 at u = 3177 mm is in the contraction, P2 at 3676 mm in the throat) for the owner's 690 mm outline and the scan's 622.6 mm outline, the ideal flow, and the lumped factor K = q_logged / Q_ideal for the 12 golden rows. K = 11.8 (690) and 15.0 (622.6), flat to 0.3 %: the logs cannot separate a unit factor from C. Gas assumed k = 1.4, M = 29.5 g/mol (ASSUMED). `calc_pv` untouched.
+- New `tests/tools/test_nozzle_analysis.py` (20 tests; they pass their own taps because `scan_studio/scan/taps.yaml` and `scan_studio/out/` are git-ignored). `tests/tools` and `tests/fan_ctrl`: 279 passed.
+- Installed Ubuntu 24.04 under WSL 2 and OpenFOAM 12 from the OpenFOAM Foundation apt repo (Ubuntu's own package is v1912); verified with the pitzDaily tutorial. Details in new `project/nozzle-cfd.md`.
+- `TODO.md` updated. Not done: the CFD case itself (stage 3), waiting for the owner's review. Full suite (browser tests) not run this session.
+
+## 2026-12-12 - Connection diagram: ambient sensor and kiosk monitor removed, fault and start/stop ports chosen
+- Owner: there is no ambient temperature sensor input, and the kiosk monitor idea is dropped for now.
+- `project/connection-diagram.md`: ambient T removed (block diagram, L1, channel plan IN4 now spare, PLC words CIO 2-4, cable count three pairs, open items, draft memory map). L8 (Pi HDMI to monitor) and the HDMI link in the block diagram removed; section 4 wording changed from "kiosk monitor" to "local monitor".
+- Ports chosen: drive fault (RO3) into PLC input CIO 0.10 (0.00-0.07 are high-speed counter and interrupt inputs, so a plain input above them); start/stop from PLC output CIO 100.02 into drive DI1. Both marked [V]: must be confirmed unused in the PLC program.
+- Same cleanup in the other docs: `.claude/CLAUDE.md`, `hardware-overview.md`, `network-and-control-decisions.md`, `plc-memory-map.md` (copy now D1106-08, three words, CIO 2-4), `process-description.md`, `implementation-plan.md` (note only; the old kiosk phases stay as history), `sim/static/about.html`, `TODO.md` (old items marked dropped, not deleted).
+- Left alone on purpose: weather and ambient temperature in the simulation and `tools/weather_vs_kiln.py` (physical weather, not a sensor), and the earlier log entries.

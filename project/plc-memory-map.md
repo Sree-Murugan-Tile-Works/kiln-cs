@@ -61,7 +61,7 @@ Pi status bits (D1001):
 | D1102-03 | REAL | Table flow computed by the PLC (always, also while the Pi is in control) |
 | D1104 | WORD | Drive status word, copied in by the HMI |
 | D1105 | UINT | PLC PID output RPM (shadow value while the Pi is in control) |
-| D1106-09 | INT x4 | Copy of CIO 2-5 raw counts: P1, P2, T, ambient (signed; 8000 = open circuit) |
+| D1106-08 | INT x3 | Copy of CIO 2-4 raw counts: P1, P2, T (signed; 8000 = open circuit) |
 
 PLC status bits (D1101):
 
@@ -76,7 +76,7 @@ PLC status bits (D1101):
 | 6 | Safe RPM active |
 | 7 | PLC PID running |
 
-The Pi reads the counts from the D1106-09 copy, so one read per scan is enough. Reading CIO 2-5
+The Pi reads the counts from the D1106-08 copy, so one read per scan is enough. Reading CIO 2-4
 directly also works and is all the log-only phase needs (no PLC program change).
 
 ## 4. Parameters (set on the HMI, read by the PLC)
