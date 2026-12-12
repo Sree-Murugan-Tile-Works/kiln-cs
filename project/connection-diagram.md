@@ -53,8 +53,8 @@ Do not wire or commission from this document until the [V] items in §9 are clos
          P1   P2    T                                     |
         [V channel order]       v                         v
                           +-----+-------------------------+-----+
-   PLC out via switch --->| DI1 (13)                 X5 29 B+   |
-   (series, 6.1)          | DI5 (17) speed pulse [O]    30 A-   |
+   PLC CIO 100.02 ------->| DI1 (13)                 X5 29 B+   |
+   (direct, 6.1)          | DI5 (17) speed pulse [O]    30 A-   |
                           |                             31 DGND |
    hardwired E-stop  ---->| X4 Safe Torque Off                  |
    (2 channels) [V]       |   ABB ACS560-01-12A6-4, frame R1 [M]|
@@ -106,8 +106,7 @@ and company-side address are open (`network-and-control-decisions.md` Q-N1, Q-N4
 | L10 | Pi to company LAN | Pi Ethernet port 1 | Company switch | Ethernet; inbound SSH and dashboard only | Dashboard, remote access | new, decided 2026-12-03, address **[V]** |
 | L4 | HMI to drive | cMT CON A (COM2) | ACS560 X5 | RS-485 2-wire, Modbus RTU | Today "status" **[D]**. Planned: speed reference too (decision 12) | exists; planned use **[P]** |
 | L5 | PLC to drive | CP2E CIO 100.00 (pulse output) | ACS560 DI5 (terminal 17, frequency input) | Hardwired, 0-16 kHz pulse train | Speed reference (chosen route 2026-12-12 **[O]**, kept next to the Modbus link L4, see §6.4) | wiring and parameters **[V]**, see §8 item 14 |
-| L6 | Start/stop switch | Operator switch, normally open contact, in series between CIO 100.02 and DI1 | ACS560 DI1 (terminal 13) | Hardwired, 24 V DC, a few mA | Opening it stops the drive whatever the PLC output says | owner decision 2026-12-12 **[O]**; replaces the old direct Run/Stop switch from X2:10; contact type and mounting **[V]** |
-| L11 | PLC start/stop | CP2E digital output **CIO 100.02** (chosen 2026-12-12, free-on-site check **[V]**) | Start/stop switch (L6), then ACS560 DI1 (terminal 13) | Hardwired, 24 V | Stop (0) / Start (1), parameter 20.03 | new, added 2026-12-12 **[O]**; the drive runs only while this output is ON and the switch is closed |
+| L11 | PLC start/stop | CP2E digital output **CIO 100.02** (chosen 2026-12-12, free-on-site check **[V]**) | ACS560 DI1 (terminal 13) | Hardwired, 24 V | Stop (0) / Start (1), parameter 20.03 | owner decision 2026-12-12 **[O]**: no hardwired start/stop switch, this output alone drives DI1 |
 | L12 | Drive fault | ACS560 RO3 (terminals 25-27), Fault (-1) | CP2E digital input **CIO 0.10** (chosen 2026-12-12, free-on-site check **[V]**) | Hardwired relay contact | Drive fault / healthy | new, added 2026-12-12 **[O]** |
 | L7 | Emergency stop | E-stop button | ACS560 X4 (STO) | Hardwired, 2 channels | Removes torque | **[V]** |
 | L9 | Plant LAN | cMT LAN 1 | Plant switch | Ethernet | Remote HMI access | exists **[D]** |
@@ -117,7 +116,7 @@ Rules that the wiring must preserve (`hardware-overview.md` §10.5):
 - The drive has exactly one Modbus master (the HMI). The Pi has no RS-485 connection.
 - The Pi has no wire to the drive and no wire to any sensor.
 - The control network (PLC, HMI LAN2, Pi port 2) has no cable and no route to the company LAN. The Pi is the only device with a leg on both.
-- The start/stop switch (in series with the PLC output) and the E-stop (STO) each stop the drive without any help from the Pi.
+- The E-stop (STO) stops the drive without any help from the Pi or the PLC. There is no hardwired start/stop switch (owner, 2026-12-12): normal start and stop come from the PLC output.
 
 ---
 
@@ -434,7 +433,7 @@ set on the installed drive are **[V]**.
 | 7, 8, 9 | AO1, AO2, AGND | Output frequency, output current | - |
 | 10, 11 | +24V, DGND | Auxiliary 24 V, 250 mA max | supply for DI contacts |
 | 12 | DCOM | Digital input common (jumpered to DGND at the factory) | - |
-| 13 | DI1 | Stop (0) / Start (1), parameter 20.03 | **PLC start/stop output (CIO 100.02) through the start/stop switch** (§6.1, §6.4) |
+| 13 | DI1 | Stop (0) / Start (1), parameter 20.03 | **PLC start/stop output (CIO 100.02), direct** (§6.1, §6.4) |
 | 14 | DI2 | Forward / reverse | - |
 | 15, 16 | DI3, DI4 | Constant frequency selection | option: hardwired fixed safe speed |
 | 17 | DI5 | Ramp selection. **Can be a frequency input, 0-16 kHz** | **PLC speed pulse (chosen 2026-12-12 [O], §6.4)** |
@@ -445,24 +444,20 @@ set on the installed drive are **[V]**.
 | 29, 30, 31 | B+, A-, DGND | Modbus RTU | HMI (§5) |
 | X4 | STO | Safe Torque Off, factory jumpers fitted | **E-stop** |
 
-### 6.1 Start / stop switch, in series with the PLC output **[O]** route, **[V]** details
+### 6.1 Start / stop: PLC output direct to DI1, no switch **[O]** route, **[V]** details
 
-Owner decision 2026-12-12: a start/stop switch sits between the PLC and the drive and replaces
-the old direct Run/Stop switch (the one fed from X2:10). It is a normally open contact in
-series with the PLC start/stop output, so DI1 has exactly one wire feeding it.
+Owner decision 2026-12-12: no hardwired start/stop switch is fitted, and the old direct Run/Stop
+switch (the one fed from X2:10) is removed. The PLC start/stop output is the only thing on DI1.
 
 ```
- PLC CIO 100.02 (24 V out) ----[ Start/Stop switch, NO contact ]---- ACS560 X2: 13 (DI1)
+ PLC CIO 100.02 (24 V out) ------------------------------------------ ACS560 X2: 13 (DI1)
  PLC output supply 0 V ----------------------------------------- X2: 11 (DGND)   12 (DCOM) jumpered to 11
 ```
 
-- The drive runs only while **both** the PLC output is ON **and** the switch is closed. Either one
-  opening stops the drive.
-- If the PLC stops, loses power or its output fails, the drive stops. The switch cannot start the
-  drive by itself.
-- The switch carries only the DI1 input current (a few mA at 24 V DC), so any small switch or
-  selector contact is enough. Contact rating and mounting **[V]**.
-- It is a normal stop, not a safety function. The E-stop on STO (§6.2) stays the only safety stop.
+- Output ON = start, OFF = stop. If the PLC stops, loses power or the output fails, the drive stops.
+- The only hardwired stop is the E-stop on STO (§6.2). Anyone who needs to stop the fan normally
+  does it from the HMI or the PLC, so the HMI screen needs a stop button **[V]**.
+- Not a safety function. The E-stop stays the safety stop.
 
 ### 6.2 Emergency stop into Safe Torque Off **[V]**
 
@@ -508,7 +503,7 @@ replacement.
    CP2E-N30DT1-D (sourcing / PNP, 24 V)                 ACS560 control terminals
    -----------------------------------                  ------------------------
    CIO 100.00  pulse output  ---------------------->    17  DI5   frequency input, 0-16 kHz   (speed)
-   CIO 100.02  output --[ switch ]----------------->    13  DI1   Stop (0) / Start (1), 20.03 (start/stop)
+   CIO 100.02  output ----------------------------->    13  DI1   Stop (0) / Start (1), 20.03 (start/stop)
    CIO 0.10    input  <-----[ RO3 contact ]------      25-27 RO3  Fault (-1)                   (fault)
    PLC output supply 0 V ------------------------->    11  DGND (and 12 DCOM)                  (common)
 ```
@@ -516,7 +511,7 @@ replacement.
 | Signal | PLC side | Drive side | Notes |
 |---|---|---|---|
 | Speed | CIO 100.00, pulse output (the PLC `SPED` / `PLS2` instruction, frequency 1 Hz-100 kHz) | DI5, terminal 17, set as **frequency input** (group 11) | Keep the pulse frequency at 16 kHz or below, the DI5 limit. The pulse frequency maps linearly to the speed reference through the group 11 scaling parameters (minimum and maximum input frequency and the reference values they stand for). The mapping from `motor_min_rpm` / `motor_max_rpm` to Hz to pulse frequency is not defined yet (§8 item 19). Default DI5 function is ramp selection, so that function must be removed. |
-| Start / stop | One PLC transistor output, **CIO 100.02** (chosen 2026-12-12: the first output after the pulse outputs 100.00 and 100.01, which stay with the pulse; 101.00 and 101.01 are also pulse-capable, so they are kept clear; confirm 100.02 is unused in the PLC program **[V]**) | DI1, terminal 13, parameter 20.03 (Ext1 start/stop source), default function Stop (0) / Start (1) | Output ON = Start, OFF = Stop. A PLC that powers down or an output that fails reads as Stop, which is the safe direction for the drive but not for the process. The start/stop switch (§6.1) sits in series between the output and DI1, so the drive runs only while the output is ON and the switch is closed (§8 item 23). |
+| Start / stop | One PLC transistor output, **CIO 100.02** (chosen 2026-12-12: the first output after the pulse outputs 100.00 and 100.01, which stay with the pulse; 101.00 and 101.01 are also pulse-capable, so they are kept clear; confirm 100.02 is unused in the PLC program **[V]**) | DI1, terminal 13, parameter 20.03 (Ext1 start/stop source), default function Stop (0) / Start (1) | Output ON = Start, OFF = Stop. A PLC that powers down or an output that fails reads as Stop, which is the safe direction for the drive but not for the process. There is no switch in this wire (owner, 2026-12-12, §6.1): the PLC output alone starts and stops the drive, and the hardwired E-stop (§6.2) is the only way to stop it without the PLC. |
 | Fault | RO3 relay contact of the drive, terminals 25-27, default function Fault (-1), to PLC digital input **CIO 0.10** (chosen 2026-12-12: inputs 0.00-0.07 are the high-speed counter and interrupt inputs, so a plain input above them is used; confirm 0.10 is unused in the PLC program **[V]**) | PLC input, 24 V DC | The `(-1)` means inverted: the relay is **energised while the drive is healthy** and drops out on a fault **and when the drive loses power**, so a dead drive and a broken wire both read as a fault. Use the contact that is closed while healthy (normally open, closed when the relay is energised) and read PLC input ON = healthy. Terminal order within 25-27 (NC, COM, NO) **[V]**: read the printed labels on the drive. Contact rating is 250 V AC or 30 V DC, 2 A **[V]**, ample for a PLC input. |
 
 Wiring rules:
@@ -641,9 +636,9 @@ firmware manual before use):
 
 **PLC to drive signals (added 2026-12-12, §6.4)**
 
-23. **Resolved 2026-12-12 (owner):** DI1 has one driver. The start/stop switch is in series with
-    the PLC start/stop output (§6.1), so either one can stop the drive and neither can override
-    the other. The old direct Run/Stop switch from X2:10 is removed.
+23. **Resolved 2026-12-12 (owner):** DI1 has one driver, the PLC start/stop output. No hardwired
+    start/stop switch is fitted and the old direct Run/Stop switch from X2:10 is removed. The only
+    hardwired stop is the E-stop on STO (§6.2).
 24. Two speed sources now exist: the DI5 pulse from the PLC and the Modbus reference from the
     HMI (item 17, decision 12). The drive follows one reference source at a time (22.11, or
     Ext1 / Ext2 with a selector), so if both are live the drive needs a rule for which wins and
@@ -691,8 +686,8 @@ Drive
 - [ ] STO terminals: jumpers or E-stop contacts; terminal labels as printed on the drive.
 - [ ] What is on DI1, DI5 and AI1.
 - [ ] DI5 set as frequency input (group 11), scaling to the speed reference, ramp-selection function removed; RO3 still Fault (-1), and its terminal order as printed on the drive (§6.4).
-- [x] DI1 sharing: start/stop switch in series with the PLC output, old direct Run/Stop switch removed (owner, 2026-12-12, §6.1).
-- [ ] Start/stop switch: contact type, rating and where it is mounted (§6.1).
+- [x] DI1: PLC start/stop output only, no start/stop switch, old direct Run/Stop switch removed (owner, 2026-12-12, §6.1).
+- [ ] HMI screen has a stop button (no local switch to stop the fan, §6.1).
 - [ ] Which speed source wins, pulse or Modbus (§8 item 24).
 - [ ] Motor nameplate (poles, rated speed) and any belt or gear ratio to the fan.
 
