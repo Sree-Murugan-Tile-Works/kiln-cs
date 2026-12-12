@@ -177,3 +177,12 @@
 ## Not Started (added 2026-12-09)
 - [ ] Cover part 2: confirm what the part is with the owner, then build a clean model (plates, ribs, round opening) and attach to part 1 (dimensions given by owner)
 - [ ] scan_studio.clean: make it work on 1M+ triangle scans with embedded textures (memory)
+
+## Not Started (added 2026-12-12)
+- [ ] PLC to drive wiring (`project/connection-diagram.md` 6.4): decide how DI1 is shared between the hardwired Run/Stop switch and the PLC start/stop, which speed source wins (DI5 pulse or Modbus), and the RPM to pulse-frequency table; pick free PLC output and input addresses; confirm group 11 parameters and RO3 terminal order on the drive
+
+## Not Started (added 2026-12-12, PLC exploration)
+- [ ] Confirm the real CP2E-N30 DM range (CX-Programmer 9.81 offers only CPU types E and S; E stops at D1499) before fixing the memory map addresses
+- [ ] Offline exploration still to do: exports (.cxt, symbols, PDF), CX-Programmer simulator, EasySimulator, ABB Modbus RTU entry and COM2 settings in EasyBuilder, tag import (a file dialog was refused, so save one throwaway project in `learning/plc-explore/` first)
+- [ ] Test calling PIDAT, APR, SCL and FLT from an ST function block
+- [ ] Add the drive and motor setup chat and the learn-PLC chat to the repo (not pasted yet)

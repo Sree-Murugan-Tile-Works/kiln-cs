@@ -128,8 +128,12 @@ survive a power cut.
 
 ## 7. Open items
 
-- [ ] Real free D words, from the `.cxp` (this is the main blocker).
-- [ ] **Takeover step.** PIDAT has no bumpless transfer. Proposed: run the PLC PID all the time
+- [ ] Real free D words, from the `.cxp` (this is the main blocker). The offline CX-Programmer
+  check (§9) shows the D range depends on the CPU type: D1000-D2100 is **invalid on CP2E-E**
+  (D0-D1499); it is valid only on S (D0-D6999) or N (D0-D14999). Confirm the range of the real
+  CP2E-N30 before fixing the map.
+- [ ] **Takeover step.** PIDAT has no bumpless transfer (**confirmed** in the instruction help,
+  §9). Proposed: run the PLC PID all the time
   on table flow with its output unused (warm), so there is no cold start; a small step remains
   because its integral differs from the Pi's. Alternative: start it from the last Pi RPM if
   PIDAT allows that (W474 / W483 **[V]**). **open**
@@ -143,7 +147,8 @@ survive a power cut.
   (`motor_max_rpm` 450); where the conversion happens is not written down
   (`connection-diagram.md` §8 item 19).
 - [ ] Behaviour if the PLC itself fails.
-- [ ] Whether CX-Programmer 9.81 accepts ST sections for the CP2E **[V]**.
+- [x] Whether CX-Programmer 9.81 accepts ST for the CP2E: **only inside function blocks**, not as
+  a program section (§9). Calling PIDAT, APR, SCL or FLT from ST is untested.
 
 ## 8. Dev machine versus hardware
 
@@ -153,3 +158,23 @@ survive a power cut.
 - **Needs hardware:** the real D addresses, the FINS socket behaviour, the PLC program
   (selector, heartbeat watch, `APR`, PIDAT), the takeover step on the real PIDAT, and the
   drills: unplug the Pi, stale heartbeat, bad sensor, lost drive link.
+
+## 9. CX-Programmer 9.81 and EasyBuilder Pro offline check (2026-12-09)
+
+Source: `project/plc-explore-findings.md` (screenshots in the git-ignored `learning/plc-explore/`). Everything was seen on a new
+offline project, nothing saved, nothing online. **Seen on CPU type E, not on the real N30**:
+the CP2E device type offers only CPU types E and S in this build (no N or N30 entry).
+
+| Finding | Effect on this map |
+|---|---|
+| ST exists only as a **function block** (right-click Function Blocks > Insert Function Block > Structured Text). Insert Section on a program gives ladder only. A test block with a REAL add and an IF compiled with 0 errors and 1 warning (unreferenced block). | Main program in ladder, logic that needs maths in ST function blocks. |
+| DM size by type (PLC Setup, Startup/CPU tab): E D0-D1499, S D0-D6999, N D0-D14999. | D1000-D2100 needs S or N. **open** for the real N30. |
+| **PIDAT(191)** is available: S input word, C first of 41 parameter words, D output word. C = SV, C+1 P, C+2 Tik, C+3 Tdk, C+4 sampling period, C+5 and C+6 mode and range bits, C+7 / C+8 output lower / upper limit, C+9 AT bit, C+10 hysteresis, C+11 to C+40 work area. | Parameter block for the PLC PID needs 41 contiguous words. |
+| The help says bumpless operation is **not performed** when PIDAT starts; no initial-output option found. | Takeover step has to preload the output or ramp (§7). |
+| **FDIV is not available** on this PLC type. APR(069), SCL(194), FLT(452), MOV and XFER are. | Divide in an ST function block or scale with integers. |
+| PLC Setup for CP2E-E has no Ethernet or FINS tab (tabs: Startup/CPU, Timings, Input constant, Built-in RS-232C, Built-in Input). I/O Table and Unit Setup is greyed out. | FINS node, IP and AD041 settings still to be found on the real N30. **open** |
+| EasyBuilder Pro V6.10.02.497 offers the cMT3072XH (1024 x 600, COM2 RS-485 2W/4W, LAN1 and LAN2). Default driver OMRON CJ/CS/CP (Ethernet - FINS/TCP), port 9600, with timeout, turn-around delay and resend settings. | Agrees with the network plan. Which PLC type entry suits a CP2E is **open**. |
+
+Not done: any export (.cxt, symbol table, PDF), the CX-Programmer simulator, EasySimulator, the
+ABB Modbus RTU entry and COM2 settings in EasyBuilder, and the tag-import tool. A file dialog
+was refused by the safety layer, so nothing could be saved.

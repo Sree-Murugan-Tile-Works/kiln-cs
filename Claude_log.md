@@ -640,3 +640,16 @@
 ## 2026-12-12 - P1 and P2 current-loop wiring in the connection diagram
 - Added a per-channel wiring block to `project/connection-diagram.md` 3.4: P1 on IN1 and P2 on IN2, 24 V to the transmitter +, transmitter - to I INx linked to V INx, COMx to 0 V; notes on the shared supply, loop load and range code `10`.
 - Updated the open-items line and the 3.2 note. Open: the GEMS datasheet (2-wire or not, minimum supply voltage).
+
+## 2026-12-12 - PLC to drive: speed pulse, start/stop and fault in the connection diagram
+- Owner decision: speed goes from CIO 100.00 as a pulse train into drive DI5 (frequency input, 0-16 kHz); start/stop from one PLC output into DI1 (Stop 0 / Start 1, 20.03); drive fault (RO3, Fault -1) into one PLC input. RS-485 Modbus from the HMI stays; this is an extra path.
+- `project/connection-diagram.md`: new section 6.4 (wiring, notes, drive parameters), links L5 updated and L11, L12 added, terminal table rows 13, 17 and 25-27, block diagram labels, section 6.3 marked as chosen, section 8 items 23-26, checklist lines.
+- Open: DI1 is shared with the hardwired Run/Stop switch (item 23), two speed sources pulse vs Modbus (item 24), RPM to pulse-frequency table (item 25), PLC-stop behaviour (item 26), free PLC output and input addresses, group 11 parameter numbers to confirm in the firmware manual, RO3 terminal order. No code changed.
+
+## 2026-12-12 - PLC exploration findings into the project docs; learner artifact checked
+- Owner pasted the summary of a Claude chat that explored CX-Programmer 9.81 and EasyBuilder Pro offline. The full record is already in `project/plc-explore-findings.md` (143 lines, 29 screenshots, written 2026-12-09); not copied again.
+- `project/plc-memory-map.md`: new section 9 with the findings (ST only in function blocks, CPU types E and S only so no N30, D range by CPU type, PIDAT 41-word block and no bumpless start, no FDIV, FINS/TCP defaults); open items in section 7 updated (D1000-D2100 invalid on CP2E-E, takeover step confirmed, ST question closed).
+- `project/hardware-overview.md`: one row in the read-status table pointing to the findings.
+- Learner artifacts: the web page "Kiln PLC and HMI Prep" is identical to `learning/kiln-prep/` (index.html checksum matches, images spot-checked), so no change. The Docs artifact "Kiln controls prep: PLC and HMI" holds only a title, nothing to copy. Neither artifact was changed.
+- Still missing: the chats on drive and motor setup, and on learning PLC (not pasted yet).
+- Moved the findings file to `project/plc-explore-findings.md` so it is tracked; the 29 screenshots stay in the git-ignored `learning/plc-explore/`. References in the memory map, hardware overview and this log updated.
