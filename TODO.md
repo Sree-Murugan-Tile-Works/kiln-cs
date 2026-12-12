@@ -197,3 +197,7 @@
 ## Done (2026-12-12, connection diagram cleanup)
 - [x] Removed the ambient temperature sensor and the kiosk monitor from `project/connection-diagram.md`; chose CIO 0.10 (fault input) and CIO 100.02 (start/stop output)
 - [x] Removed the ambient sensor and kiosk monitor mentions from the other docs (`CLAUDE.md`, `hardware-overview.md`, `implementation-plan.md`, `network-and-control-decisions.md`, `plc-memory-map.md`, `process-description.md`, `sim/static/about.html`); weather in the simulation and `tools/weather_vs_kiln.py` is physical ambient temperature, not a sensor, and stays
+
+## Not Started (added 2026-12-12, TxRail-USB link)
+- [ ] TxRail-USB is not detected over USB (`project/txrail-usb-troubleshooting.md`): test the cable on another device, then the unit on a second PC with SigNow; if still unseen, ask the supplier or Novus for a replacement
+- [ ] Bench loop-current check of the TxRail without USB (section 3 of the same file): record the real output type (0-10 V or 4-20 mA), programmed span and fail direction, then update `connection-diagram.md` 3.5

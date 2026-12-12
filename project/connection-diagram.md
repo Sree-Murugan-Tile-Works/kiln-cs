@@ -251,6 +251,7 @@ below 3.2 mA (§8 item 1).
   configuration cable while the RTD is in the process.
 - RTD lead resistance must be equal in all three wires, 25 Ω max per wire.
 - Which output is really in use, the programmed range and the failure direction are **[V]**.
+- USB link problem 2026-12-12: the laptop does not detect this TxRail; the loop-current check that works without USB is in `project/txrail-usb-troubleshooting.md`.
 - **Change planned 2026-12-02 [O]:** the output is currently 0-10 V and must become 4-20 mA.
   Three things change together, and a mismatch gives wrong readings, not an error:
   1. TxRail: output type to 4-20 mA in its USB configuration software (and check the output

@@ -734,3 +734,11 @@
 
 ## 2026-12-12 — Probe panel added to the main connection diagram
 - `project/connection-diagram.svg` now shows the sensors as a probe panel reached by the 80 ft armoured 4-pair cable (T duct is the TxRail with its Pt100); Desktop PNG re-rendered. Details stay in `sensor-wiring.svg`.
+
+## 2026-12-12 - TxRail-USB not detected by the laptop; loop-current check prepared
+- Owner connected the TxRail-USB to the laptop; SigNow does not see it. I first named the wrong software (NXperience); the right tools are SigNow and TxConfig II (Novus). Owner installed SigNow (`C:\Program Files (x86)\SigNow`).
+- Scanned USB with `Get-PnpDevice` four times (plugged in, new cable, direct to the laptop, other port): no new device, no unknown device, no error, no serial port, no USB log errors. The CP210x driver is already in the driver store. Conclusion: not a driver or laptop problem; cable (charge-only), the unit's USB socket or interface.
+- Declined to write a driver or script: nothing enumerates, and the configuration protocol is not public.
+- Prepared a loop-current check that needs no USB (expected mA, V and AD041 counts for 0-250 C, bench steps, fault readings). New `project/txrail-usb-troubleshooting.md`; pointer added in `connection-diagram.md` 3.5; `TODO.md` updated.
+- Not done: second-PC test, cable test and bench check (owner). The installers sit untracked in `docs/Kiln CS Fan PID/signowsetupv11900/` and `txrail-usb.criptografado_v200/` and were not committed (binaries, vendor files).
+- Written in a separate worktree off `main` because the main folder holds uncommitted nozzle-CFD work from another session; nothing pushed.
