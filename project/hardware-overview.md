@@ -239,7 +239,7 @@ the PLC continues from a lookup table.
 | Flow calculation (square root) | Pi | Existing `calc_pv`, unchanged. Reads counts from the PLC, writes flow and a heartbeat back (**decided**) | PLC uses its lookup table (**proposed**) |
 | PID loop | PLC | PLC PID with the existing constants (**decided**). Textbook Python PID is used for simulation only; whether to match the PLC's PIDAT form is decided after simulation (§12.7) | **open** |
 | Speed to the drive | HMI | Reads demanded RPM from the PLC, writes it to the ACS560 over RS-485 Modbus RTU (X5), reads status back (**decided**) | Drive comms-loss action goes to a safe speed (**decided**, parameters **open**) |
-| Run / stop | Hardwired operator switch, in series with the PLC start/stop output (2026-12-12) | Drive input DI1. The Pi never stops the fan; a software `OFF` means "go to safe speed" (**decided**) | Independent of every computer |
+| Run / stop | PLC start/stop output direct to drive input DI1; no hardwired switch (owner, 2026-12-12) | The Pi never stops the fan; a software `OFF` means "go to safe speed" (**decided**) | Independent of the Pi |
 | Emergency stop | Hardwired E-stop | Drive Safe Torque Off inputs (**decided**, wiring to verify) | Independent of every computer |
 | Logging, history | Pi | SQLite as today | History gap only |
 | Changing settings | Pi (Flask) | Setpoint and constants entered on the web page, pushed to the PLC (mechanism **open**) | PLC keeps its last values |
@@ -259,7 +259,7 @@ the PLC continues from a lookup table.
                                                                         |
  Pi (Raspberry Pi 5 CM)                                         ACS560-01-12A6-4 --> motor and fan
                                                                         ^
- hardwired: Start/Stop switch --> DI1,  E-stop --> Safe Torque Off --+
+ PLC start/stop out --> DI1,  E-stop --> Safe Torque Off --------+
 ```
 
 - Terminal-level wiring, the network plan, the drive parameters the Modbus link depends on and
@@ -299,7 +299,7 @@ While healthy the Pi is inside this loop. That is the reason for the heartbeat a
 | PLC fails | HMI sees demanded RPM stop updating | Not decided. Option: HMI writes the safe speed when the PLC value goes stale | **open** |
 | Drive fault | Fault relay (RO3) and Modbus status | Drive trips by its own protection; alarm; restart rules to be written | **open** |
 | Lookup table unusable (ratio outside the table, or not loaded) | PLC range check before interpolating | Same as a sensor failure: fixed safe RPM and alarm | **proposed** |
-| Power cut or restart | Normal power-up | PLC and HMI resume; the Pi boots and re-syncs; the drive runs only if the hardwired run switch is on; the Pi cannot start or stop the fan | restart rules **open** |
+| Power cut or restart | Normal power-up | PLC and HMI resume; the Pi boots and re-syncs; the PLC start/stop output decides whether the drive runs; the Pi cannot start or stop the fan | restart rules **open** |
 | Emergency stop | Operator presses E-stop | Drive removes torque through Safe Torque Off, no software involved | hardware exists, wiring to verify |
 
 Hard rules:
@@ -307,7 +307,7 @@ Hard rules:
 - The Pi can fail without stopping or changing the fan beyond the table behaviour.
 - The Pi never stops the fan.
 - One control path per signal: no second device writes to the drive.
-- Safety functions (run/stop, E-stop, STO) are hardwired.
+- Safety functions (E-stop, STO) are hardwired. Start/stop is the PLC output, with no hardwired switch (owner, 2026-12-12).
 - Dev machine first, hardware last (`CLAUDE-COMMON.md` Deployment Model).
 
 ### 10.6 Fallback lookup table (**decided**, details **open**)

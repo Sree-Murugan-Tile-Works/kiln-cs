@@ -675,3 +675,8 @@
 - Desktop image `kiln-connection-diagram.png` redrawn with the series switch (old Run/Stop box removed).
 - New rule 1 in `.claude/CLAUDE.md` Development Rules: Claude handles pull requests to the end (push, open, merge, update local main, delete the branch locally and on the remote), keeping unrelated local commits safe. Worked in a separate git worktree because another session had uncommitted edits in the main folder.
 - Open: switch contact type, rating and mounting.
+
+## 2026-12-12 - Start/stop switch removed again: PLC output direct to DI1
+- Owner: no switch at all. The series start/stop switch added earlier today is removed; the old direct Run/Stop switch stays removed. CIO 100.02 drives DI1 directly; the only hardwired stop is the E-stop on STO.
+- `project/connection-diagram.md`: 6.1 rewritten (direct, no switch), L6 removed, L11 and the block diagram, terminal table, 6.4 picture and table, item 23 and the checklist updated. New open item: the HMI screen needs a stop button. Same wording fixed in `hardware-overview.md`, `network-and-control-decisions.md`, `TODO.md` and `.claude/CLAUDE.md`.
+- Desktop image `kiln-connection-diagram.png` redrawn without the switch.
