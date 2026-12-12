@@ -708,6 +708,7 @@ The owner's own annotated deck is `docs/Kiln CS Fan PID.pdf` (8 slides, see §12
 | CP1W unit pages (70 pages) | Text searched for AD/DA/MAD/TS specs; not read cover to cover |
 | CP1E/CP2E instruction reference (530 pages) | Text searched: PIDAT, SCL, PWM, SPED, instruction list; not cover to cover |
 | CP2E hardware and software manuals | Text searched through the Drive reader for model, ports and Modbus/PID sections; not cover to cover. The N30DT1-D is a **sourcing (PNP) transistor output** model on 24 V DC; N-type has built-in Ethernet and takes up to 2 serial option boards |
+| CX-Programmer 9.81 and EasyBuilder Pro V6.10.02, offline (2026-12-09) | Observed on a new offline project, CPU type E only (no N30 entry); results and screenshots in `learning/plc-explore/findings.md`, summary in `plc-memory-map.md` §9 |
 | ACS560 quick-start guide | Text searched (default ABB standard macro I/O, no Modbus register data) |
 | ACS560 firmware manual | About the first 236k characters only; the embedded-fieldbus (Modbus) chapter was **not reached** |
 | ACS560 hardware manual (83 MB) | **Not read**: the Drive text reader returned empty content |
