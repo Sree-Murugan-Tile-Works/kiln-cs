@@ -679,6 +679,7 @@ HMI
 - [ ] Nameplate: cMT3072XH or XH2; OS and EasyBuilder Pro version.
 - [ ] Weintek project (`.cmtp`): Modbus settings for COM2, what is read and written on the drive.
 - [ ] Termination at the HMI end of the RS-485 cable.
+- [ ] HMI screen has a stop button that turns off the PLC start/stop output (CIO 100.02); there is no hardwired start/stop switch, so this and the E-stop are the only ways to stop the fan (§6.1).
 
 Drive
 - [ ] Parameter backup (macro, groups 11, 20, 22, 28, 46, 58).
@@ -687,7 +688,6 @@ Drive
 - [ ] What is on DI1, DI5 and AI1.
 - [ ] DI5 set as frequency input (group 11), scaling to the speed reference, ramp-selection function removed; RO3 still Fault (-1), and its terminal order as printed on the drive (§6.4).
 - [x] DI1: PLC start/stop output only, no start/stop switch, old direct Run/Stop switch removed (owner, 2026-12-12, §6.1).
-- [ ] HMI screen has a stop button (no local switch to stop the fan, §6.1).
 - [ ] Which speed source wins, pulse or Modbus (§8 item 24).
 - [ ] Motor nameplate (poles, rated speed) and any belt or gear ratio to the fan.
 
