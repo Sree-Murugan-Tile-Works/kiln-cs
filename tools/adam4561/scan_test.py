@@ -37,34 +37,20 @@ from pathlib import Path
 
 import yaml
 
+# The meter-reading code is shared with the gateway (gateway/rtu.py); run from any folder.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from gateway.config import FUNCTION_READ_HOLDING, FUNCTION_READ_INPUT, RegisterSpec  # noqa: E402,F401
+from gateway.rtu import Reading, read_meter  # noqa: E402,F401
+
 DEFAULT_CONFIG = Path(__file__).with_name("config.yaml")
 STAGE_ORDER = ("detect", "open", "one", "full")
 BUS_NAMES = ("east", "west")
 ADAM_HINTS = ("advantech", "adam")  # words that mark an ADAM converter in a port's description or manufacturer
-FUNCTION_READ_HOLDING = 3
-FUNCTION_READ_INPUT = 4
 
 
 # --------------------------------------------------------------------------------------------------------------------
 # Configuration
 # --------------------------------------------------------------------------------------------------------------------
-
-@dataclass(frozen=True)
-class RegisterSpec:
-    """Where one meter keeps its temperature."""
-    address: int
-    function_code: int
-    scale: float
-
-
-@dataclass
-class Reading:
-    """Result of reading one meter. ``error`` is set when no value could be read."""
-    slave: int
-    value_c: float | None = None
-    error: str | None = None
-    open_thermocouple: bool = False
-
 
 @dataclass
 class StageResult:
@@ -119,33 +105,6 @@ def register_for(cfg: dict, bus: dict, slave: int) -> RegisterSpec:
 # --------------------------------------------------------------------------------------------------------------------
 # Reading one meter
 # --------------------------------------------------------------------------------------------------------------------
-
-def read_meter(client, slave: int, spec: RegisterSpec, retries: int, max_valid_c: float) -> Reading:
-    """Read one unsigned 16-bit temperature register, trying again after a failure.
-
-    Never raises for a bus problem: a timeout, a wrong reply or a Modbus exception code comes back in
-    ``Reading.error``. A value above ``max_valid_c`` is kept but flagged as an open thermocouple.
-    """
-    from pymodbus.exceptions import ModbusException  # imported here so the pure-logic parts load without pymodbus
-
-    read = client.read_holding_registers if spec.function_code == FUNCTION_READ_HOLDING else client.read_input_registers
-    last_error = "no attempt made"
-    for _attempt in range(retries + 1):
-        try:
-            response = read(spec.address, count=1, device_id=slave)
-        except (ModbusException, OSError) as exc:
-            last_error = f"{type(exc).__name__}: {exc}"
-            continue
-        if response.isError():
-            last_error = f"Modbus error reply: {response}"
-            continue
-        if not getattr(response, "registers", None):
-            last_error = "reply had no register data"
-            continue
-        value_c = response.registers[0] * spec.scale
-        return Reading(slave=slave, value_c=value_c, open_thermocouple=value_c > max_valid_c)
-    return Reading(slave=slave, error=last_error)
-
 
 def format_reading(reading: Reading) -> str:
     """One line per meter for the report."""
