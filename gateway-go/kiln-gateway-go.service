@@ -1,0 +1,29 @@
+# systemd unit for the Go kiln gateway on the Pi (reads the temperature meters, serves them over Modbus TCP).
+# Install:  sudo cp kiln-gateway-go.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#           sudo systemctl enable --now kiln-gateway-go
+# Logs:     journalctl -u kiln-gateway-go -f
+# The optional file /etc/kiln-gateway.env can hold KILN_GATEWAY_API_KEY=... for the push (mode 600, root only).
+# Conflicts= makes sure the Python port (kiln-gateway.service) is stopped first: both would open the same serial ports.
+[Unit]
+Description=Kiln room temperature gateway (Go, read-only)
+After=network.target
+Conflicts=kiln-gateway.service
+
+[Service]
+Type=simple
+User=admin
+Group=dialout
+WorkingDirectory=/home/admin/kiln-gateway-go
+EnvironmentFile=-/etc/kiln-gateway.env
+ExecStart=/home/admin/kiln-gateway-go/kiln-gateway -config /home/admin/kiln-gateway-go/config.yaml
+Restart=always
+RestartSec=10
+# Port 502 is below 1024: allow only that one permission, not root.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

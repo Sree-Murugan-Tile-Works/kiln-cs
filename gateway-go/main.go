@@ -59,6 +59,10 @@ func main() {
 
 	// Start LabJack pollers (one goroutine per device)
 	for _, ljCfg := range cfg.LabJack {
+		if !ljCfg.IsEnabled() {
+			slog.Info("labjack: disabled in config, not polling", "name", ljCfg.Name)
+			continue
+		}
 		lp := &LabJackPoller{cfg: ljCfg, store: store}
 		go lp.Run(done)
 	}

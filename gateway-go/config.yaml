@@ -1,6 +1,12 @@
+# Settings for the Go kiln gateway on the Raspberry Pi (KILNpi).
+# Copied from the old PC's config (config.windows-original.yaml, VelKilnMaster gateway/config.yaml); changes for the Pi
+# are marked "Pi:". Run: ./kiln-gateway -config config.yaml
+
 serial:
   east:
-    port: "COM3"
+    # Pi: the Pi names the converter by its serial number, so it does not swap with the other one when plugged in a
+    # different order (the old PC used COM3 / COM4). East ADAM-4561 = serial IAA5912576.
+    port: "/dev/serial/by-id/usb-Silicon_Labs_CP2103_USB_to_UART_Bridge_Controller_IAA5912576-if00-port0"
     baudrate: 9600
     parity: "E"
     data_bits: 8
@@ -10,7 +16,7 @@ serial:
     slave_overrides:
       25: {address: 256}   # point 25 reads PV from 0x0100 (different model), scale inherits 1.0
   west:
-    port: "COM4"
+    port: "/dev/serial/by-id/usb-Silicon_Labs_CP2103_USB_to_UART_Bridge_Controller_IAA5912547-if00-port0"   # West ADAM-4561 = serial IAA5912547
     baudrate: 9600
     parity: "E"
     data_bits: 8
@@ -24,7 +30,7 @@ register:
   address: 128
   function_code: 3
   data_type: "u16"
-  scale: 1.0            # raw value = °C (no division)
+  scale: 1.0            # raw value = deg C (no division)
 
 polling:
   interval_s: 60
@@ -32,16 +38,23 @@ polling:
   retries: 1
 
 modbus_tcp:
+  # Port 502 as on the old PC (DaqFactory expects it). On Linux a normal user may not open a port below 1024, so the
+  # systemd unit gives the program that one permission (CAP_NET_BIND_SERVICE); it does not run as root.
   listen: "0.0.0.0:502"
 
 push:
-  url: "https://kiln.yourdomain/api/firing/temperatures"
-  api_key: "CHANGE-ME"
+  # Pi: empty = push switched off. The old URL was a placeholder and the Pi has no internet route yet.
+  # The key can be given in the environment variable KILN_GATEWAY_API_KEY instead of here.
+  url: ""
+  api_key: ""
   interval_s: 60
   timeout_s: 10
 
+# Pi: both LabJacks are on the plant network (192.168.16.x), which the Pi cannot reach yet, so they are switched off
+# (their points stay in the Modbus register map and read 0). Set enabled: true when the Pi can route to them.
 labjack:
   - name: "room18_profile"
+    enabled: false
     host: "192.168.16.75:502"    # SmtwIAWifi (West)
     channels:
       - {point: 100, register: 7000}  # T_A0
@@ -55,6 +68,7 @@ labjack:
     timeout_ms: 2000
 
   - name: "room4_profile"
+    enabled: false
     host: "192.168.16.63:502"    # LabJackT7Pro_E (East)
     channels:
       - {point: 200, register: 7000}  # E_A0
@@ -67,4 +81,4 @@ labjack:
 
 logging:
   level: "info"
-  file: "gateway.log"
+  file: ""              # Pi: empty = log to stdout, which systemd keeps (journalctl -u kiln-gateway-go)

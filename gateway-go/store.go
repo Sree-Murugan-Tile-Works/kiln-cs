@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"sync"
 	"time"
 )
@@ -77,5 +78,14 @@ func (s *Store) GetTempU16(point int, scale float64) uint16 {
 	if scale == 0 {
 		scale = 1.0
 	}
-	return uint16(*r.TempC / scale)
+	// Clamp before converting: Go leaves float-to-uint16 undefined for negative or too-large values, and the result
+	// differs between x86 (the old PC) and ARM (the Pi). A negative temperature shows as 0, an overflow as 65535.
+	v := math.Trunc(*r.TempC / scale)
+	if math.IsNaN(v) || v < 0 {
+		return 0
+	}
+	if v > math.MaxUint16 {
+		return math.MaxUint16
+	}
+	return uint16(v)
 }

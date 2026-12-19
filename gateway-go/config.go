@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -80,6 +81,12 @@ type LabJackConfig struct {
 	Channels   []ChannelConfig `yaml:"channels"`        // register→point mapping
 	PollIntervalS int          `yaml:"poll_interval_s"` // polling interval in seconds
 	TimeoutMs  int             `yaml:"timeout_ms"`      // per-read timeout
+	Enabled    *bool           `yaml:"enabled"`         // false = do not poll (its points stay in the register map); default true
+}
+
+// IsEnabled reports whether this LabJack should be polled (a missing "enabled" key means yes).
+func (lj LabJackConfig) IsEnabled() bool {
+	return lj.Enabled == nil || *lj.Enabled
 }
 
 // ChannelConfig maps one LabJack analog input to a point ID.
@@ -121,6 +128,11 @@ func loadConfig(path string) (*Config, error) {
 
 	if err := yaml.Unmarshal(data, cfg); err != nil {
 		return nil, fmt.Errorf("parse config: %w", err)
+	}
+
+	// The API key can come from the environment so it never has to sit in a file in the repository.
+	if key := os.Getenv("KILN_GATEWAY_API_KEY"); key != "" {
+		cfg.Push.APIKey = key
 	}
 
 	// Apply defaults
@@ -171,8 +183,9 @@ func validateConfig(cfg *Config) error {
 			return fmt.Errorf("config: labjack[%d] (%s) has no channels", i, lj.Name)
 		}
 	}
-	if cfg.Push.URL == "" {
-		return fmt.Errorf("config: push.url is required")
+	// push.url is optional: an empty URL switches the push off (the pusher logs that and returns).
+	if cfg.Push.URL != "" && !strings.HasPrefix(cfg.Push.URL, "http://") && !strings.HasPrefix(cfg.Push.URL, "https://") {
+		return fmt.Errorf("config: push.url must start with http:// or https://, not %q", cfg.Push.URL)
 	}
 	return nil
 }
