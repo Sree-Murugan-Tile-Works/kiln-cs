@@ -43,7 +43,7 @@ the Pi run adds: whether the OS driver, the udev names and the real meters behav
 
 ## 3. Pi setup, step by step
 
-Run these on the Pi (reach it from the laptop with `python tools/pi_ssh.py run "..."`). Nothing here has been run yet.
+Run these on the Pi (reach it from the laptop with `python tools/pi_ssh.py run "..."`). The first run was done on 2026-12-19 (section 6).
 
 1. **Python packages.** In the project virtualenv on the Pi: `pip install pymodbus==3.16.3 pyserial==3.5`
    (or `pip install -r requirements.txt`).
@@ -87,18 +87,35 @@ Open questions for the owner: which slave IDs are really connected today (the ol
 how the converters are wired to the Pi (direct USB or through a hub, and where the RS-485 termination and bias are);
 whether the Pi, not the PC, now keeps the history the PC used to push to VelKilnMaster.
 
-## 6. Results (fill in when run on the Pi)
+## 6. Results (first run on the Pi, 2026-12-19)
+
+### Driver
+
+No vendor driver is needed. Both ADAM-4561 converters are built on a Silicon Labs CP2103 USB-to-UART chip and the stock
+Raspberry Pi OS kernel module **`cp210x`** (with `usbserial`) takes them. Each one becomes a plain serial port
+(`/dev/ttyUSB0`, `/dev/ttyUSB1`); `dmesg` shows `cp210x converter detected` and `cp210x converter now attached to
+ttyUSBn`. They do not describe themselves as Advantech or ADAM (product string "CP2103 USB to UART Bridge Controller"),
+so the `detect` stage's ADAM-name check reports 0 converters; use the serial numbers below to tell them apart. The
+Modbus RTU layer is Python: `pymodbus` 3.16.3 over `pyserial` 3.5 (9600 baud, 8E1, function code 3 reads only).
+
+### Measured
 
 | Item | Result |
 |---|---|
-| USB vendor:product ID | |
-| Kernel driver (from `dmesg`) | |
-| Port names before the udev rule | |
-| East / west converter serial numbers | |
-| `detect` | |
-| `open` | |
-| `one` (east slave, value) | |
-| `one` (west slave, value) | |
-| `full` east: replied / silent / above 1500 | |
-| `full` west: replied / silent / above 1500 | |
-| Differences from the old PC readings | |
+| USB vendor:product ID | 10c4:ea60 (Silicon Labs CP210x UART Bridge, product string CP2103) |
+| Kernel driver (from `dmesg`) | `cp210x` (stock kernel module, no extra driver) |
+| Port names before the udev rule | `/dev/ttyUSB1` (east) and `/dev/ttyUSB0` (west); order depends on plug-in order |
+| East / west converter serial numbers | east IAA5912576, west IAA5912547 (assignment inferred from which meters answered; owner to confirm) |
+| `detect` | FAIL by design: no port describes itself as ADAM (0 of 2); both ports exist |
+| `open` | PASS on both, 9600 8E1 |
+| `one` (east slave, value) | not run separately; `full` covers it (slave 1 = 292 degC) |
+| `one` (west slave, value) | not run separately; `full` covers it (slave 32 = 40 degC) |
+| `full` east: replied / silent / above 1500 | 15 / 16 / 1 (slave 61 reads 65534) |
+| `full` west: replied / silent / above 1500 | 4 / 26 / 1 (slave 31 reads 2215) |
+| Differences from the old PC readings | not compared yet |
+
+Notes: many silent meters are simply not connected yet (owner, 2026-12-19), so the long "no reply" lists are expected
+for now. `pymodbus` also closes the port after several misses in a row, so a silent stretch does not prove each meter
+is absent; retest single IDs with `--stage one` once more meters are wired. The Pi has no internet, so the libraries
+were copied from the laptop for this run; set them up in a Pi virtualenv from a downloaded wheel or `requirements.txt`
+mirror before the real service.

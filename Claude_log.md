@@ -772,3 +772,7 @@
 - Pi has no internet and no pyserial/pymodbus: copied the laptop's pure-Python copies to `~/adam-test` on the Pi and ran from there (nothing installed system-wide; remove with `rm -rf ~/adam-test`). Added `pymodbus==3.16.3` and `pyserial==3.5` to `requirements.txt`.
 - Only reads were sent. Many "no reply" slaves are unreliable: pymodbus closes the port after consecutive misses, so retest them one at a time.
 - Not done: udev rule not filled or installed, east/west assignment not confirmed by the owner, libraries not set up in a Pi virtualenv.
+
+## 2026-12-19 — Document the ADAM-4561 driver
+- Wrote the driver and first-run results into `project/adam4561-pi-test-plan.md` section 6: stock `cp210x` kernel module (CP2103 chip, 10c4:ea60), no vendor driver; Modbus RTU through `pymodbus` 3.16.3 over `pyserial` 3.5.
+- Owner confirmed many meters are simply not connected yet, so the silent slaves are expected; no retest now.
