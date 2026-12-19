@@ -1,0 +1,17 @@
+# udev rule template: give the two ADAM-4561 converters fixed names on the Pi.
+#
+# Without it, /dev/ttyUSB0 and /dev/ttyUSB1 can swap after a reboot or a replug, and east/west would be read from
+# the wrong bus. Fill in the two placeholders, then install (steps in project/adam4561-pi-test-plan.md, section 3):
+#
+#   1. Plug in ONE converter. Find its identifiers:
+#          udevadm info -a -n /dev/ttyUSB0 | grep -E 'idVendor|idProduct|serial'
+#      (use the first idVendor / idProduct / serial block, the one for the USB device itself)
+#   2. Put them in the line for that bus below. Repeat with the other converter.
+#   3. sudo cp 99-kiln-adam.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+#   4. ls -l /dev/kiln-*       -> two symlinks, one per converter
+#
+# If both converters report the SAME serial number (or none), key the rule on the USB port instead:
+# replace ATTRS{serial}=="..." with KERNELS=="1-1.3" (the port path from 'udevadm info -a', differs per socket).
+
+SUBSYSTEM=="tty", ATTRS{idVendor}=="<VENDOR_ID>", ATTRS{idProduct}=="<PRODUCT_ID>", ATTRS{serial}=="<EAST_SERIAL>", SYMLINK+="kiln-east"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="<VENDOR_ID>", ATTRS{idProduct}=="<PRODUCT_ID>", ATTRS{serial}=="<WEST_SERIAL>", SYMLINK+="kiln-west"

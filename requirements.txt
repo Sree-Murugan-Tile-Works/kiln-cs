@@ -26,3 +26,5 @@ shapely==2.2.0
 networkx==3.7
 scipy==1.18.1
 rtree==1.4.1
+pymodbus==3.16.3
+pyserial==3.5

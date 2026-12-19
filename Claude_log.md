@@ -765,3 +765,10 @@
 - Updated `hardware-overview.md` (§11.1 and mentions), `data-and-comms-test-plan.md` §4 (bench procedure without USB software), `network-and-control-decisions.md`, `plc-memory-map.md`, `.claude/CLAUDE.md`; marked `txrail-usb-troubleshooting.md` obsolete.
 - Assumed (flagged [V]): PID500 sits in the probe panel with its own fused mains feed; span 0-250 degC unchanged. Used a local pypdf/pymupdf install in `.venv` to read the PDFs (`requirements.txt` already had unrelated changes; not touched by this work beyond what was there).
 - Not committed: the owner asked only for the manuals to be committed.
+
+## 2026-12-19 — First run of the ADAM-4561 scan test on the Pi
+- Reached the Pi at 192.168.100.20 over the USB-Ethernet adapter (`tools/pi_ssh.py --host`); `KILNpi.local` does not resolve from the laptop. Pi clock is wrong (shows 2026-12-04).
+- Both ADAM-4561 converters show as Silicon Labs CP2103 (USB 10c4:ea60, in-kernel `cp210x` driver; no vendor driver needed). Serial numbers: IAA5912576 (ttyUSB1, answers the east meters 1-14) and IAA5912547 (ttyUSB0, west: meters 31, 32, 39, 40 answer; 31 reads 2215, over the open-thermocouple limit). Slave 61 on east reads 65534 (open). They do not describe themselves as ADAM, so the script's `detect` stage fails its ADAM-name check; the check should be relaxed or use the serial numbers.
+- Pi has no internet and no pyserial/pymodbus: copied the laptop's pure-Python copies to `~/adam-test` on the Pi and ran from there (nothing installed system-wide; remove with `rm -rf ~/adam-test`). Added `pymodbus==3.16.3` and `pyserial==3.5` to `requirements.txt`.
+- Only reads were sent. Many "no reply" slaves are unreliable: pymodbus closes the port after consecutive misses, so retest them one at a time.
+- Not done: udev rule not filled or installed, east/west assignment not confirmed by the owner, libraries not set up in a Pi virtualenv.

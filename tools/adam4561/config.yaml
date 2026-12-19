@@ -1,0 +1,42 @@
+# Settings for tools/adam4561/scan_test.py (ADAM-4561 USB to RS-485 converters, kiln-room temperature meters).
+#
+# Copied from the old Go gateway (VelKilnMaster, gateway/config.yaml) on 2026-12-18. Nothing here is hardcoded in the
+# script. Only the port names differ from the old PC: there they were COM3 / COM4, on the Pi they are the fixed names
+# made by the udev rule in tools/adam4561/99-kiln-adam.rules (see project/adam4561-pi-test-plan.md).
+# On the Windows laptop, override them on the command line (--east-port COM3 --west-port COM4).
+
+buses:
+  east:
+    port: /dev/kiln-east
+    baudrate: 9600
+    parity: E          # N, E or O
+    data_bits: 8
+    stop_bits: 1
+    stagger_ms: 500    # pause between two meters on the same bus
+    slaves: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 61]
+    slave_overrides:
+      25: {address: 256}   # a different meter model keeps its value at 0x0100
+  west:
+    port: /dev/kiln-west
+    baudrate: 9600
+    parity: E
+    data_bits: 8
+    stop_bits: 1
+    stagger_ms: 2000
+    slaves: [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60]
+    slave_overrides:
+      46: {address: 256}
+
+# The register that holds the temperature (same for every meter unless overridden above).
+register:
+  address: 128         # 0x80
+  function_code: 3     # 3 = read holding registers, 4 = read input registers
+  scale: 1.0           # value in deg C = raw unsigned 16-bit count * scale
+
+polling:
+  timeout_ms: 500
+  retries: 1           # extra tries after a failed read
+
+# A reading above this is an open thermocouple (the meters report values such as 2304), not a real temperature.
+# The old backend used the same limit (VelKilnMaster docs/Module-Sensors.md).
+max_valid_c: 1500
