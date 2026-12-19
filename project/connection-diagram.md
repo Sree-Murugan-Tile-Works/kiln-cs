@@ -51,7 +51,7 @@ Do not wire or commission from this document until the [V] items in §9 are clos
    |   | IN1  IN2  IN3  IN4             |   |            |
    +---+--+----+----+----+--------------+---+            |
           |    |    |          | CIO 100.00 pulse [D][O] |
-          |    |    |          | (speed signal, §6.4)    |
+          |    |    |          | train (SPED), not PWM   |
          P1   P2    T                                     |
         [V channel order]       v                         v
                           +-----+-------------------------+-----+
@@ -149,7 +149,7 @@ with the real one from the PLC program.
 |---|---|---|---|---|
 | IN1 | P1, upstream gauge pressure | GEMS 5266250LBHT1C, ±250 Pa **[O]** | 4-20 mA **[O]** | `10` (4-20 mA) |
 | IN2 | P2, downstream gauge pressure | GEMS 5266250LBHT1C, ±250 Pa **[O]** | 4-20 mA **[O]** | `10` |
-| IN3 | T, gas temperature at the nozzle | Novus TxRail-USB (RTD input) | today 0-10 V (deck slide 1, code `01`); **to be changed to 4-20 mA [O]** | `10` after the change |
+| IN3 | T, gas temperature at the nozzle | Selec PID500-U-C-1 (Pt100 in, 4-20 mA retransmission out; the Novus TxRail-USB is no longer used, owner 2026-12-19) **[O]** | 4-20 mA **[O]**, active output (§3.5) | `10` (was `01` while the TxRail gave 0-10 V) |
 | IN4 | not used (no ambient sensor, owner 2026-12-12) | none | none | leave at the default |
 
 All three signals are current inputs, so each needs the `V IN` to `I IN` link (§3.4).
@@ -231,62 +231,62 @@ One count is 500 / 6000 = 0.083 Pa. This agrees with the legacy scaling in the c
 below 3.8 mA reads below 0 counts (fault band); the open-circuit code 8000 appears only
 below 3.2 mA (§8 item 1).
 
-### 3.5 Temperature transmitter, Novus TxRail-USB **[M]** manual, **[D]** slide 1
+### 3.5 Temperature signal converter, Selec PID500-U-C-1 **[M]** `docs/PID500-U_Operating_Manual.pdf`, **[O]** owner 2026-12-19
+
+The Novus TxRail-USB is **no longer used** (owner, 2026-12-19). The 3-wire Pt100 goes to a Selec
+PID500-U-C-1 used purely as a signal converter: it measures the RTD and retransmits the
+temperature as a 4-20 mA signal to the PLC. It is **not** used for PID control. Model suffix `C-1`:
+universal input, three relays, a current output (terminals 8/9) and RS-485 Modbus RTU (terminals
+10/11, not used here).
 
 ```
- RTD (Pt100 or Pt1000, 3-wire):   terminals 1, 3, 4   (2-wire: link 3 and 4 per the spec text)
+ Pt100, 3-wire (manual p.10, "Sensor input wiring"):
+     RTD1 ---- terminal 14        (the single lead at one end of the element)
+     RTD2 ---- terminal 13        (the two leads at the other end of the element)
+     RTD3 ---- terminal 12
+     (2-wire Pt100: link 13 and 12)
 
- 0-10 V output (as drawn on slide 1):
-     supply +  ----> 5 (+)        supply 12...30 V DC
-     supply -  ----> 6 (-)
-     7 (+) ----> AD041 V IN3
-     8 (-) ----> AD041 COM3       (6 and 8 are joined inside the transmitter)
+ 4-20 mA retransmission output (manual p.12, Fig. 4; ACTIVE, the PID500 drives the current):
+     terminal 8  (AO +) ----> AD041 I IN3  (with V IN3 linked to I IN3, §3.4)
+     terminal 9  (AO -) ----> AD041 COM3   (COM3 is tied to the panel 0 V)
+     max load 500 ohm, update 100 ms; the AD041 input is about 250 ohm
 
- 4-20 mA output (alternative, 2-wire loop on the supply terminals, manual Fig. 18):
-     +24 V ----> 5 (+)      6 (-) ----> AD041 V IN3 + I IN3 (linked)      COM3 ----> 0 V
-     supply 10...30 V DC; max loop load = (Vdc - 10) / 0.02 Ω  (700 Ω at 24 V)
+ Supply (manual p.9 and p.5): terminal 1 = L, terminal 2 = N, 90-270 V AC/DC, 5 VA max (6 VA on the label)
 ```
 
-- No isolation between sensor input, output and the USB port. Do not connect the USB
-  configuration cable while the RTD is in the process.
-- RTD lead resistance must be equal in all three wires, 25 Ω max per wire.
-- Which output is really in use, the programmed range and the failure direction are **[V]**.
-- USB link problem 2026-12-12: the laptop does not detect this TxRail; the loop-current check that works without USB is in `project/txrail-usb-troubleshooting.md`.
-- **Change planned 2026-12-02 [O]:** the output is currently 0-10 V and must become 4-20 mA.
-  Three things change together, and a mismatch gives wrong readings, not an error:
-  1. TxRail: output type to 4-20 mA in its USB configuration software (and check the output
-     range matches the temperature span the legacy scaling expects **[V]**).
-  2. Wiring: move from the 0-10 V arrangement (supply on 5/6, signal on 7/8 to `V IN3`/`COM3`)
-     to the 2-wire loop above (24 V to 5, terminal 6 to `V IN3` + `I IN3` linked, `COM3` to 0 V).
-  3. AD041: range code for input 3 from `01` (0-10 V) to `10` (4-20 mA) in CIO 103, and the
-     `eng_min/max` scaling checked, since 4 mA now maps to 0 counts instead of 0 V.
-  Gain: wire-break detection (§8 item 2). Do the USB configuration with the RTD not connected
-  to the process (no isolation, see above).
+| Terminal | Function on the PID500-U-C-1 | Use here |
+|---|---|---|
+| 1 / 2 | supply L / N, 90-270 V AC/DC | mains feed, fused, own feed in the probe panel **[V]** |
+| 3 / 4 / 5 | NO2 / COM2-3 / NO3 | not used (optional sensor-break alarm, see below) |
+| 6 / 7 | NO1 / COM1 | not used |
+| 8 / 9 | analog output AO + / - (current) | 4-20 mA to `I IN3` / `COM3` |
+| 10 / 11 | RS-485 + / - | not used |
+| 12 / 13 / 14 | RTD3 / RTD2 / RTD1 | Pt100 leads |
 
-#### 3.5.1 Thermocouple input instead of the RTD **[M]** manual Fig. 12 and 16, **[P]** use here, **[V]** type and range
+**Programming (manual p.16, 23-26) [M]** to be set on the unit, then checked **[V]**:
+1. Input DIP switch (manual p.6) to the TC/RTD position, and Level 0 input type = `PT100`.
+2. Level 4, main output = Relay 2 and analog output type = `4-20`. The manual says the analog
+   retransmission needs the main output set to Relay 2 (so it is not used as a PID output).
+3. Level 2 retransmission scaling: `A-LO` = temperature at 4 mA, `A-HI` = temperature at 20 mA.
+   Keep `A-LO` = 0 and `A-HI` = 250 so the existing `t_plc_min/max` 0...6000 and
+   `t_eng_min/max` 0...250 stay valid (4 mA = 0 counts, 20 mA = 6000 counts) **[V]** against the
+   real temperature range.
+4. `S.ERR` (sensor error level): the output level when the Pt100 fails. See §8 item 1.
 
-The TxRail-USB also takes a thermocouple (types J, K, R, S, T, N, E, B). The thermocouple never
-goes to the PLC directly: it goes to the TxRail, and the TxRail's 4-20 mA loop goes to the AD041.
-
-```
- thermocouple +  ----> TxRail 3 (+)
- thermocouple -  ----> TxRail 4 (-)        terminals 1 and 2 not used (they are for RTD leads)
-
- 4-20 mA loop (same as the RTD case above):
-     +24 V ----> TxRail 5 (+)      TxRail 6 (-) ----> AD041 V IN3 + I IN3 (linked)      COM3 ----> 0 V
-```
-
-- Use thermocouple wire or matching extension cable right to terminals 3 and 4; a copper
-  joint on the way adds a cold junction error. The TxRail compensates its own cold junction
-  (under 1 degC extra error), so keep it out of strong heat and draughts.
-- Sensor type and temperature range are set in SigNow or TxConfig II over USB. The range
-  must not exceed the sensor's maximum range; accuracy is based on the sensor's full range.
-- The 4-20 mA checklist of 3.5 applies unchanged: AD041 range code `10` for the channel,
-  TxRail output type 4-20 mA, `eng_min/max` equal to the TxRail's programmed span.
-- Same isolation warning: no isolation between input, output and USB, so do not plug in the
-  USB cable with the thermocouple in the process unless the loop is powered as in manual Fig. 2.
-- Open **[V]**: whether this replaces the RTD or adds a sensor, the thermocouple type, the
-  range, and the wire run length.
+- The analog output is **active**: no +24 V and no loop supply are needed on its pair (§3.7).
+- Isolation: the manual gives 2000 V between the supply and all inputs and outputs. It does not
+  state input-to-analog-output isolation **[V]**, so the shield and grounding rules of §3.6 stay.
+- Accuracy for RTD inputs: 0.1 % of full scale ± 1 °C. Sampling 200 ms, programmable filter 1-99 s.
+- Terminal numbers 8/9 are from the terminal drawing (p.9) and the output wiring figure (p.12).
+  The text on p.26 says "terminals 4 and 5" for the analog output; that conflicts with the drawing.
+  Confirm 8/9 with a meter on the unit **[V]**.
+- RTD lead resistance limit for the PID500 is not given in the manual **[V]**. Lead length is
+  short anyway (§3.7).
+- Optional: Alarm 2 in the sensor-break mode on relay 3 (terminals 4 / 5) could feed a spare PLC
+  input as a real "Pt100 failed" flag. Spare inputs and the wiring are **[V]**.
+- Retired: the TxRail 0-10 V to 4-20 mA change, the TxRail USB problem and the thermocouple input
+  (the old §3.5.1) no longer apply. The earlier notes are kept in `project/txrail-usb-troubleshooting.md`
+  for history only.
 
 ### 3.6 Sensor relocation and field cabling (decided 2026-12-02 **[O]**, specification **[P]**)
 
@@ -298,13 +298,13 @@ sensing points. Only the 4-20 mA loops run back to the panel.
                                                   +--------------------------+
   P1  GEMS 5266 --- pair 1 (+24 V / signal) ----->|  24 V supply   AD041     |
   P2  GEMS 5266 --- pair 2 ----------------------->|  (shared 0 V)  IN1  IN2  |
-  Pt100 -> TxRail --- pair 3 --------------------->|                IN3       |
-   (RTD leads short, TxRail mounted at the probe)  |                          |
+  Pt100 -> PID500 --- pair 3 -------------------->|                IN3       |
+   (RTD leads short, PID500 mounted at the probe)  |                          |
                                                   +--------------------------+
   shield of each pair: grounded at the panel end only, floating at the field end
 ```
 
-Loop wiring per sensor (2-wire loop-powered **[V]**, one pair carries the whole loop):
+Loop wiring for P1 and P2 (2-wire loop-powered **[V]**, one pair carries the whole loop). Pair 3 is different: the PID500 is mains powered and its 4-20 mA output is active, so pair 3 carries only the signal (AO + to `I IN3`) and its return (AO - to `COM3`), with no +24 V (§3.5):
 
 ```
  panel                        field transmitter
@@ -327,15 +327,16 @@ Loop wiring per sensor (2-wire loop-powered **[V]**, one pair carries the whole 
 
 **Loop voltage check.** For each loop: supply voltage minus the transmitter's minimum
 operating voltage must exceed loop current times (250 Ω input + cable resistance). At 20 mA the
-current is 0.02 A. Worked for the TxRail on 24 V: its maximum load is (24 - 10) / 0.02 = 700 Ω,
-so after the 250 Ω input about 450 Ω remain for cable, far more than any run needs. The GEMS
+current is 0.02 A. For the PID500 the limit is its maximum output load of 500 Ω, so after the
+250 Ω AD041 input about 250 Ω remain for cable, far more than any run needs. The GEMS
 minimum supply voltage is **[V]** (datasheet needed). Cable length per loop is **[V]**.
 
-**Why the TxRail goes to the field and the RTD does not travel.** A long raw RTD run adds
-lead resistance (equal in all three wires, 25 Ω max per wire) and picks up noise. Mounting the
-TxRail at the probe keeps the RTD leads short and sends only a 4-20 mA signal over the long
-run. The TxRail is a DIN-rail unit, so it needs a small field enclosure (IP65) with its 10-30 V
-supply, or a head-mount transmitter instead **[V]**.
+**Why the PID500 goes to the field and the RTD does not travel.** A long raw RTD run adds
+lead resistance and picks up noise. Mounting the PID500 at the probe keeps the RTD leads short
+and sends only a 4-20 mA signal over the long run. The PID500 is a 48 x 48 mm panel instrument
+(IP65 front, 0...50 °C ambient), so it goes in the probe panel with a mains feed (90-270 V AC/DC,
+5 VA) **[V]**. The alternative is to mount it in the control panel and run the Pt100 the full
+80 ft; its lead-resistance limit is not in the manual **[V]**, so the probe panel is assumed.
 
 **Common ground path.** All three loops return to one shared 0 V and the AD041 channels share
 a reference, so one grounded RTD sheath can create a ground loop (§8 item 22). Keep every
@@ -346,19 +347,21 @@ shield grounded at the panel only and keep the RTD sheath isolated from the duct
 ### 3.7 Probe panel to control panel: 80 ft armoured cable, 4 twisted pairs (owner, 2026-12-12 **[O]**, details **[P]**)
 
 Drawing: `project/sensor-wiring.svg`. Two panels: the **probe panel** (near the duct) holds the
-Novus TxRail-USB with its Pt100, and the P1 and P2 pressure transmitters; the **control panel**
+Selec PID500-U-C-1 with its Pt100, and the P1 and P2 pressure transmitters; the **control panel**
 holds the PLC, the AD041 and the 24 V supply. One armoured cable with 4 twisted pairs, about
 80 ft (24 m), joins them. The Pt100 (3-wire, **[V]** that it is Pt100 not Pt1000) is wired to the
-TxRail inside the probe panel with short leads, so only 4-20 mA loops run the 80 ft.
+PID500 inside the probe panel with short leads, so only 4-20 mA signals run the 80 ft.
 
-**There is no separate power line.** A loop-powered 2-wire transmitter takes its 24 V and returns
-its signal on the same pair: core A carries +24 V out, core B carries the current back.
+**P1 and P2 need no separate power line.** A loop-powered 2-wire transmitter takes its 24 V and returns
+its signal on the same pair: core A carries +24 V out, core B carries the current back. **The PID500 does
+need a mains feed** in the probe panel (90-270 V AC/DC, 5 VA, fused, from the control side or a local
+socket **[V]**); it is not carried in this cable. Its output is active, so pair 3 has no +24 V.
 
 | Pair | Sensor | Probe panel terminals | Control panel terminals | Notes |
 |---|---|---|---|---|
 | 1 | P1 upstream, GEMS 5266250LBHT1C, ±250 Pa | `+` (core A), `-` (core B) **[V]** | core A from panel +24 V; core B to `I IN1` (link `V IN1`); `COM1` to 0 V | channel plan §3.2 |
 | 2 | P2 throat, GEMS 5266250LBHT1C, ±250 Pa | `+`, `-` **[V]** | core A from +24 V; core B to `I IN2` (link `V IN2`); `COM2` to 0 V | |
-| 3 | T duct, Novus TxRail-USB (Pt100, 4-20 mA) | `5` (+, core A), `6` (-, core B) **[M]** | core A from +24 V; core B to `I IN3` (link `V IN3`); `COM3` to 0 V | RTD on terminals `1`, `3`, `4` in the probe panel |
+| 3 | T duct, Selec PID500-U-C-1 (Pt100, active 4-20 mA) | `9` (AO -, core A), `8` (AO +, core B) **[M]** | core A to `COM3` (0 V); core B to `I IN3` (link `V IN3`) | RTD on terminals `14`, `13`, `12` in the probe panel; mains on `1`, `2` |
 | 4 | spare | not connected | not connected | use for a third core if the GEMS is 3-wire **[V]** |
 
 Core colours and the GEMS terminal markings are read off the cable and the transmitters on site **[V]**.
@@ -378,16 +381,16 @@ main noise source) but only part of the answer. All of these together make the l
 
 **80 ft check.** 18 AWG copper is about 21 ohm/km, so 24 m is about 0.5 ohm per core and about
 1 ohm for the round trip. At 20 mA that is about 20 mV, negligible next to the AD041 input (about
-250 ohm). The TxRail allows (24 - 10) / 0.02 = 700 ohm, so about 450 ohm remain for cable, far more
+250 ohm). The PID500 allows 500 ohm, so about 250 ohm remain for cable, far more
 than needed. 20 AWG (33 ohm/km) gives about 1.6 ohm, still fine. Cable length does not affect a
 4-20 mA signal at this size. The GEMS minimum supply voltage is **[V]** (datasheet needed); with 24 V
 and 250 ohm at 20 mA it must be below about 18 V.
 
 **Probe panel notes.**
-- The TxRail has no isolation: configure it by USB only with the RTD disconnected from the process.
-- It must be switched from 0-10 V to 4-20 mA (§3.5); the 80 ft run assumes 4-20 mA.
-- Terminals `1`, `3`, `4` take three leads of equal gauge and length; which two share a side is in the
-  TxRail manual **[V]**.
+- Program the PID500 from its front keys (§3.5); no PC link is needed.
+- Terminals `14`, `13`, `12` take three leads of equal gauge and length: `14` is the single lead (RTD1),
+  `13` and `12` the two leads at the other end of the element **[M]**.
+- Fit a fuse or breaker in the mains feed to terminals `1` and `2`; the PID500 has no mains fuse that is documented **[V]**.
 
 ## 4. Ethernet (L2, L3, L9)
 
@@ -535,14 +538,52 @@ analog output. Two wirings would fit:
 | Candidate | PLC side | Drive side | Check |
 |---|---|---|---|
 | Pulse frequency | CIO 100.00 pulse output (DT1 = sourcing, 24 V) | DI5 as frequency input, group 11 parameters, 16 kHz max | drive 11.xx parameters; wire on terminal 17 |
-| PWM to analog | PWM output through a converter or filter | AI1, 0-10 V | a converter module in the cabinet |
+| PWM to analog | `PWM(891)` output through a converter or filter, from **CIO 100.01 only** (not 100.00) | AI1, 0-10 V | a converter module in the cabinet; 100.01 is also pulse output 1's terminal, so the two cannot be used together |
 
 **Chosen 2026-12-12 [O]: the pulse frequency route (first row).** The converter route is not
 used. §6.4 has the wiring.
 
+**PWM is not available on CIO 100.00 (checked 2026-12-14 in W614 §13-1-1 and W483 p. 2-358).**
+The CP2E-N30DT1-D has one PWM output, `PWM(891)` port `#1000` (duty in 1 % steps, frequency in
+0.1 Hz steps; `#1100` = 1 Hz steps), and it leaves from CIO 100.01 only. CIO 100.00 is the pulse
+(CW) terminal of pulse output 0, so the speed signal there is a **pulse train** from `SPED` or
+`ACC` in continuous mode (a frequency, not a duty), which is what DI5 as a frequency input
+expects.
+
 A sourcing (PNP) PLC output driving a drive digital input needs the PLC output supply's 0 V
 joined to the drive's DGND/DCOM, and +24 V fed into the PLC `COM(+)` terminal that serves that
 output (§6.5).
+
+#### Drive-side parameters for the DI5 frequency input **[V]**
+
+Source: ACS560 standard-control firmware manual (`docs/Kiln CS Fan PID/ABB ACS560StandardControl
+Firmware Manual.pdf`), group 11 (pp. 186-187) and the reference-source parameters in groups 22 and
+28. DI5 reads the **frequency** of the incoming pulses, 0-16000 Hz; it does not measure the duty
+cycle, so a fixed-frequency PWM signal would always read the same value.
+
+| Parameter | Name | Setting | Note |
+|---|---|---|---|
+| 11.21 | DI5 configuration | **Frequency input** (default: Digital input) | DI5 then stops working as a digital input; the macro's DI5 function (ramp selection in the ABB standard macro) must not be left active **[V]** |
+| 11.38 | Freq in 1 actual value | read only | incoming frequency in Hz, 0-16000; use it to check what the PLC really sends |
+| 11.39 | Freq in 1 scaled value | read only | the value after the 11.42-11.45 scaling |
+| 11.42 | Freq in 1 min | lowest PLC pulse frequency used, Hz (default 0) | must match the PLC's lowest `SPED` frequency |
+| 11.43 | Freq in 1 max | highest PLC pulse frequency used, Hz (default 16000) | the PLC `SPED` frequency must not exceed this, and 16000 is the hardware limit |
+| 11.44 | Freq in 1 at scaled min | reference value at 11.42 (default 0.000) | the unit is the reference unit: Hz in scalar control, rpm in vector control |
+| 11.45 | Freq in 1 at scaled max | reference value at 11.43 (default 50.000, 60.000 at 60 Hz supply) | the fan's maximum reference |
+| 28.11 | Ext1 frequency ref1 | **Frequency input** (value 17) | used when the motor control mode (99.04) is **Scalar**, which is the ABB standard macro default and what §8 item 19 assumes |
+| 22.11 | Ext1 speed ref1 | **Frequency input** (value 17) | used instead of 28.11 when 99.04 is **Vector**; the standard macro default is AI1 scaled |
+| 19.11, 20.01 | Ext1/Ext2 selection, Ext1 commands | unchanged (EXT1, In1 Start) | start/stop stays on DI1 (§6.1); the speed source in 22.11 / 28.11 must be this pulse input or the Modbus reference, not both (§8 item 24) |
+
+The scaling is a straight line: reference = 11.44 + (f - 11.42) / (11.43 - 11.42) x (11.45 - 11.44),
+where f is the pulse frequency in Hz. Example only, not a decision: 11.42 = 0, 11.43 = 10000,
+11.44 = 0, 11.45 = 50 would make 5000 Hz from the PLC mean 25 Hz at the drive. The real span
+depends on item 19 (RPM against Hz, `motor_max_rpm` = 450), which is still open.
+
+Two things to check on the drive **[V]**: the manual's source list says "Frequency input" uses
+`11.38 Freq in 1 actual value`, while 11.39 is the scaled value. If the reference does not follow
+the 11.42-11.45 scaling when watched on the panel (11.38, 11.39 and 28.01 / 22.01), select
+`Other` in 28.11 / 22.11 and point it at 11.39 instead. The same goes for 99.04: read it on the
+unit before choosing 28.11 or 22.11.
 
 ### 6.4 PLC to drive: speed pulse, start/stop and fault (L5, L11, L12) **[O]** route, **[V]** details
 
@@ -553,7 +594,7 @@ replacement.
 ```
    CP2E-N30DT1-D (sourcing / PNP, 24 V)                 ACS560 control terminals
    -----------------------------------                  ------------------------
-   output top row `00`  (CIO 100.00 pulse) -------->    17  DI5   frequency input, 0-16 kHz   (speed)
+   output top row `00`  (CIO 100.00 pulse train, SPED; not PWM) -->  17  DI5   frequency input, 0-16 kHz   (speed)
    output top row `02`  (CIO 100.02)  ------------->    13  DI1   Stop (0) / Start (1), 20.03 (start/stop)
    input bottom row `10` (CIO 0.10)  <--[ RO3 ]----    25-27 RO3  Fault (-1)                   (fault)
    panel +24 V --> output `COM(+)` serving `00`            (power for the pulse output)
@@ -587,9 +628,8 @@ firmware manual before use):
 | Parameter | Setting |
 |---|---|
 | 20.03 and the group 20 start/stop logic | DI1 as the start/stop source (already the default) |
-| Group 11, DI5 | Configure as frequency input, remove the ramp-selection function |
-| Group 11, frequency input scaling | Map the 0-16 kHz range onto the speed reference range |
-| 22.11 (or the macro's reference parameter) | Which source is the speed reference: the DI5 frequency input or the Modbus reference from the HMI. Only one source may be live at a time, or the drive must switch between two with Ext1 / Ext2 (§8 item 24). |
+| Group 11, DI5 and its scaling | 11.21, 11.42-11.45: full list and values in §6.3 |
+| 22.11 / 28.11 (see §6.3 for which one) | Which source is the speed reference: the DI5 frequency input or the Modbus reference from the HMI. Only one source may be live at a time, or the drive must switch between two with Ext1 / Ext2 (§8 item 24). |
 | Group 10 | RO3 stays as Fault (-1) |
 
 ### 6.5 CP2E-N30DT1-D terminals and commons **[M]** (W613 sections 3-1-2 and 3-1-3, appendix A-2-1)
@@ -642,7 +682,7 @@ the two.
 | CP2E-N30DT1-D | 24 V DC (`-D` model) | **[M]** |
 | CP1W-AD041 | from the CPU bus: 5 V DC 100 mA, 24 V DC 90 mA | **[M]** |
 | Weintek cMT3072XH2 | 24 V DC ±20 %, 820 mA, start-up peak up to 2 A | **[M]** |
-| TxRail-USB | 10-30 V DC (4-20 mA) or 12-30 V DC (0-10 V) | **[M]** |
+| Selec PID500-U-C-1 | 90-270 V AC/DC, 5 VA max (6 VA on the label); not from the 24 V supply | **[M]** |
 | Pressure transmitters | **[V]** | - |
 | ACS560 control | internal; its +24 V output is 250 mA max. External 24 V input exists on frames R6-R8 only, so not on this R1 drive | **[M]** |
 | Raspberry Pi 5 CM | carrier board with a 24 V DC input | **[P]** |
@@ -661,14 +701,17 @@ the two.
 
 **Sensor fault detection**
 
-1. A failed temperature transmitter is **not** caught by the `8000` check. TxRail's factory
-   failure mode is upscale, above 20.5 mA, which the AD041 converts to about 6190 counts (it
-   converts up to 6300). Downscale, below 3.8 mA, gives about -75 counts. `8000` appears only
-   below 3.2 mA. The PLC needs band checks on counts as well as the `8000` test.
+1. A failed Pt100 is **not** caught by the `8000` check. The PID500 then drives the level set in
+   `S.ERR` (manual p.23: High gives 20 mA, which the AD041 reads as about 6000 counts, the top of
+   the 0...250 °C span; Low gives the low end, about 4 mA **[V]**), so the PLC sees a plausible
+   temperature. Mitigation: set `A-HI` well above the highest real gas temperature so a High
+   fault reads above any normal value, and add a band check on the temperature counts. Loss of
+   the PID500's mains gives 0 mA, which is below 3.2 mA and so does give the `8000` code. A
+   sensor-break relay (§3.5) would give an explicit flag **[V]**.
 2. Open-circuit detection exists **only on the 1-5 V and 4-20 mA ranges** (W471). On 0-10 V a
    broken wire reads near 0 V, or a ghost value when supplies are shared. `hardware-overview.md`
-   §12.2 says otherwise and is wrong. If T is on 0-10 V, moving it to 4-20 mA gives real
-   wire-break detection.
+   §12.2 says otherwise and is wrong. T is now on 4-20 mA (PID500 output), so a
+   broken signal wire is detected (reads 0 mA, code `8000`).
 3. The AD041 reports `0000` for two scans plus about 50 ms after power-up, and converts nothing
    until the range codes are written (first-cycle flag A200.11).
 4. Negative counts are normal: -300...-1 arrive as FED4...FFFF hex and must be sign-converted.
@@ -729,8 +772,8 @@ the two.
 **Hardware identity**
 
 21. HMI model: deck says cMT3072XH, repo datasheet is cMT3072XH2 (§5.1).
-22. The TxRail has no input-to-output isolation and the AD041 none between channels. A
-    grounded RTD sheath can create a ground loop through the analog commons.
+22. The AD041 has no isolation between channels, and the PID500's input-to-output isolation is not stated in its manual. A
+    grounded RTD sheath can still create a ground loop through the analog commons.
 
 **PLC to drive signals (added 2026-12-12, §6.4)**
 
@@ -759,11 +802,10 @@ Sensors and analog unit
 - [x] P1 and P2 transmitter make, model, range, output signal and supply: GEMS 5266250LBHT1C, ±250 Pa, 24 V DC, 4-20 mA (owner, 2026-12-02; datasheet still to be read).
 - [ ] GEMS datasheet: 2-wire or more, minimum supply voltage, whether 12 mA is zero pressure, model suffix meaning, fault current.
 - [ ] Which AD041 channel carries which signal; link fitted between V IN and I IN on current inputs (P1 on IN1, P2 on IN2, T on IN3, §3.4).
-- [ ] Range codes written to CIO 102 / 103 in the PLC program; averaging on or off. Input 3 changes from `01` to `10` with the TxRail change.
+- [ ] Range codes written to CIO 102 / 103 in the PLC program; averaging on or off. Input 3 is `10` (4-20 mA) with the PID500.
 - [ ] Position of the AD041 in the expansion chain (confirms CIO 2-4).
-- [ ] TxRail: switch the output from 0-10 V to 4-20 mA (USB software, wiring, AD041 range code, scaling), then check programmed range, failure direction, probe type.
-- [ ] Thermocouple on the TxRail (3.5.1): replace the RTD or add a sensor, thermocouple type, programmed range, extension-wire run.
-- [ ] Field cabling: run length per loop, cable and jacket type chosen, TxRail enclosure or head-mount, shield terminated at the panel only.
+- [ ] PID500-U-C-1 (§3.5): confirm terminals 8/9 with a meter, set input type PT100 + DIP switch, main output Relay 2 and `4-20`, `A-LO` / `A-HI`, `S.ERR`; check 4 mA / 20 mA at the AD041 against a known temperature; mains feed and fuse in the probe panel; Pt100 is Pt100 and not Pt1000.
+- [ ] Field cabling: run length per loop, cable and jacket type chosen, shield terminated at the panel only.
 - [ ] Sign of P1 and P2 in normal running (positive or suction), with typical values.
 
 PLC
@@ -775,7 +817,7 @@ PLC
 - [ ] CIO 100.02 (output terminal `02`) and CIO 0.10 (input terminal `10`) confirmed unused in the PLC program (§6.4); panel 0 V joined to drive DGND.
 - [ ] Which `COM(+)` terminals serve `00` and `02` (and the CIO 101 outputs), checked on the real unit (§6.5); +24 V fed into them from one supply only.
 - [ ] Panel 24 V supply for the PLC `COM(+)` terminals, the sensor loops and the fault contact: capacity and who owns it.
-- [ ] PLC program: pulse output on CIO 100.00 (`SPED` / `PLS2` or `PWM`, 16 kHz cap), start/stop output, fault input handling.
+- [ ] PLC program: pulse train on CIO 100.00 (`SPED` or `ACC`, continuous mode, 16 kHz cap; `PWM(891)` is **not** possible on 100.00, only on 100.01), start/stop output, fault input handling.
 - [ ] Serial option boards fitted, if any.
 
 HMI
@@ -853,7 +895,9 @@ In `project/reference-docs/`. Files marked *new* were downloaded on 2026-11-16.
 | `cMT3072XH2_Datasheet_ENG_20240619.pdf`, `GMEC72X2N_cMT3072X2_XH2_Installation_20240619.pdf` | Weintek XH2 datasheet and installation sheet | owner's Drive |
 | `HMI PLC Connection Guide OMRON_CJ_CS_CP_Ethernet_FINS_TCP.pdf` | Weintek to Omron FINS/TCP setup | owner's Drive |
 | `Chapter-43-JS-Object-and-JS-Library-UserManual-eng.pdf` | Weintek JS object chapter | owner's Drive |
-| `manual_txrail_usb_transmitter_4-20ma_v20x_g_en.pdf` | Novus TxRail-USB manual (thermocouple wiring: section 6.2.4, Fig. 16; outputs: Fig. 18) | owner's Drive, `docs/Kiln CS Fan PID/` |
+| `PID500-U_Operating_Manual.pdf` | Selec PID500-U operating instructions (terminals p.9, input wiring p.10, output wiring p.12, retransmission parameters p.23-26) | `docs/` |
+| `PID500-T-2-0-01-Instruction Manual.pdf` | Selec PID500-T instruction manual (a related variant; the -U manual is the one for this model) | `docs/` |
+| `manual_txrail_usb_transmitter_4-20ma_v20x_g_en.pdf` | Novus TxRail-USB manual; **no longer used (2026-12-19)**, kept for history | owner's Drive, `docs/Kiln CS Fan PID/` |
 
 Not found online: the ACS560 quick installation guide as an official download (the hardware
 and firmware manuals cover its content), an official Weintek datasheet for the discontinued

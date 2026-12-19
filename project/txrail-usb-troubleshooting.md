@@ -1,5 +1,7 @@
 # TxRail-USB: USB link troubleshooting and loop-current check
 
+> **Obsolete (owner, 2026-12-19):** the Novus TxRail-USB is no longer used. Temperature now comes from a Selec PID500-U-C-1 (`connection-diagram.md` §3.5). Kept for history only.
+
 Written 2026-12-12 from a session on the dev laptop (Windows 11). Wiring and settings of the
 TxRail are in `project/connection-diagram.md` section 3.5 and `project/hardware-overview.md`
 section 11.1; this file only records the USB problem and the check that works without USB.

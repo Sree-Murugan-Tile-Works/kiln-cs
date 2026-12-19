@@ -27,7 +27,7 @@ flow measurement taken across a non-standard venturi-type nozzle (§2.1).
 | Flow element | Non-standard venturi-type nozzle (§2.1) | The narrowed metal duct itself, no plate; the pressure drop it creates is the basis for the flow calculation in `calculation.calc_pv` |
 | Pressure transmitter 1 (P1) | unspecified **(verify)** | High side connected **upstream** of the throat, on the narrowing part; low side vented to room/atmospheric pressure |
 | Pressure transmitter 2 (P2) | unspecified **(verify)** | High side connected **in the throat** (position from the scan marks); low side also vented to room/atmospheric pressure |
-| Temperature transmitter | Novus TxRail-USB (DIN rail, 4–20 mA / 0–10 V) — see §11.1 | Measures gas temperature at/near the nozzle; feeds `T` in the flow equation. Probe type (Pt100 / thermocouple) and programmed range **(verify)** |
+| Temperature signal converter | Selec PID500-U-C-1 (48×48 panel unit, Pt100 in, 4–20 mA retransmission out; replaces the Novus TxRail-USB, owner 2026-12-19) — see §11.1 | Measures gas temperature at/near the nozzle with a 3-wire Pt100; feeds `T` in the flow equation. Not used for PID control. Programmed span **(verify)** |
 
 ### 2.1 The flow element
 
@@ -109,10 +109,11 @@ it to the ACS560 over RS-485 Modbus RTU. The Pi never talks to the drive, and
 
 Two points from the 2026-11-16 review are still open (`connection-diagram.md` §6.3 and §8):
 
-- **How the speed reaches the drive today is unconfirmed.** Deck slide 5 draws a pulse train
-  from the PLC to the drive. The CP2E has pulse/PWM outputs and no analog output, and the
-  drive's DI5 can be a frequency input (0–16 kHz), so a direct PLC-to-drive signal probably
-  exists **(verify)**.
+- **How the speed reaches the drive today is unconfirmed on site.** Deck slide 5 draws a pulse
+  train from the PLC to the drive. The CP2E has no analog output, and the drive's DI5 can be a
+  frequency input (0–16 kHz). Chosen 2026-12-12: a pulse train from CIO 100.00 into DI5
+  (`SPED`/`ACC`; PWM exists only on CIO 100.01). Whether the existing system already does this
+  is **(verify on site)**.
 - **Moving the reference to the HMI puts the HMI inside the control loop.** Keeping the
   existing signal, or a PLC serial option board with the Modbus-RTU Easy Master, would keep it
   out. To be decided before Phase 4.
@@ -423,7 +424,7 @@ held end value reads Q several percent low).
 | 14 | Network (2026-12-03): Pi reachable from the company LAN and the only gateway (two Ethernet ports); PLC on a physically separate control network with no route to the company LAN | decided (`network-and-control-decisions.md` D1) |
 | 15 | PID moves back to the Pi; on Pi failure the PLC takes over the PID, running on the lookup-table flow (owner, 2026-12-09). Supersedes decision 8, and decision 11 for control (the Pi's flow write is kept for display and cross-check) | decided (`network-and-control-decisions.md` D2.7, memory map in `project/plc-memory-map.md`) |
 | 15a | Earlier fallback order (2026-12-03): manual RPM on the HMI first, lookup table second | superseded by 15 on 2026-12-09; Pi robustness ideas remain in `project/pi-robustness-plan.md` |
-| 16 | Sensors move to the process; all four loops 4-20 mA, shielded twisted pair, TxRail output to 4-20 mA (2026-12-02) | decided (`connection-diagram.md` §3.6) |
+| 16 | Sensors move to the process; all four loops 4-20 mA, shielded twisted pair (2026-12-02); the temperature loop is now the Selec PID500-U-C-1 active 4-20 mA output, no TxRail (2026-12-19) | decided (`connection-diagram.md` §3.6) |
 
 ### 10.8 Execution plan (each phase has a gate)
 
@@ -483,23 +484,38 @@ from those documents; anything marked **(verify)** is inference. Sections 11.1�
 parts that **stay in service**; they matter for the PLC program and for understanding the
 existing scaling.
 
-**Probe panel (owner, 2026-12-12).** The TxRail with its Pt100 and the two pressure transmitters sit in a separate probe panel near the duct, joined to the control panel by one 80 ft armoured cable with 4 twisted pairs (3 loops, 1 spare). See `connection-diagram.md` §3.7 and `sensor-wiring.svg`.
+**Probe panel (owner, 2026-12-12).** The Selec PID500-U-C-1 with its Pt100 and the two pressure transmitters sit in a separate probe panel near the duct, joined to the control panel by one 80 ft armoured cable with 4 twisted pairs (3 loops, 1 spare). See `connection-diagram.md` §3.7 and `sensor-wiring.svg`.
 
-### 11.1 Temperature transmitter: Novus TxRail-USB (V2.0x)
+### 11.1 Temperature signal converter: Selec PID500-U-C-1 (owner, 2026-12-19)
+
+The Novus TxRail-USB is no longer used. A Selec PID500-U-C-1 reads the 3-wire Pt100 and retransmits
+the temperature as 4–20 mA to the PLC. It is used only as a converter, not for PID control.
+Source: `docs/PID500-U_Operating_Manual.pdf` (page numbers are the manual's own).
 
 | Item | Value |
 |---|---|
-| Mounting / power | 35 mm DIN rail; 2-wire loop powered, 10–30 V DC (12–30 V for the 0–10 V output) |
-| Inputs | Pt100, Pt1000 (3-wire; 2-wire by linking terminals), NTC 10 kΩ, thermocouples J K T E N R S B, 0–50 mV, 0–100 mV |
-| Output | 4–20 mA (or 20–4), or 0–10 V (or 10–0), software selectable; 2 µA / 0.0025 V resolution |
-| Max loop load | `RL = (Vdc − 10) / 0.02` Ω (e.g. 700 Ω at 24 V) |
-| Accuracy | Pt100/Pt1000 0.10–0.19 % **of the sensor's maximum range** (not the programmed span), e.g. up to about ±1.6 °C for Pt100 at 500–600 °C; thermocouples 0.1–0.15 % plus < ±1 °C cold-junction error |
-| Response / warm-up | 1.6 s typical; switch-on delay < 2.5 s; accuracy guaranteed only after 15 min |
-| Sensor-failure output | Configurable: downscale (< 3.8 mA / 0 V) or upscale (> 20.5 mA / 10 V). Factory default is upscale |
-| Factory configuration | Pt100 3-wire, 0–100 °C, 4–20 mA. Our `t_eng_min/max = 0..250` implies it was re-ranged **(verify)** |
-| Configuration | USB (Micro-USB) with SigNow or TxConfig II (PC) or the SigNow Android app (OTG). Settings: sensor type, lower/upper range limit, failure behaviour, output type, zero offset |
-| Isolation | **None** between input, output and the USB port. Do not configure with the sensor connected to the process |
-| Environment | −40 to 85 °C, 0–90 % RH; CE, UKCA |
+| Mounting / power | 48×48 mm panel instrument, IP65 front, 0…50 °C ambient; supply **90–270 V AC/DC, 5 VA** (terminals 1 = L, 2 = N); not loop powered |
+| Input | RTD Pt100 (also thermocouples J K T R S C E B N L U W, 0–10 V, 0–20 mA); 3-wire Pt100 on terminals 14 (RTD1), 13 (RTD2), 12 (RTD3); input DIP switch plus Level 0 input type |
+| Output used | Current output **0/4–20 mA, active**, terminals 8 (+) and 9 (−), max load 500 Ω, update 100 ms; set as analog retransmission (main output = Relay 2, Level 4) |
+| Retransmission scaling | `A-LO` / `A-HI` (Level 2): temperature at 4 mA and 20 mA |
+| Sensor failure | `S.ERR`: output level on sensor failure (High gives 20 mA); no downscale/upscale beyond that **(verify Low)** |
+| Accuracy | RTD: 0.1 % of full scale ± 1 °C; sampling 200 ms; filter 1–99 s |
+| Isolation | 2000 V between the supply and all inputs and outputs; input-to-output isolation not stated **(verify)** |
+| Other | RS-485 Modbus RTU on 10/11 (not used), three relays (not used), 8 programmes × 16 steps (not used) |
+
+Design implications:
+
+- **A failed Pt100 does not produce the `8000` code.** The output goes to the `S.ERR` level (about
+  6000 counts if High), a plausible value; set `A-HI` above the highest real temperature and add
+  a count-band check. Loss of the PID500's mains gives 0 mA (below 3.2 mA), which does read as
+  `8000`. Detail in `connection-diagram.md` §8 item 1.
+- On 4–20 mA the AD041 has real wire-break detection (§12.2 is wrong on this).
+- The PID500 needs a mains feed in the probe panel, unlike the loop-powered pressure transmitters.
+- Terminal numbers 8/9 come from the drawings; the manual's text mentions "terminals 4 and 5" for the
+  analog output, which conflicts. Confirm on the unit.
+
+*The Novus TxRail-USB notes that stood here (inputs, 4–20 mA / 0–10 V output, USB configuration, no
+isolation) are obsolete; the TxRail manual stays in `reference-docs/` for history.*
 
 From the owner's deck (§12.1): the sensor is an **RTD (Pt100 or Pt1000) wired 3-wire** to
 terminals 1, 3 and 4, and the wiring drawing shows the **0–10 V output** variant (output on
@@ -528,10 +544,10 @@ loop, its minimum supply voltage and its fault current are still unknown. (No AD
 on the Pi, §10.)
 
 **Relocation (owner, 2026-12-02):** the two pressure transmitters and the RTD move from the
-control unit to the process. The TxRail output changes from 0–10 V to 4–20 mA and all three
+control unit to the process. The temperature loop is 4–20 mA from the Selec PID500-U-C-1 (the TxRail is no longer used, 2026-12-19) and all three
 sensor loops (P1, P2, T) are 4–20 mA, one shielded twisted pair each, shield
-grounded at the panel end only. Wiring, cable specification, loop-voltage check and the three
-coupled changes (TxRail output, wiring, AD041 range code) are in
+grounded at the panel end only. Wiring, cable specification, loop-voltage check and the coupled
+settings (PID500 retransmission, wiring, AD041 range code) are in
 `project/connection-diagram.md` §3.4–§3.6.
 
 ### 11.3 Legacy PLC analog I/O (Omron CP1W expansion units, CP2E base)
@@ -690,7 +706,8 @@ Stored in `project/reference-docs/` (fetched 2026-11-14 from the owner's Drive f
 
 | File | Content |
 |---|---|
-| `manual_txrail_usb_transmitter_4-20ma_v20x_g_en.pdf` | Novus TxRail-USB user manual |
+| `manual_txrail_usb_transmitter_4-20ma_v20x_g_en.pdf` | Novus TxRail-USB user manual (no longer used, 2026-12-19) |
+| `docs/PID500-U_Operating_Manual.pdf`, `docs/PID500-T-2-0-01-Instruction Manual.pdf` | Selec PID500-U (this model) and PID500-T operating manuals |
 | `txrail-usb.criptografado_v200.zip` | TxRail-USB configuration package (encrypted/obfuscated, not inspected) |
 | `CP1W-AD_DA_MAD_TS_DRT_SRT Pages from W471-E1-04.pdf` | Omron CP1W analog / temperature / link unit pages |
 | `w483_cp1e_cp2e_cpu_unit_instructions_reference_manual_en.pdf` | Omron CP1E/CP2E instruction reference |
@@ -729,8 +746,7 @@ above describes the 2026-11-14 state.
 
 ### 11.7 New open questions from this review
 
-- [ ] Probe type and programmed range of the TxRail-USB (and whether its sensor-failure
-  direction is upscale or downscale).
+- [ ] Programmed retransmission span (`A-LO` / `A-HI`) and sensor error level (`S.ERR`) of the PID500-U-C-1, and that the probe is a Pt100.
 - [ ] Model, range and output signal of the P1/P2 pressure transmitters.
 - [ ] Which CP1W expansion units are fitted today (needed to read the old data scaling).
 - [ ] ACS560 Modbus register map, comms-loss parameters and fieldbus control profile
@@ -751,7 +767,7 @@ plainly; readings of the hand-drawn sketch are marked **(interpretation)**.
 
 ### 12.1 Slide 1: temperature transmitter wiring
 
-TxRail-USB, Pt100/Pt1000 **3-wire** RTD on terminals 1, 3, 4. The drawing shows the **0–10 V
+*Historical: this slide describes the Novus TxRail-USB, which is no longer used (2026-12-19); see §11.1.* TxRail-USB, Pt100/Pt1000 **3-wire** RTD on terminals 1, 3, 4. The drawing shows the **0–10 V
 output** wiring (output terminals 5/6 and 7/8, load across 7/8), with the supply note
 "10–30 V for 4–20 mA, 12–30 V for 0–10 V". Whether the site actually uses the voltage or the
 current output is **(verify)**. See §11.1.
@@ -777,14 +793,17 @@ current output is **(verify)**. See §11.1.
 - CP2E-N30DT1-D built-in **pulse outputs**: 4 outputs on **CIO 100.00, 100.01, 101.00, 101.01**,
   1 Hz–100 kHz, pulse + direction, continuous (speed) or independent (position) mode, with
   trapezoidal acceleration. **PWM** output: 2–6553.5 Hz in 0.1 Hz steps (or 2–32000 Hz in 1 Hz
-  steps with one output), duty 0–100 % in 0.1 % steps.
+  steps with one output), duty 0–100 % in 0.1 % steps. **PWM leaves from CIO 100.01 only**
+  (`PWM(891)`, port `#1000`; W614 §13-1-1, W483 p. 2-358), which is also pulse output 1's
+  terminal, so the two cannot share it. CIO 100.00 can only carry a pulse train (`SPED`/`ACC`/`PLS2`),
+  not PWM.
 - Terminal layout: inputs on CIO 0.00–0.11 and CIO 1.00–1.05 (18 inputs), outputs on CIO
   100.00–100.07 and CIO 101.00–101.03 (12 outputs). The `DT1` suffix means sourcing (PNP)
   transistor outputs (24 V DC supply).
 - **Why this matters:** the CP2E base unit has no analog output. The owner's focus on pulse and
-  PWM outputs suggests the fan speed reference may leave the PLC as **PWM/pulse** rather than as
-  an analog voltage **(verify; a CP1W-DA041 or analog option board would be the alternative)**.
-  Any PWM-to-analog conversion would sit between the PLC and drive terminal AI1.
+  PWM outputs suggested the fan speed reference may leave the PLC as pulse/PWM rather than as
+  an analog voltage. **Settled 2026-12-12: a pulse train from CIO 100.00 into drive DI5** (see
+  `connection-diagram.md` §6.3); a PWM-to-analog converter would have to use CIO 100.01 and AI1.
 
 ### 12.4 Slide 5: hand sketch of the architecture and the control path **(interpretation)**
 
@@ -852,8 +871,8 @@ The real constants and the PLC program itself are only in the CX-Programmer proj
 
 - `plc_ai_error = 8000` and the `0–6000` scaling are now confirmed (§11.3).
 - Sensor fault detection is per-signal and lives in the PLC (§10.5): current out of its valid
-  band (below 3.2 mA is the existing detection threshold; the TxRail fail-safe is below 3.8 mA
-  or above 20.5 mA), or a voltage equivalent if the 0–10 V output is used.
+  band (below 3.2 mA is the existing detection threshold), or a voltage equivalent if a 0–10 V
+  output is used. For T, the PID500 `S.ERR` level decides what a failed Pt100 reads (§11.1).
 - The PLC PID is kept (§10.2). If it is ever ported to the Pi for simulation or later use,
   record the old proportional band, integral and derivative times, sampling period,
   forward/reverse sense and limits, because `pid.py` uses gains and a different form.
@@ -862,8 +881,8 @@ The real constants and the PLC program itself are only in the CX-Programmer proj
 
 ### 12.9 New open questions from the deck
 
-- [ ] How the PLC sends the speed reference to the drive (PWM/pulse, a CP1W-DA041, or other)
-  and what it is wired to on the drive (AI1 or Modbus).
+- [x] How the PLC sends the speed reference to the drive: pulse train (SPED/ACC) from CIO 100.00
+  to drive DI5, chosen 2026-12-12; PWM would only be possible on CIO 100.01.
 - [ ] Whether the HMI ever writes to the drive over RS-485 (control words) or only reads status.
 - [ ] Drive parameter backup: which macro and which parameters are set; comms-loss settings.
 - [ ] CX-Programmer project (`.cxp`) and Weintek project (`.cmtp`): DM map, PIDAT constants,

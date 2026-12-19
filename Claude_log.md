@@ -742,3 +742,26 @@
 - Prepared a loop-current check that needs no USB (expected mA, V and AD041 counts for 0-250 C, bench steps, fault readings). New `project/txrail-usb-troubleshooting.md`; pointer added in `connection-diagram.md` 3.5; `TODO.md` updated.
 - Not done: second-PC test, cable test and bench check (owner). The installers sit untracked in `docs/Kiln CS Fan PID/signowsetupv11900/` and `txrail-usb.criptografado_v200/` and were not committed (binaries, vendor files).
 - Written in a separate worktree off `main` because the main folder holds uncommitted nozzle-CFD work from another session; nothing pushed.
+
+## 2026-12-14 - PWM port on the CP2E checked; docs and diagram corrected
+- Owner asked which PLC instruction feeds PWM to the drive through CIO 100.00. Extracted text from W483 and W614 (`docs/Kiln CS Fan PID/`) and read the PWM(891) page and the pulse/PWM terminal tables.
+- Finding: PWM exists only on CIO 100.01 (PWM output 0, port `#1000`; `#1100` for 1 Hz steps), which is also pulse output 1's terminal. CIO 100.00 can only carry a pulse train (`SPED`/`ACC`/`PLS2`). The chosen design (pulse train into DI5) is unchanged and valid.
+- Earlier chat answer wrongly said "sink" outputs; the DT1 model is sourcing (PNP), as the docs already say.
+- Files changed: `project/connection-diagram.md` (§6.3 note and table row, ASCII drawings, program checklist), `project/connection-diagram.svg` (DI5 label "pulse train"), `project/hardware-overview.md` (§12.3, the speed-path bullet, §12.9 item marked done), `TODO.md`, this log.
+- Re-rendered the SVG with Chrome (Playwright, 2x) over `~/Desktop/kiln-connection-diagram.png`; `kiln-sensor-wiring.png` is unaffected and was left alone.
+- Not done: no commit made; the main folder also holds untracked installer folders from another session.
+- Added "Drive-side parameters for the DI5 frequency input" to `project/connection-diagram.md` §6.3 (11.21, 11.38-11.45, 28.11 / 22.11, 19.11 / 20.01) from the ACS560 firmware manual; trimmed the two overlapping rows in §6.4. DI5 reads pulse frequency only, not duty. Open: manual says "Frequency input" uses 11.38 not 11.39, to check on the drive; 99.04 control mode to read on the unit.
+
+## 2026-12-18 - ADAM-4561 test script and plan for collecting room temperatures on the Pi
+- Owner wants the Pi, not the PC, to collect the kiln-room temperatures from the two ADAM-4561 USB to RS-485 converters. Read the old Go gateway in the private `smtwkla/VelKilnMaster` repo (`gateway/poller.go`, `config.go`, `config.yaml`) with `gh` (read-only): two Modbus RTU buses (east COM3 slaves 1-30 and 61, west COM4 slaves 31-60), 9600 8E1, function 3, address 128 (256 for slaves 25 and 46), values above 1500 C are open thermocouples.
+- Created `tools/adam4561/` (`config.yaml` copied from the old config, `scan_test.py` with stages detect / open / one / full, `99-kiln-adam.rules` udev template, `__init__.py`), `tests/tools/test_adam4561_scan_test.py` (23 tests, simulated Modbus device, all pass), `project/adam4561-pi-test-plan.md` (stages, Pi setup, results table). Added `pymodbus==3.16.3` and `pyserial==3.5` to `requirements.txt` and installed them in `.venv`.
+- Script is read-only (config rejects any function code except 3 and 4). Ran `--stage detect` on the laptop: no converters plugged in here, so it fails as expected (exit 1).
+- Not done: nothing run on the Pi or on the real converters. The USB chip and Linux driver for the ADAM-4561 are not confirmed; the plan says to read them off `lsusb`/`dmesg`. The Go-to-Python port is only outlined (plan section 5). Not committed.
+
+## 2026-12-19 — Replace the TxRail-USB with the Selec PID500-U-C-1 in the docs and diagrams
+- Owner stated the temperature chain is now a Selec PID500-U-C-1 (3-wire Pt100, converter only, 4-20 mA retransmission to the PLC) and the Novus TxRail is no longer used. Committed the new manuals first (`1d4de70`, `4d23f1b`).
+- Read `docs/PID500-U_Operating_Manual.pdf` (extracted text and rendered pages): RTD on terminals 14/13/12, active current output on 8 (+) / 9 (-), supply 90-270 V AC/DC on 1/2, max load 500 ohm, retransmission needs main output = Relay 2 and `A-LO`/`A-HI`/`S.ERR`. The manual text says "terminals 4 and 5" for the analog output, which contradicts its drawings; kept 8/9 and flagged it for a meter check.
+- Rewrote `project/connection-diagram.md` §3.5 (the thermocouple §3.5.1 is dropped), §3.6, §3.7, §7, §8 (failed Pt100 reads the `S.ERR` level, not `8000`; mains loss reads `8000`), the open-items checklist and the document list. Redrew `connection-diagram.svg` (T duct box, wires, notes) and `sensor-wiring.svg` (PID500 box, pair 3 now signal + 0 V, mains terminals).
+- Updated `hardware-overview.md` (§11.1 and mentions), `data-and-comms-test-plan.md` §4 (bench procedure without USB software), `network-and-control-decisions.md`, `plc-memory-map.md`, `.claude/CLAUDE.md`; marked `txrail-usb-troubleshooting.md` obsolete.
+- Assumed (flagged [V]): PID500 sits in the probe panel with its own fused mains feed; span 0-250 degC unchanged. Used a local pypdf/pymupdf install in `.venv` to read the PDFs (`requirements.txt` already had unrelated changes; not touched by this work beyond what was there).
+- Not committed: the owner asked only for the manuals to be committed.

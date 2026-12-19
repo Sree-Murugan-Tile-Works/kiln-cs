@@ -1,6 +1,7 @@
 # TODO
 
 ## In Progress
+- [ ] ADAM-4561 room temperatures on the Pi (`project/adam4561-pi-test-plan.md`): script, config, udev template and 23 tests written 2026-12-18 on the dev machine; next: owner plugs the converters into the Pi, we run `lsusb`/`dmesg`, fill the udev rule, run `scan_test.py --stage all` and record section 6; then decide the Go-to-Python port (owner to say which slave IDs are really connected)
 - [ ] Nozzle CFD follow-ups (`project/nozzle-cfd-results.md` section 9): owner to measure the real P2 tap position (distance from the throat start and from the step back) and say whether the throat entrance is sharp or rounded, because C changes about 10 % for a 25 mm move of the tap; decide whether a tap in the flat part of the throat is wanted; check the validation reference values against a copy of ISO 5167-4; decide what to use the C = 0.72 result for
 - [ ] PLC memory map and PID-on-Pi design (decided 2026-12-09, `project/plc-memory-map.md`): get the CX-Programmer project (`.cxp`, or a text/PDF export) to fix the real D addresses; owner to answer setpoint owner, warm vs cold PLC PID at takeover, safe RPM, heartbeat timeout, RPM unit (Hz vs RPM); check ST support for the CP2E in CX-Programmer 9.81
 - [ ] Orifice-plate wording and model left in code: `fan-ctrl/config.py` descriptions of `c`, `a2`, `z`, the sim pages' labels, and `sim/` physics (`plate_beta`, `plate_cd`): decide whether to model the venturi-type nozzle (`project/hardware-overview.md` §2.1)
@@ -201,3 +202,18 @@
 ## Not Started (added 2026-12-12, TxRail-USB link)
 - [ ] TxRail-USB is not detected over USB (`project/txrail-usb-troubleshooting.md`): test the cable on another device, then the unit on a second PC with SigNow; if still unseen, ask the supplier or Novus for a replacement
 - [ ] Bench loop-current check of the TxRail without USB (section 3 of the same file): record the real output type (0-10 V or 4-20 mA), programmed span and fail direction, then update `connection-diagram.md` 3.5
+
+## Done (2026-12-14, PWM port check)
+- [x] Checked the CP2E manuals (W614 §13-1-1, W483 p. 2-358): `PWM(891)` exists only on CIO 100.01 (port `#1000`), not on CIO 100.00; the speed signal on 100.00 stays a pulse train (`SPED`/`ACC`) into DI5. Corrected `project/connection-diagram.md` (§6.3, drawings, PLC program checklist), `project/connection-diagram.svg` (DI5 label) and `project/hardware-overview.md` (§12.3, §12.9); re-rendered `~/Desktop/kiln-connection-diagram.png`
+- [ ] Confirm on the real unit that CIO 100.00 and CIO 100.01 are unused in the PLC program and which `COM` serves them (open item in `connection-diagram.md` §8)
+
+## Done (2026-12-19, TxRail replaced by Selec PID500-U-C-1)
+- [x] Document the Selec PID500-U-C-1 (3-wire Pt100 in, active 4-20 mA retransmission out, converter only) in `project/connection-diagram.md` §3.5, §3.6, §3.7, §7, §8 and the checklist, from `docs/PID500-U_Operating_Manual.pdf`; `connection-diagram.svg` and `sensor-wiring.svg` redrawn (pair 3 now carries no +24 V; mains feed in the probe panel); `hardware-overview.md` §11.1, test plan §4 and the other mentions updated
+- [x] PID500 manuals committed to `docs/` (`1d4de70`, `4d23f1b`)
+- Superseded by this change (kept for the audit trail, no longer to do): the TxRail 0-10 V to 4-20 mA change, the TxRail USB link items of 2026-12-12 and the thermocouple-on-TxRail item (old §3.5.1)
+
+## Not Started (added 2026-12-19, PID500)
+- [ ] On the unit: confirm AO terminals 8/9 (the manual text says "4 and 5"), set input PT100 + DIP switch, main output Relay 2 + `4-20`, `A-LO`/`A-HI`, `S.ERR`; bench check per `project/data-and-comms-test-plan.md` §4
+- [ ] Decide the PID500 location (probe panel assumed, needs a fused mains feed) and the Pt100 type (Pt100 vs Pt1000)
+- [ ] Fault handling for T: count-band check for a failed Pt100 (`S.ERR` level reads as a normal value) and optional sensor-break relay to a spare PLC input
+- [ ] Ask Selec or test whether the analog output is isolated from the RTD input (not stated in the manual)

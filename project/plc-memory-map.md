@@ -111,7 +111,7 @@ survive a power cut.
 - H4. Set a socket timeout; a silent link must not block the scan thread.
 - H5. Floats are two words, low word first (`reverse_word_order` in the `fins` library).
 - H6. Sign-convert counts above 0x7FFF; treat 8000 as an open circuit, and also band-check
-  counts (a failed TxRail reads about 6190 or -75, not 8000; `connection-diagram.md` §8).
+  counts (a failed Pt100 on the PID500 reads its `S.ERR` level, about 6000 counts if High, not 8000; `connection-diagram.md` §8).
 
 **PLC side (for the PLC programmer)**
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 780" width="1500" height="780" font-family="Segoe UI, Arial, sans-serif">
 <rect width="1500" height="780" fill="#fff"/>
-<text x="40" y="28" font-size="18" font-weight="bold" text-anchor="start" fill="#222">Sensor wiring between the probe panel and the control panel: 80 ft armoured cable, 4 twisted pairs (2026-12-12)</text>
+<text x="40" y="28" font-size="18" font-weight="bold" text-anchor="start" fill="#222">Sensor wiring between the probe panel and the control panel: 80 ft armoured cable, 4 twisted pairs (2026-12-19)</text>
 <rect x="40" y="70" width="660" height="420" rx="4" fill="#f7f7f2" stroke="#555" stroke-width="1.4"/>
 <text x="60" y="94" font-size="14" font-weight="bold" text-anchor="start" fill="#222">CONTROL PANEL</text>
 <rect x="60" y="100" width="200" height="60" rx="4" fill="#fff6ea" stroke="#d9730d" stroke-width="2"/>
@@ -40,10 +40,9 @@
 <line x1="264" y1="322" x2="264" y2="326" stroke="#000" stroke-width="5"/>
 <line x1="378" y1="322" x2="378" y2="326" stroke="#000" stroke-width="5"/>
 <text x="480" y="362" font-size="10" font-weight="normal" text-anchor="start" fill="#666">black stubs: V IN linked to I IN</text>
-<polyline points="220,160 220,210" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="220,160 220,200" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
 <polyline points="220,190 700,190" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
 <polyline points="220,200 700,200" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
-<polyline points="220,210 700,210" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
 <circle cx="220" cy="190" r="3.6" fill="#d9730d"/>
 <circle cx="220" cy="200" r="3.6" fill="#d9730d"/>
 <polyline points="100,160 100,235 435,235" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
@@ -53,6 +52,7 @@
 <circle cx="321" cy="235" r="3.6" fill="#333333"/>
 <polyline points="435,326 435,235" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
 <circle cx="435" cy="235" r="3.6" fill="#333333"/>
+<polyline points="435,235 700,235" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
 <polyline points="169,322 169,410 700,410" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
 <polyline points="283,348 283,402 700,402" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
 <polyline points="397,322 397,394 700,394" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
@@ -69,7 +69,7 @@
 <polyline points="700,200 740,200 780,290 880,290 920,290 960,290" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
 <polyline points="700,402 740,402 780,302 880,302 920,302 960,302" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
 <text x="830" y="286" font-size="10" font-weight="bold" text-anchor="middle" fill="#444">pair 2</text>
-<polyline points="700,210 740,210 780,330 880,330 920,330 960,330" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="700,235 740,235 780,330 880,330 920,330 960,330" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
 <polyline points="700,394 740,394 780,342 880,342 920,342 960,342" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
 <text x="830" y="326" font-size="10" font-weight="bold" text-anchor="middle" fill="#444">pair 3</text>
 <line x1="680" y1="460" x2="720" y2="428" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 4"/>
@@ -96,50 +96,71 @@
 <rect x="1180" y="286" width="30" height="18" rx="2" fill="#c9efd2" stroke="#111" stroke-width="2.2"/>
 <text x="1195.0" y="299.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">−</text>
 <rect x="1180" y="380" width="240" height="150" rx="4" fill="#fff" stroke="#2d7d46" stroke-width="1.8"/>
-<text x="1300" y="402" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">Novus TxRail-USB</text>
-<text x="1300" y="418" font-size="9" font-weight="normal" text-anchor="middle" fill="#555">Pt100 in, 4-20 mA out (reconfigure from 0-10 V)</text>
-<rect x="1180" y="440" width="30" height="18" rx="2" fill="#fdeedd" stroke="#111" stroke-width="2.2"/>
-<text x="1195.0" y="453.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">5</text>
+<text x="1300" y="402" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">Selec PID500-U-C-1</text>
+<text x="1300" y="418" font-size="9" font-weight="normal" text-anchor="middle" fill="#555">Pt100 in, active 4-20 mA out (PV retransmission)</text>
+<rect x="1180" y="440" width="30" height="18" rx="2" fill="#dddddd" stroke="#111" stroke-width="2.2"/>
+<text x="1195.0" y="453.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">9</text>
 <rect x="1180" y="466" width="30" height="18" rx="2" fill="#c9efd2" stroke="#111" stroke-width="2.2"/>
-<text x="1195.0" y="479.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">6</text>
-<text x="1220" y="453" font-size="9" font-weight="normal" text-anchor="start" fill="#555">+ supply / loop</text>
-<text x="1220" y="479" font-size="9" font-weight="normal" text-anchor="start" fill="#555">− loop return</text>
+<text x="1195.0" y="479.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">8</text>
+<text x="1220" y="453" font-size="9" font-weight="normal" text-anchor="start" fill="#555">− AO, to COM3 (0 V)</text>
+<text x="1220" y="479" font-size="9" font-weight="normal" text-anchor="start" fill="#555">+ AO 4-20 mA, to I IN3</text>
 <rect x="1230" y="512" width="30" height="18" rx="2" fill="#e8eefc" stroke="#111" stroke-width="2.2"/>
-<text x="1245.0" y="525.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">1</text>
+<text x="1245.0" y="525.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">14</text>
 <rect x="1290" y="512" width="30" height="18" rx="2" fill="#e8eefc" stroke="#111" stroke-width="2.2"/>
-<text x="1305.0" y="525.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">3</text>
+<text x="1305.0" y="525.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">13</text>
 <rect x="1350" y="512" width="30" height="18" rx="2" fill="#e8eefc" stroke="#111" stroke-width="2.2"/>
-<text x="1365.0" y="525.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">4</text>
+<text x="1365.0" y="525.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">12</text>
+<rect x="1390" y="440" width="30" height="18" rx="2" fill="#f9dede" stroke="#111" stroke-width="2.2"/>
+<text x="1405" y="453" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">1</text>
+<rect x="1390" y="466" width="30" height="18" rx="2" fill="#f9dede" stroke="#111" stroke-width="2.2"/>
+<text x="1405" y="479" font-size="11" font-weight="bold" text-anchor="middle" fill="#222" font-family="Consolas, 'Courier New', monospace">2</text>
+<text x="1384" y="453" font-size="9" font-weight="normal" text-anchor="end" fill="#555">L mains</text>
+<text x="1384" y="479" font-size="9" font-weight="normal" text-anchor="end" fill="#555">N mains</text>
+<text x="1300" y="500" font-size="9" font-weight="normal" text-anchor="middle" fill="#555">supply 90-270 V AC/DC, 5 VA (own fused feed)</text>
+<polyline points="1245,530 1245,625 1262,625" fill="none" stroke="#c62828" stroke-width="2.6" stroke-linejoin="round"/>
+<polyline points="1305,530 1305,585 1375,585 1375,625 1358,625" fill="none" stroke="#8a8a8a" stroke-width="2.6" stroke-linejoin="round"/>
+<polyline points="1365,530 1365,570 1385,570 1385,625 1358,625" fill="none" stroke="#8a8a8a" stroke-width="2.6" stroke-linejoin="round"/>
+<rect x="1262" y="610" width="96" height="30" fill="#fff" stroke="#222" stroke-width="2"/>
+<line x1="1270" y1="647" x2="1350" y2="603" stroke="#222" stroke-width="2"/>
+<line x1="1350" y1="603" x2="1360" y2="603" stroke="#222" stroke-width="2"/>
+<text x="1368" y="602" font-size="11" font-weight="bold" text-anchor="start" fill="#222">t°</text>
+<circle cx="1262" cy="625" r="3.6" fill="#c62828"/>
+<circle cx="1358" cy="625" r="3.6" fill="#555"/>
+<text x="1250" y="646" font-size="9" font-weight="bold" text-anchor="end" fill="#222">A</text>
+<text x="1366" y="646" font-size="9" font-weight="bold" text-anchor="start" fill="#222">B</text>
+<text x="1335" y="664" font-size="10" font-weight="bold" text-anchor="middle" fill="#222">Pt100 RTD, 3-wire (100 Ω at 0 °C)</text>
+<text x="1335" y="678" font-size="9" font-weight="normal" text-anchor="middle" fill="#555">sheath isolated from the duct</text>
+<text x="1251" y="548" font-size="9" font-weight="bold" text-anchor="start" fill="#222">RTD1</text>
+<text x="1311" y="548" font-size="9" font-weight="bold" text-anchor="start" fill="#222">RTD2</text>
+<text x="1371" y="548" font-size="9" font-weight="bold" text-anchor="start" fill="#222">RTD3</text>
+<text x="1235" y="596" font-size="10" font-weight="bold" text-anchor="end" fill="#222">14 = RTD1 ← single lead at end A (red)</text>
+<text x="1235" y="611" font-size="10" font-weight="bold" text-anchor="end" fill="#222">13 = RTD2 ← one of the two leads at end B (white)</text>
+<text x="1235" y="626" font-size="10" font-weight="bold" text-anchor="end" fill="#222">12 = RTD3 ← the other lead at end B (white)</text>
+<text x="1235" y="644" font-size="9" font-weight="normal" text-anchor="end" fill="#555">13 and 12 may be swapped. Same gauge and length</text>
+<text x="1235" y="657" font-size="9" font-weight="normal" text-anchor="end" fill="#555">for all three leads. Colours are the usual convention,</text>
+<text x="1235" y="670" font-size="9" font-weight="normal" text-anchor="end" fill="#555">check on the probe [V]. 2-wire Pt100: link 13 and 12.</text>
 <polyline points="960,250 1000,250 1000,149 1180,149" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
 <polyline points="960,262 1020,262 1020,175 1180,175" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
 <polyline points="960,290 1040,290 1040,269 1180,269" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
 <polyline points="960,302 1060,302 1060,295 1180,295" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
-<polyline points="960,330 1100,330 1100,449 1180,449" fill="none" stroke="#d9730d" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="960,330 1100,330 1100,449 1180,449" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
 <polyline points="960,342 1080,342 1080,475 1180,475" fill="none" stroke="#1a7f37" stroke-width="2.4" stroke-linejoin="round"/>
-<rect x="1230" y="610" width="160" height="60" rx="30" fill="#fff" stroke="#555" stroke-width="1.6"/>
-<text x="1310" y="636" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">Pt100 RTD, 3-wire</text>
-<text x="1310" y="652" font-size="9" font-weight="normal" text-anchor="middle" fill="#555">sheath isolated from the duct</text>
-<polyline points="1245,530 1245,570 1260,610" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
-<polyline points="1305,530 1305,570 1310,610" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
-<polyline points="1365,530 1365,570 1360,610" fill="none" stroke="#333333" stroke-width="2.4" stroke-linejoin="round"/>
-<text x="1215" y="636" font-size="10" font-weight="normal" text-anchor="end" fill="#555">3 leads, same gauge and length;</text>
-<text x="1215" y="650" font-size="10" font-weight="normal" text-anchor="end" fill="#555">assignment per the TxRail manual [V]</text>
-<text x="980" y="560" font-size="10" font-weight="normal" text-anchor="start" fill="#555">TxRail gets its 24 V on pair 3. It has no</text>
-<text x="980" y="574" font-size="10" font-weight="normal" text-anchor="start" fill="#555">isolation: configure by USB with the RTD</text>
-<text x="980" y="588" font-size="10" font-weight="normal" text-anchor="start" fill="#555">disconnected from the process.</text>
-<text x="980" y="700" font-size="10" font-weight="bold" text-anchor="start" fill="#555">No separate power line: each loop-powered transmitter</text>
-<text x="980" y="714" font-size="10" font-weight="bold" text-anchor="start" fill="#555">takes its 24 V and returns its signal on the same pair.</text>
+<text x="980" y="538" font-size="10" font-weight="normal" text-anchor="start" fill="#555">PID500 is mains powered, from a fused feed in this</text>
+<text x="980" y="552" font-size="10" font-weight="normal" text-anchor="start" fill="#555">panel (not drawn). Its 4-20 mA output is active,</text>
+<text x="980" y="566" font-size="10" font-weight="normal" text-anchor="start" fill="#555">so pair 3 carries no +24 V.</text>
+<text x="980" y="700" font-size="10" font-weight="bold" text-anchor="start" fill="#555">No separate power line for P1 and P2: each takes its</text>
+<text x="980" y="714" font-size="10" font-weight="bold" text-anchor="start" fill="#555">24 V and returns its signal on the same pair.</text>
 <text x="980" y="728" font-size="10" font-weight="normal" text-anchor="start" fill="#555">A 3-wire GEMS would use the spare pair 4 [V].</text>
 <text x="40" y="520" font-size="13" font-weight="bold" text-anchor="start" fill="#222">Legend</text>
 <polyline points="40,540 86,540" fill="none" stroke="#d9730d" stroke-width="3" stroke-linejoin="round"/>
-<text x="96" y="544" font-size="12" font-weight="normal" text-anchor="start" fill="#222">+24 V to the transmitter (core A of each pair)</text>
+<text x="96" y="544" font-size="12" font-weight="normal" text-anchor="start" fill="#222">+24 V to the transmitter (core A of pairs 1 and 2)</text>
 <polyline points="40,560 86,560" fill="none" stroke="#1a7f37" stroke-width="3" stroke-linejoin="round"/>
-<text x="96" y="564" font-size="12" font-weight="normal" text-anchor="start" fill="#222">4-20 mA return to the AD041 (core B)</text>
+<text x="96" y="564" font-size="12" font-weight="normal" text-anchor="start" fill="#222">4-20 mA to the AD041 (core B; pair 3 = PID500 AO+)</text>
 <polyline points="40,580 86,580" fill="none" stroke="#333333" stroke-width="3" stroke-linejoin="round"/>
-<text x="96" y="584" font-size="12" font-weight="normal" text-anchor="start" fill="#222">0 V and RTD leads</text>
+<text x="96" y="584" font-size="12" font-weight="normal" text-anchor="start" fill="#222">0 V (pair 3 core A = PID500 AO-) and RTD leads</text>
 <polyline points="40,600 86,600" fill="none" stroke="#888888" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 5"/>
 <text x="96" y="604" font-size="12" font-weight="normal" text-anchor="start" fill="#222">shield drain, spare pair (dashed)</text>
 <text x="40" y="640" font-size="11" font-weight="normal" text-anchor="start" fill="#555">Loop check: 18 AWG, 24 m: about 1 Ω round trip, about 20 mV at 20 mA.</text>
-<text x="40" y="656" font-size="11" font-weight="normal" text-anchor="start" fill="#555">TxRail load limit (24 − 10) / 0.02 = 700 Ω; AD041 input about 250 Ω.</text>
-<text x="40" y="672" font-size="11" font-weight="normal" text-anchor="start" fill="#555">Names: W471 (AD041), TxRail manual, GEMS terminals to verify on the unit.</text>
+<text x="40" y="656" font-size="11" font-weight="normal" text-anchor="start" fill="#555">PID500 load limit 500 Ω; AD041 input about 250 Ω.</text>
+<text x="40" y="672" font-size="11" font-weight="normal" text-anchor="start" fill="#555">Names: W471 (AD041), PID500-U manual, GEMS terminals to verify on the unit.</text>
 </svg>

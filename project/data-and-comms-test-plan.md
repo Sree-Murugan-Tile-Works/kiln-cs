@@ -9,7 +9,7 @@ sessions. Each says what is needed, what is done on the dev machine first, and w
 | 1 | Duct, tunnel and chimney survey | measurements (starting 2026-12-04) | enter into `sim/` parameters, rank by effect | no (a tape measure on site) |
 | 2 | Legacy LabVIEW data analysis and lookup-table feasibility | LabVIEW logs | characterise legacy formula, test table | no |
 | 3 | Network and communication test | PLC, Pi, cables, switch | write the test scripts and a simulated twin | yes, last |
-| 4 | RTD (TxRail-USB) output 0-10 V to 4-20 mA | laptop, USB cable | checklist, scaling check | yes, at the bench |
+| 4 | RTD signal converter (Selec PID500-U-C-1) 4-20 mA retransmission | PID500, Pt100 or decade box, mA meter | checklist, scaling check | yes, at the bench |
 
 Suggested order: 1 and 2 first (no hardware, and they feed the simulation and the table), 4 at the bench when
 convenient, 3 last because it needs the Pi, PLC and cabling together.
@@ -141,34 +141,26 @@ differs from the simulation (which is then fixed on the dev machine, never patch
 
 ---
 
-## 4. RTD (TxRail-USB) output from 0-10 V to 4-20 mA
+## 4. RTD signal converter: Selec PID500-U-C-1 4-20 mA retransmission
 
-Planned in `connection-diagram.md` §3.5. The three changes must happen together; a mismatch gives wrong
-readings, not an error.
+The Novus TxRail-USB is no longer used (owner, 2026-12-19); the old TxRail USB / SigNow steps were removed and
+`project/txrail-usb-troubleshooting.md` is history only. Wiring and settings: `connection-diagram.md` §3.5;
+manual: `docs/PID500-U_Operating_Manual.pdf`. The settings, wiring and AD041 range code must all agree; a mismatch
+gives wrong readings, not an error.
 
-### 4.1 Software
-The TxRail-USB manual (V2.0x) names **SigNow** (PC software or phone app) and **TxConfig II** as configuration
-tools. NOVUS's current download page lists **SigNow Installer (ZIP, 62.9 MB, dated 2026-11-13)** and no TxConfig II,
-so SigNow is the tool to use. The page's download button is a script placeholder, so the file has to be downloaded
-from a browser at
-https://www.novusautomation.com/en/product/configurators/signow/downloads. After download: check it is signed
-by NOVUS (file properties, Digital Signatures), install, and put a shortcut on the Desktop.
+### 4.1 Bench procedure (no software, set from the front keys)
+1. Wire the PID500 on the bench: mains on terminals 1 and 2 (fused), Pt100 3-wire on 14 / 13 / 12 (a decade box or a
+   fixed resistor works for the check), mA meter in series with terminals 8 (+) and 9 (−).
+2. Confirm the analog output terminals (8/9 from the drawing, "4 and 5" in the manual text) with the meter.
+3. Set: input DIP switch to TC/RTD, Level 0 input type `PT100`, Level 4 main output Relay 2 and analog output `4-20`,
+   Level 2 `A-LO` = 0 and `A-HI` = 250 (matches `t_eng_min/max`), choose `S.ERR` deliberately and record it.
+4. Compare the mA out with the expected value at three points (for example 0, 125 and 250 °C equivalent resistances).
+5. Wire to the AD041: terminal 8 to `I IN3` (with `V IN3` linked), terminal 9 to `COM3`. Set the input 3 range code
+   to `10` (CIO 103) and check the counts: 4 mA reads 0, 20 mA reads 6000, and unplugging the output reads `8000`.
+6. Pull the PID500 mains: the output should drop to 0 mA and the AD041 should report `8000`.
+7. Update the fan-ctrl fault bands (sensor error level and the above-range band) per `connection-diagram.md` §8.
 
-Note: `project/reference-docs/txrail-usb.criptografado_v200.zip` is **not** the configuration software; it
-contains only a firmware image (`TxRail-USB.Criptografado_V200.hex`, 67 KB). Do not flash it.
-
-### 4.2 Bench procedure (RTD disconnected from the process: the TxRail has no isolation between sensor, output and USB)
-1. Record the present configuration first (sensor type, range, output, failure direction) with screenshots.
-2. Set the output to 4-20 mA; confirm the programmed range matches the legacy scaling (`t_eng_min/max = 0..250`).
-3. Choose the failure (burn-out) direction deliberately; record it for the fault bands.
-4. Bench-check with a Pt100 decade box or a fixed resistor: compare mA out against the expected value at three points.
-5. Rewire to the 2-wire loop (24 V to terminal 5, terminal 6 to `V IN3` + `I IN3` linked, `COM3` to 0 V); loop
-   load limit (24 - 10) / 0.02 = 700 ohm.
-6. Change the AD041 input 3 range code from `01` to `10` (CIO 103) and check the counts: 4 mA should read 0 counts, 20 mA 6000.
-7. Update `eng_min/max` and the fan-ctrl fault bands (about 6190 or -75 counts for a failed TxRail, per
-   `connection-diagram.md` §8) and add the wire-break band below 3.2 mA.
-
-### 4.3 Dev machine
+### 4.2 Dev machine
 Update the scaling and the fault bands in `fan-ctrl` with unit tests first (counts to degC at 4, 12 and 20 mA, and
 the fault cases), then the bench check above.
 
@@ -180,7 +172,7 @@ the fault cases), then the bench check above.
 2. What flow error is acceptable in the table fallback?
 3. Can the PLC be put in a known state for write tests, and who is present?
 4. Is the CM5 flash verified, and does the Pi have its second Ethernet port yet?
-5. Has the RTD type (Pt100 or Pt1000) and programmed range been read from the TxRail yet?
+5. Is the probe a Pt100 (not Pt1000), and what temperature span will the PID500 retransmit (`A-LO` / `A-HI`)?
 
 ## 6. Decisions deliberately not made here
 The safe RPM, heartbeat timeout, PID location and the table form stay as recorded in
