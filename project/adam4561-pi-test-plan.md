@@ -124,10 +124,10 @@ mirror before the real service.
 
 A read-only raw capture on the east bus showed the meters answer correctly within 50 ms, but the line then sends stray
 `0xFF` bytes for up to 600 ms afterwards, and once a reply had a corrupted byte count (`03 03 09 ...` instead of
-`03 03 02 ...`). The RS-485 line floats between messages: it needs bias (pull-up on A, pull-down on B) at one point and a
+`03 03 02 ...`). Context from the owner (2026-12-19): the kiln is under work, so only the two converters and some meters are connected, and silent meters and open readings are expected. The RS-485 line floats between messages; with the full bus wired it may need bias (pull-up on A, pull-down on B) at one point and a
 120 ohm terminator at each end (or the converter's own termination setting). This explains why the east bus alternated
 between 14 and 11 replies with the Python gateway (a corrupted reply is retried once, and a second miss loses the
 meter for that scan). The Go gateway, which is the one now used, has a tolerant serial layer
-(`gateway-go/rtu_transport.go`) that ignores the stray bytes; see `gateway-go/README.md`. The hardware fix is still to be
-done on site.
+(`gateway-go/rtu_transport.go`) that ignores the stray bytes; see `gateway-go/README.md`. Low priority: recheck the line when the kiln is back and the whole bus
+is wired; the hardware fix (if still needed) is then done on site.
 

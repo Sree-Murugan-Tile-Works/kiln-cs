@@ -59,15 +59,26 @@ python tools/pi_ssh.py put gateway-go/kiln-gateway-linux-arm64 kiln-gateway-go/k
 sudo systemctl restart kiln-gateway-go
 ```
 
-## Hardware finding to fix on site
+## What the readings mean while the kiln is under work (owner, 2026-12-19)
+
+Only the two ADAM-4561 converters and some meters are connected; the kiln is being worked on, so most of the bus is not
+wired and many meters have no sensor. This is expected, not a fault:
+- A meter that does not answer is simply not connected to the bus yet: its point has no value and its Modbus register
+  reads 0 (the log shows it as an error for that point).
+- A meter that answers with a huge number (for example 2214 or 65535 on points 31 and 61) is on the bus but has no sensor
+  wired: the number is the meter's "no sensor" value, and it is served as it is.
+- The points that exist today are east 1 to 14 (and 61, no sensor) and west 32, 39, 40 (and 31, no sensor).
+Nothing needs fixing for this; the points fill in as the meters and sensors are wired.
+
+## Line noise (low priority until the bus is fully wired)
 
 The stray `0xFF` bytes and the occasional corrupted byte (a reply `03 03 09 00 98 c0 2e` instead of `03 03 02 ...`) mean
-the RS-485 line floats between messages. The software now copes, but the proper fix is at the converter: bias (pull-up
+the RS-485 line floats between messages. The software now copes. The proper fix, to look at again when the kiln is back and the whole bus is wired (it is a bus-level effect, not caused by missing sensors), is at the converter: bias (pull-up
 on A, pull-down on B) at one point on the bus and a 120 ohm terminator at each end, or the ADAM-4561's own termination
 setting. Until then an occasional meter can still miss a scan (a corrupted reply is retried once).
 
 ## First run on the Pi (2026-12-19)
 
 East bus: meters 1 to 14 answer (about 296, 281, 152, 181, 75, 116, 54, 44, 31, 32, 29, 31, 31, 32 deg C), 61 reads
-open; meters 15 to 30 are not wired yet. West bus: 32, 39, 40 answer, 31 reads open. A client on the laptop read the same
+open (no sensor); meters 15 to 30 are not connected yet. West bus: 32, 39, 40 answer, 31 reads open. A client on the laptop read the same
 values over Modbus TCP port 502 and a write and an out-of-range read were refused.
