@@ -1,4 +1,6 @@
-# Kiln gateway (Python)
+# Kiln gateway (Python) — kept, not used
+
+> **Status (2026-12-19):** the owner chose to run the **Go gateway** on the Pi (`../gateway-go/`). This Python rewrite is kept as a working, tested alternative (131 tests) but is not used and its Pi service is stopped and disabled (`sudo systemctl enable --now kiln-gateway` brings it back; it conflicts with the Go service on purpose). The Modbus register order east, west, LabJack that this port assumed is now **confirmed** by the Go source (`buildPointList`).
 
 Reads the kiln-room temperature meters over the two ADAM-4561 RS-485 converters (and, when reachable, two LabJacks),
 keeps the latest value per point, serves them over Modbus TCP for DaqFactory and can push them to VelKilnMaster.
@@ -29,7 +31,7 @@ Differences from the Go gateway (decided 2026-12-19): a reading above `max_valid
 ("open thermocouple") so the register is 0 and the push says `null` (Go stored the huge value); the Modbus TCP port is
 1502 in the shipped config (502 needs root); LabJacks are `enabled: false` until the Pi can reach 192.168.16.x; the push
 URL is empty (off) and its key comes from `KILN_GATEWAY_API_KEY`. The Modbus register order (east slaves, west slaves,
-LabJack points) is assumed: check it against DaqFactory's channel table before pointing DaqFactory at the Pi.
+LabJack points) is the same as the Go gateway's.
 
 ## On the Pi (KILNpi)
 

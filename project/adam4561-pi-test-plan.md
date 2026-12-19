@@ -119,3 +119,15 @@ for now. `pymodbus` also closes the port after several misses in a row, so a sil
 is absent; retest single IDs with `--stage one` once more meters are wired. The Pi has no internet, so the libraries
 were copied from the laptop for this run; set them up in a Pi virtualenv from a downloaded wheel or `requirements.txt`
 mirror before the real service.
+
+### Line noise found later the same day (2026-12-19)
+
+A read-only raw capture on the east bus showed the meters answer correctly within 50 ms, but the line then sends stray
+`0xFF` bytes for up to 600 ms afterwards, and once a reply had a corrupted byte count (`03 03 09 ...` instead of
+`03 03 02 ...`). The RS-485 line floats between messages: it needs bias (pull-up on A, pull-down on B) at one point and a
+120 ohm terminator at each end (or the converter's own termination setting). This explains why the east bus alternated
+between 14 and 11 replies with the Python gateway (a corrupted reply is retried once, and a second miss loses the
+meter for that scan). The Go gateway, which is the one now used, has a tolerant serial layer
+(`gateway-go/rtu_transport.go`) that ignores the stray bytes; see `gateway-go/README.md`. The hardware fix is still to be
+done on site.
+
