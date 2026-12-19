@@ -42,6 +42,9 @@ def setup_logging(level: str, file: str = "") -> None:
     root = logging.getLogger()
     root.handlers[:] = [handler]
     root.setLevel(LOG_LEVELS[level])
+    # pymodbus logs an ERROR for every meter that does not answer (dozens a minute when meters are not wired yet).
+    # The pollers already log one summary per scan and the reason per point, so keep the library quiet unless debugging.
+    logging.getLogger("pymodbus").setLevel(logging.DEBUG if level == "debug" else logging.CRITICAL)
 
 
 def simulation_config(cfg: GatewayConfig) -> GatewayConfig:

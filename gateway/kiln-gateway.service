@@ -1,0 +1,24 @@
+# systemd unit for the kiln room-temperature gateway on the Pi (read-only: it only reads meters and serves values).
+# Install:  sudo cp kiln-gateway.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#           sudo systemctl enable --now kiln-gateway
+# Logs:     journalctl -u kiln-gateway -f
+# The optional file /etc/kiln-gateway.env can hold KILN_GATEWAY_API_KEY=... for the push (mode 600, root only).
+[Unit]
+Description=Kiln room temperature gateway (read-only)
+After=network.target
+
+[Service]
+Type=simple
+User=admin
+Group=dialout
+WorkingDirectory=/home/admin/kiln-gateway
+EnvironmentFile=-/etc/kiln-gateway.env
+ExecStart=/home/admin/kiln-gateway/.venv/bin/python -m gateway --config /home/admin/kiln-gateway/gateway/config.yaml
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

@@ -1,6 +1,7 @@
 """Stage 6 tests: the whole gateway running on simulated hardware, end to end."""
 
 import json
+import logging
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -168,3 +169,10 @@ def test_simulation_config_speeds_up_timing_only():
     fast = runner.simulation_config(cfg)
     assert fast.polling.interval_s == 5 and all(b.stagger_ms == 20 for b in fast.buses)
     assert fast.buses[0].slaves == cfg.buses[0].slaves
+
+
+@pytest.mark.parametrize("level, expected", [("info", logging.CRITICAL), ("warn", logging.CRITICAL), ("debug", logging.DEBUG)])
+def test_pymodbus_is_quiet_unless_debugging(level, expected):
+    runner.setup_logging(level)
+    assert logging.getLogger("pymodbus").level == expected
+    assert logging.getLogger().level == runner.LOG_LEVELS[level]
