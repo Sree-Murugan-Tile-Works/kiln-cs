@@ -1,0 +1,88 @@
+# Settings for the Python kiln gateway (port of the old Go gateway, VelKilnMaster gateway/config.yaml).
+# Values copied from the Go file on 2026-12-18; what differs is noted next to it.
+# Run: python -m gateway --config gateway/config.yaml   (add --simulate on the dev machine: no hardware needed)
+
+serial:
+  east:
+    # Fixed name of the east ADAM-4561 (serial IAA5912576). Using /dev/serial/by-id needs no udev rule and does not
+    # swap when the converters are plugged in a different order. On the Windows laptop use COM3 / COM4 instead.
+    port: /dev/serial/by-id/usb-Silicon_Labs_CP2103_USB_to_UART_Bridge_Controller_IAA5912576-if00-port0
+    baudrate: 9600
+    parity: E          # N, E or O
+    data_bits: 8
+    stop_bits: 1
+    stagger_ms: 500    # pause between two meters on the same bus
+    slaves: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 61]
+    slave_overrides:
+      25: {address: 256}   # point 25 reads PV from 0x0100 (different meter model)
+  west:
+    port: /dev/serial/by-id/usb-Silicon_Labs_CP2103_USB_to_UART_Bridge_Controller_IAA5912547-if00-port0
+    baudrate: 9600
+    parity: E
+    data_bits: 8
+    stop_bits: 1
+    stagger_ms: 2000
+    slaves: [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60]
+    slave_overrides:
+      46: {address: 256}
+
+# The register that holds the temperature (same for every meter unless overridden above).
+register:
+  address: 128         # 0x80
+  function_code: 3     # 3 = read holding registers, 4 = read input registers (nothing else is allowed: read-only)
+  scale: 1.0           # value in deg C = raw unsigned 16-bit count * scale
+
+polling:
+  interval_s: 60       # one full scan of each bus every 60 s
+  timeout_ms: 500
+  retries: 1           # extra tries after a failed read
+
+# A reading above this is an open thermocouple (the meters report values such as 2304), not a real temperature.
+max_valid_c: 1500
+
+# Modbus TCP server for DaqFactory (register N = point N of the list: east slaves, west slaves, then LabJack points).
+# The Go gateway used port 502, which needs root on Linux; 1502 avoids that. Decide with the owner before DaqFactory
+# is pointed at the Pi. Remove this section to switch the server off.
+modbus_tcp:
+  listen: "0.0.0.0:1502"
+
+# Push to VelKilnMaster. Empty url = switched off. The key is read from the environment variable
+# KILN_GATEWAY_API_KEY, so it never sits in this file.
+push:
+  url: ""              # was https://kiln.yourdomain/api/firing/temperatures
+  api_key: ""
+  interval_s: 60
+  timeout_s: 10
+
+# LabJack T7 devices on Modbus TCP. Both are on the plant network (192.168.16.x), which the Pi cannot reach yet,
+# so they are switched off here. Set enabled: true once the Pi can route to them.
+labjack:
+  - name: "room18_profile"
+    enabled: false
+    host: "192.168.16.75:502"    # SmtwIAWifi (West)
+    channels:
+      - {point: 100, register: 7000}  # T_A0
+      - {point: 101, register: 7004}  # T_A1
+      - {point: 102, register: 7008}  # T_A2
+      - {point: 103, register: 7012}  # T_A3
+      - {point: 104, register: 7016}  # T_A4
+      - {point: 105, register: 7020}  # T_A5
+      - {point: 106, register: 7024}  # T_A6
+    poll_interval_s: 30
+    timeout_ms: 2000
+
+  - name: "room4_profile"
+    enabled: false
+    host: "192.168.16.63:502"    # LabJackT7Pro_E (East)
+    channels:
+      - {point: 200, register: 7000}  # E_A0
+      - {point: 201, register: 7004}  # E_A1
+      - {point: 202, register: 7008}  # E_A2
+      - {point: 203, register: 7012}  # E_A3
+      - {point: 204, register: 7016}  # E_A4
+    poll_interval_s: 30
+    timeout_ms: 2000
+
+logging:
+  level: "info"
+  file: ""             # empty = log to the console (systemd keeps it); a path logs to that file

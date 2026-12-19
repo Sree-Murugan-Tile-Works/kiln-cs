@@ -776,3 +776,7 @@
 ## 2026-12-19 — Document the ADAM-4561 driver
 - Wrote the driver and first-run results into `project/adam4561-pi-test-plan.md` section 6: stock `cp210x` kernel module (CP2103 chip, 10c4:ea60), no vendor driver; Modbus RTU through `pymodbus` 3.16.3 over `pyserial` 3.5.
 - Owner confirmed many meters are simply not connected yet, so the silent slaves are expected; no retest now.
+
+## 2026-12-19 — Build the Python kiln gateway (replaces the Go gateway)
+- Owner asked for the whole Go gateway (VelKilnMaster `gateway/`) rebuilt in Python in `gateway/`, in stages, tests and a commit after each, final test on the Pi. Plan: 1 config and store, 2 serial pollers, 3 LabJack, 4 Modbus TCP server, 5 pusher, 6 runner, 7 Pi deployment. Owner did not answer the open questions, so all parts are built; push is off while its URL is empty, LabJacks are disabled in the shipped config (plant network not reachable from the Pi), SQLite history is not built.
+- Stage 1: `gateway/config.py` (YAML to dataclasses, same keys as the Go file, read-only function codes only, duplicate point check, API key from `KILN_GATEWAY_API_KEY`), `gateway/store.py` (thread-safe latest reading per point), `gateway/config.yaml` (Go values; serial ports use `/dev/serial/by-id/...` so no udev rule is needed), `tests/gateway/test_config_store.py` (38 tests).
