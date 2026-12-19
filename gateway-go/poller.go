@@ -32,31 +32,20 @@ func (p *Poller) Run(done <-chan struct{}) {
 		"stagger_ms", p.bus.StaggerMs,
 	)
 
-	// Configure the MODBUS RTU client for this serial port
+	// The handler only builds and checks RTU frames (slave id and CRC). The serial I/O is done by the tolerant
+	// transport (rtu_transport.go), which copes with the stray bytes this bus produces.
 	handler := modbus.NewRTUClientHandler(p.bus.Port)
-	handler.BaudRate = p.bus.Baudrate
-	handler.DataBits = p.bus.DataBits
-	handler.StopBits = p.bus.StopBits
-	handler.Timeout = time.Duration(p.polling.TimeoutMs) * time.Millisecond
+	link := newTolerantRTU(p.bus, time.Duration(p.polling.TimeoutMs)*time.Millisecond)
 
-	switch p.bus.Parity {
-	case "E":
-		handler.Parity = "E"
-	case "O":
-		handler.Parity = "O"
-	default:
-		handler.Parity = "N"
-	}
-
-	if err := handler.Connect(); err != nil {
+	if err := link.Open(); err != nil {
 		slog.Error("poller: failed to open serial port", "bus", p.name, "port", p.bus.Port, "err", err)
 		// Retry loop — keep trying to connect
-		p.retryConnect(handler, done)
+		p.retryConnect(handler, link, done)
 		return
 	}
-	defer handler.Close()
+	defer link.Close()
 
-	client := modbus.NewClient(handler)
+	client := modbus.NewClient2(handler, link)
 	stagger := time.Duration(p.bus.StaggerMs) * time.Millisecond
 	interval := time.Duration(p.polling.IntervalS) * time.Second
 
@@ -78,18 +67,18 @@ func (p *Poller) Run(done <-chan struct{}) {
 }
 
 // retryConnect keeps trying to open the serial port until success or shutdown.
-func (p *Poller) retryConnect(handler *modbus.RTUClientHandler, done <-chan struct{}) {
+func (p *Poller) retryConnect(handler *modbus.RTUClientHandler, link *tolerantRTU, done <-chan struct{}) {
 	for {
 		select {
 		case <-done:
 			return
 		case <-time.After(10 * time.Second):
-			if err := handler.Connect(); err != nil {
+			if err := link.Open(); err != nil {
 				slog.Warn("poller: retry connect failed", "bus", p.name, "err", err)
 				continue
 			}
 			slog.Info("poller: connected after retry", "bus", p.name)
-			client := modbus.NewClient(handler)
+			client := modbus.NewClient2(handler, link)
 			stagger := time.Duration(p.bus.StaggerMs) * time.Millisecond
 			interval := time.Duration(p.polling.IntervalS) * time.Second
 
@@ -97,7 +86,7 @@ func (p *Poller) retryConnect(handler *modbus.RTUClientHandler, done <-chan stru
 
 			ticker := time.NewTicker(interval)
 			defer ticker.Stop()
-			defer handler.Close()
+			defer link.Close()
 
 			for {
 				select {
