@@ -60,3 +60,29 @@ class SimulatedMeterBus:
 
     read_holding_registers = _read
     read_input_registers = _read
+
+
+class SimulatedLabJack:
+    """One simulated LabJack on Modbus TCP. ``values`` maps a register to a float; a missing register is a Modbus error."""
+
+    def __init__(self, values: dict[int, float] | None = None, connect_ok: bool = True):
+        self.values = values or {}
+        self.connect_ok = connect_ok
+        self.connected = False
+        self.calls: list[tuple[int, int, int]] = []
+
+    def connect(self) -> bool:
+        self.connected = self.connect_ok
+        return self.connect_ok
+
+    def close(self) -> None:
+        self.connected = False
+
+    def read_holding_registers(self, address: int, count: int = 1, device_id: int = 0) -> SimResponse:
+        import struct
+
+        self.calls.append((device_id, address, count))
+        if address not in self.values or count != 2:
+            return SimResponse(error=True)
+        high, low = struct.unpack(">HH", struct.pack(">f", self.values[address]))
+        return SimResponse([high, low])
