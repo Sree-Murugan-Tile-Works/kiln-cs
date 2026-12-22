@@ -1,6 +1,6 @@
 # Kiln gateway (Python) — kept, not used
 
-> **Status (2026-12-19):** the owner chose to run the **Go gateway** on the Pi (`../gateway-go/`). This Python rewrite is kept as a working, tested alternative (131 tests) but is not used and its Pi service is stopped and disabled (`sudo systemctl enable --now kiln-gateway` brings it back; it conflicts with the Go service on purpose). The Modbus register order east, west, LabJack that this port assumed is now **confirmed** by the Go source (`buildPointList`).
+> **Status (2026-12-22):** the Pi runs the **Go gateway**, now kept in VelKilnMaster `gateway/` (see `../gateway-go/README.md`). This Python rewrite is kept as a working, tested alternative (131 tests) but is not used. Its Pi unit was **removed** on 2026-12-22 and its files moved to `/home/admin/kiln-gateway.old-20261222`. **Do not** run `systemctl enable kiln-gateway` to bring it back: `kiln-gateway` is now the name of the Go service. To use this one again, install it under another unit name and stop the Go service first (both open the same serial ports). The Modbus register order east, west, LabJack that this port assumed is now **confirmed** by the Go source (`buildPointList`).
 
 Reads the kiln-room temperature meters over the two ADAM-4561 RS-485 converters (and, when reachable, two LabJacks),
 keeps the latest value per point, serves them over Modbus TCP for DaqFactory and can push them to VelKilnMaster.
